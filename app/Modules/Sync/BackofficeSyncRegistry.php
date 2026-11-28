@@ -485,10 +485,6 @@ final class BackofficeSyncRegistry
             ],
 
             // Data operasional lanjutan yang aman disalin ke node client.
-            'transaksi_item' => [
-                'model' => TransaksiItem::class,
-                'unique' => [['transaksi_id', 'produk_id', 'sku_variant_id', 'created_at']],
-            ],
             'stok_log' => [
                 'model' => StokLog::class,
                 'unique' => [['gudang_id', 'produk_id', 'sku_variant_id', 'jenis', 'created_at']],
