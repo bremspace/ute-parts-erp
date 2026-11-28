@@ -4690,7 +4690,7 @@
                                         "
                                     >
                                         <input
-                                            type="password"
+                                            @if($syncSecretRevealed) type="text" @else type="password" @endif
                                             wire:model="integrasiForm.sync_api_secret"
                                             autocomplete="new-password"
                                             autocapitalize="off"
@@ -4709,6 +4709,39 @@
                                             <span wire:loading wire:target="generateSyncSecret">...</span>
                                         </button>
                                     </div>
+
+                                    @if($syncSecretConfigured && ! $syncSecretRevealed)
+                                        <div class="mt-2 flex flex-col sm:flex-row gap-2">
+                                            <input
+                                                type="password"
+                                                wire:model="syncRevealPassword"
+                                                autocomplete="current-password"
+                                                placeholder="Password akun untuk melihat secret"
+                                                class="flex-1 px-3 py-2 rounded-lg glass-input text-xs"
+                                            />
+                                            <button
+                                                type="button"
+                                                wire:click="revealSyncSecret"
+                                                wire:loading.attr="disabled"
+                                                class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-white transition cursor-pointer disabled:opacity-50"
+                                            >
+                                                <span wire:loading.remove wire:target="revealSyncSecret">Lihat Secret</span>
+                                                <span wire:loading wire:target="revealSyncSecret">...</span>
+                                            </button>
+                                        </div>
+                                        @error('syncRevealPassword')
+                                            <p class="mt-1 text-[10px] text-up-red">{{ $message }}</p>
+                                        @enderror
+                                    @elseif($syncSecretRevealed)
+                                        <button
+                                            type="button"
+                                            wire:click="hideSyncSecret"
+                                            class="mt-2 px-3 py-1.5 rounded-lg bg-up-amber/15 text-up-amber text-[10px] font-bold hover:bg-up-amber/25 transition cursor-pointer"
+                                        >
+                                            Sembunyikan Secret
+                                        </button>
+                                    @endif
+
                                     <p class="text-[10px] text-ink-400 mt-1">Wajib sama persis antara server lokal dan cloud VPS. Disimpan terenkripsi di database.</p>
                                 </div>
                             </div>
