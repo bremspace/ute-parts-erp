@@ -288,6 +288,7 @@ class HybridSyncProcessorService
             }
         }
 
+        $hasNaturalIdentity = false;
         foreach ($naturalMatchers as $matcher) {
             $query = $baseQuery();
             $matched = false;
@@ -306,11 +307,18 @@ class HybridSyncProcessorService
             }
 
             if ($matched) {
+                $hasNaturalIdentity = true;
                 $found = $query->first();
                 if ($found) {
                     return $found;
                 }
             }
+        }
+
+        // Natural key valid tapi tidak cocok: jangan jatuh ke ID mentah yang
+        // bisa bertabrakan dengan entitas lain di node tujuan (mis. karyawan).
+        if ($hasNaturalIdentity) {
+            return null;
         }
 
         if (! empty($payload['id'])) {
