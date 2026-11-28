@@ -41,7 +41,9 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
@@ -343,6 +345,12 @@ class SettingsRbac extends Component
 
     /** Indikator aman untuk frontend bahwa Shared Secret Hybrid Sync sudah tersimpan. */
     public bool $syncSecretConfigured = false;
+
+    /** Password akun saat ini dipakai sekali untuk membuka secret tersimpan. */
+    public string $syncRevealPassword = '';
+
+    /** Secret sedang ditampilkan dalam bentuk plaintext di form. */
+    public bool $syncSecretRevealed = false;
 
     /** OpenWA management state */
     public ?string $openwaHealth = null;
@@ -1926,6 +1934,7 @@ class SettingsRbac extends Component
         SyncServiceProvider::markRuntimeConfigUpdated();
 
         $this->integrasiForm['sync_api_secret'] = '';
+        $this->syncSecretRevealed = false;
         $this->syncSecretConfigured = $effectiveSecret !== '';
         Cache::forget('hybrid_sync:remote_reachable');
         $this->refreshSyncStatus();
@@ -2513,6 +2522,52 @@ class SettingsRbac extends Component
             'type' => 'info',
             'message' => 'Secret baru dibuat (64 karakter). Klik Simpan Pengaturan dan pastikan secret yang sama diisi di node pasangan.',
         ]);
+    }
+
+    /**
+     * Tampilkan Shared Secret tersimpan setelah password akun aktif diverifikasi.
+     */
+    public function revealSyncSecret(): void
+    {
+        if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin melihat secret sinkronisasi.')) {
+            return;
+        }
+
+        $password = trim($this->syncRevealPassword);
+        if ($password === '') {
+            $this->addError('syncRevealPassword', 'Password akun wajib diisi.');
+            return;
+        }
+
+        $user = Auth::user();
+        if (! $user || ! Hash::check($password, (string) $user->password)) {
+            $this->addError('syncRevealPassword', 'Password salah.');
+            return;
+        }
+
+        $secret = $this->resolveSyncSecret();
+        if ($secret === '') {
+            $this->addError('syncRevealPassword', 'Belum ada secret tersimpan.');
+            return;
+        }
+
+        $this->integrasiForm['sync_api_secret'] = $secret;
+        $this->syncSecretRevealed = true;
+        $this->syncRevealPassword = '';
+        $this->resetErrorBag('syncRevealPassword');
+
+        $this->dispatch('alert', [
+            'type' => 'info',
+            'message' => 'Secret ditampilkan. Jangan bagikan ke pihak lain, lalu simpan atau sembunyikan kembali.',
+        ]);
+    }
+
+    public function hideSyncSecret(): void
+    {
+        $this->integrasiForm['sync_api_secret'] = '';
+        $this->syncSecretRevealed = false;
+        $this->syncRevealPassword = '';
+        $this->resetErrorBag('syncRevealPassword');
     }
 
     public function testSyncConnection(): void
