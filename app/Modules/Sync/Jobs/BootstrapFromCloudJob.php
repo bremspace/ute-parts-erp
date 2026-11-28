@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sync\Jobs;
 
+use App\Modules\Sync\Providers\SyncServiceProvider;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -24,6 +25,8 @@ class BootstrapFromCloudJob implements ShouldQueue
 
     public function handle(): void
     {
+        // Pastikan worker memakai secret/config terbaru yang baru disimpan wizard.
+        SyncServiceProvider::forceRefreshRuntimeConfig();
         Artisan::call('sync:bootstrap', ['--force' => true]);
     }
 }
