@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Modules\Sync\Providers\SyncServiceProvider;
 use App\Modules\Sync\Services\HybridSyncProcessorService;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\Response;
@@ -22,6 +23,8 @@ class SyncBootstrapCommand extends Command
 
     public function handle(HybridSyncProcessorService $processor): int
     {
+        SyncServiceProvider::forceRefreshRuntimeConfig();
+
         if (! config('sync.enabled')) {
             $this->warn('Hybrid sync sedang dinonaktifkan (SYNC_ENABLED=false).');
 

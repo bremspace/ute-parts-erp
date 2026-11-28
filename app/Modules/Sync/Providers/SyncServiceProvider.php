@@ -68,6 +68,20 @@ class SyncServiceProvider extends ServiceProvider
     }
 
     /**
+     * Paksa config('sync.*') dibaca ulang dari DB, misalnya setelah wizard
+     * menyimpan secret baru. Aman dipanggil dari job/worker yang sudah lama hidup.
+     */
+    public static function forceRefreshRuntimeConfig(): void
+    {
+        self::applyDatabaseConfig();
+        try {
+            self::$appliedConfigVersion = (string) Cache::get(self::CONFIG_VERSION_CACHE_KEY);
+        } catch (Throwable) {
+            self::$appliedConfigVersion = null;
+        }
+    }
+
+    /**
      * Muat ulang config('sync.*') dari DB hanya jika versi konfigurasi di cache berubah
      * sejak terakhir diterapkan pada worker proses ini.
      */
