@@ -358,8 +358,12 @@ class HybridSyncProcessorService
         };
 
         $hasSyncUuid = $this->tableHasSyncUuid($modelClass);
-        if ($hasSyncUuid && $uuidKey !== null && ! empty($payload[$uuidKey])) {
-            $id = $baseQuery()->where('sync_uuid', (string) $payload[$uuidKey])->value('id');
+        $syncUuid = ! empty($payload[$uuidKey]) ? (string) $payload[$uuidKey] : null;
+        if ($syncUuid === null && ! empty($payload['_refs'][$idKey]['sync_uuid'])) {
+            $syncUuid = (string) $payload['_refs'][$idKey]['sync_uuid'];
+        }
+        if ($hasSyncUuid && $syncUuid !== null) {
+            $id = $baseQuery()->where('sync_uuid', $syncUuid)->value('id');
             if ($id) {
                 return (int) $id;
             }
@@ -2483,7 +2487,16 @@ class HybridSyncProcessorService
 
         $modelInstance = new $modelClass;
         $pkCol = $modelInstance->getKeyName();
-        $excluded = array_flip(array_merge([$pkCol], ['_refs'], BackofficeSyncRegistry::SENSITIVE_COLUMNS));
+        $excluded = array_flip(array_merge(
+            ['_refs'],
+            BackofficeSyncRegistry::SENSITIVE_COLUMNS,
+            BackofficeSyncRegistry::GENERATED_COLUMNS
+        ));
+        // PK auto-increment digenerate DB. PK UUID (mis. notifications) harus ikut
+        // disalin supaya baris baru tidak gagal insert.
+        if ($modelInstance->getIncrementing()) {
+            $excluded[$pkCol] = true;
+        }
         $allowedCols = array_flip($schema['columns']);
 
         $attributes = [];
