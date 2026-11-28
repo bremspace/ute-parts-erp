@@ -588,8 +588,17 @@ class Produk extends Model
 
         if ($relStoragePath !== null) {
             $cleanPath = ltrim(urldecode($relStoragePath), '/');
-            if ($checkFileExists && ! Storage::disk('public')->exists($cleanPath)) {
+            $clientMode = (bool) config('sync.client_mode');
+            if ($checkFileExists && ! $clientMode && ! Storage::disk('public')->exists($cleanPath)) {
                 return null;
+            }
+
+            // Node client tidak punya file upload lokal — foto diambil dari cloud.
+            if ($clientMode) {
+                $remote = rtrim((string) config('sync.remote_url'), '/');
+                if ($remote !== '') {
+                    return $remote.'/storage/'.$cleanPath;
+                }
             }
 
             return '/storage/'.$cleanPath;

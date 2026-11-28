@@ -162,6 +162,7 @@ class SyncBootstrapService
                 foreach (['id', 'created_by', 'updated_by'] as $key) {
                     unset($attributes[$key]);
                 }
+                $attributes['_refs'] = $this->buildForeignRefs($table, $attributes);
 
                 return [
                     'sync_uuid' => (string) ($attributes['sync_uuid'] ?? ''),
@@ -173,6 +174,63 @@ class SyncBootstrapService
                 ];
             })
             ->all();
+    }
+
+    /**
+     * Bangun referensi natural key untuk FK agar processor bisa memetakan ID
+     * cloud ke ID lokal walaupun urutan seed berbeda.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, array<string, mixed>>
+     */
+    private function buildForeignRefs(string $table, array $row): array
+    {
+        $def = BackofficeSyncRegistry::tables()[$table] ?? [];
+        $fkDefs = array_merge(BackofficeSyncRegistry::foreignKeyDefinitions(), $def['extra_fks'] ?? []);
+        $refs = [];
+
+        foreach ($fkDefs as $column => $fkDef) {
+            if (empty($row[$column])) {
+                continue;
+            }
+
+            $targetClass = $fkDef['model'] ?? null;
+            if (! is_string($targetClass) || ! class_exists($targetClass)) {
+                continue;
+            }
+
+            $target = new $targetClass;
+            $targetTable = $target->getTable();
+            if (! Schema::hasTable($targetTable)) {
+                continue;
+            }
+
+            $natural = (array) ($fkDef['natural'] ?? []);
+            $select = array_values(array_unique(array_merge(['id'], $natural)));
+            if (Schema::hasColumn($targetTable, 'sync_uuid')) {
+                $select[] = 'sync_uuid';
+            }
+
+            $targetRow = DB::table($targetTable)->where('id', $row[$column])->first($select);
+            if (! $targetRow) {
+                continue;
+            }
+
+            $ref = [];
+            foreach ($natural as $natCol) {
+                if (($targetRow->{$natCol} ?? null) !== null) {
+                    $ref[$natCol] = $targetRow->{$natCol};
+                }
+            }
+            if (! empty($targetRow->sync_uuid)) {
+                $ref['sync_uuid'] = $targetRow->sync_uuid;
+            }
+            if ($ref !== []) {
+                $refs[$column] = $ref;
+            }
+        }
+
+        return $refs;
     }
 
     /**
@@ -188,7 +246,11 @@ class SyncBootstrapService
 
         $columns = Schema::getColumnListing($table);
         $sensitive = array_flip(BackofficeSyncRegistry::SENSITIVE_COLUMNS);
-        $select = array_values(array_filter($columns, static fn (string $c): bool => ! isset($sensitive[$c])));
+        $generated = array_flip(BackofficeSyncRegistry::GENERATED_COLUMNS);
+        $select = array_values(array_filter(
+            $columns,
+            static fn (string $c): bool => ! isset($sensitive[$c]) && ! isset($generated[$c])
+        ));
         $orderColumn = in_array('id', $columns, true) ? 'id' : ($columns[0] ?? 'id');
 
         $rows = DB::table($table)
@@ -203,6 +265,7 @@ class SyncBootstrapService
         return $rows->map(function ($row) use ($table, $entityType): array {
             $attributes = (array) $row;
             $syncUuid = (string) ($attributes['sync_uuid'] ?? '');
+            $attributes['_refs'] = $this->buildForeignRefs($table, $attributes);
 
             return [
                 'sync_uuid' => $syncUuid,
