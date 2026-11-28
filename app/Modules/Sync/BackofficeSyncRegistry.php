@@ -8,6 +8,8 @@ use App\Modules\Akunting\Models\AsetTetap;
 use App\Modules\Akunting\Models\JurnalAkuntansi;
 use App\Modules\Akunting\Models\JurnalHeader;
 use App\Modules\Akunting\Models\KasMatching;
+use App\Modules\Akunting\Models\KasMutasiLaci;
+use App\Modules\Akunting\Models\KasSesi;
 use App\Modules\Akunting\Models\PeriodeAkuntansi;
 use App\Modules\Akunting\Models\Piutang;
 use App\Modules\Akunting\Models\RekonsiliasiBank;
@@ -118,6 +120,28 @@ final class BackofficeSyncRegistry
             'cabang' => [
                 'model' => Cabang::class,
                 'unique' => [['kode']],
+            ],
+
+            // Kas & Jurnal — bagian dari satu kesatuan operasional
+            'kas_sesi' => [
+                'model' => KasSesi::class,
+                'unique' => [['cabang_id', 'dibuka_at']],
+            ],
+            'kas_mutasi_laci' => [
+                'model' => KasMutasiLaci::class,
+                'unique' => [['kas_sesi_id', 'no_jurnal', 'nominal', 'created_at']],
+            ],
+            'jurnal_header' => [
+                'model' => JurnalHeader::class,
+                'unique' => [['no_jurnal']],
+            ],
+            'jurnal_akuntansi' => [
+                'model' => JurnalAkuntansi::class,
+                'unique' => [['no_jurnal', 'akun_coa_id', 'debit', 'kredit', 'created_at']],
+            ],
+            'tiket_servis' => [
+                'model' => TiketServis::class,
+                'unique' => [['no_tiket']],
             ],
 
             // WMS Master & Transaksional Backoffice

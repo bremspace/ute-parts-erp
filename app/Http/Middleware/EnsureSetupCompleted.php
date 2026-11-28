@@ -6,6 +6,7 @@ use App\Modules\Crm\Services\KonfigurasiService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureSetupCompleted
@@ -25,6 +26,7 @@ class EnsureSetupCompleted
         // Jalur pengecualian untuk mencegah redirection loop
         if (
             $request->is('app/setup-wizard*') ||
+            $request->is('app/client-bootstrap*') ||
             $request->is('app/sync/status*') ||
             $request->is('livewire*') ||
             $request->is('logout') ||
@@ -40,6 +42,11 @@ class EnsureSetupCompleted
         if (! $isSetupCompleted) {
             // Super Admin, Owner, atau yang berhak atas pengaturan diarahkan ke wizard dan WAJIB menyelesaikan tanpa bisa di-skip
             if ($user->hasRole(['super-admin', 'owner']) || $user->can('pengaturan.manage')) {
+                $belumSeed = ! File::exists(storage_path('.synced_from_cloud'));
+                if (config('sync.node_role') === 'primary_store' && $belumSeed) {
+                    return redirect()->route('client.bootstrap');
+                }
+
                 return redirect()->route('setup.wizard');
             }
 

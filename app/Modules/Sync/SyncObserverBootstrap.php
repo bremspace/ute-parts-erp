@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sync;
 
+use App\Models\User;
 use App\Modules\Akunting\Models\AkunCOA;
 use App\Modules\Akunting\Models\JurnalHeader;
 use App\Modules\Crm\Models\Pelanggan;
@@ -30,6 +31,7 @@ use App\Modules\Sync\Observers\SkuVariantSyncObserver;
 use App\Modules\Sync\Observers\StokLogSyncObserver;
 use App\Modules\Sync\Observers\TiketServisSyncObserver;
 use App\Modules\Sync\Observers\TipeHpSyncObserver;
+use App\Modules\Sync\Observers\UserSyncObserver;
 use App\Modules\Sync\Observers\TransaksiCloudPosSyncObserver;
 use App\Modules\Sync\Observers\TransaksiPosSyncObserver;
 use App\Modules\Wms\Models\Brand;
@@ -69,6 +71,7 @@ class SyncObserverBootstrap
             SatuanUnit::class => [SatuanUnitSyncObserver::class],
             TipeHp::class => [TipeHpSyncObserver::class],
             HargaTier::class => [HargaTierSyncObserver::class],
+            User::class => [UserSyncObserver::class],
             ProdukSatuanKonversi::class => [ProdukSatuanKonversiSyncObserver::class],
             ProdukBarcode::class => [ProdukBarcodeSyncObserver::class],
             StokLog::class => [StokLogSyncObserver::class],
