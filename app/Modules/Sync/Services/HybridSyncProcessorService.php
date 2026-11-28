@@ -38,6 +38,7 @@ use App\Modules\Wms\Models\StokLog;
 use App\Modules\Wms\Models\Supplier;
 use App\Modules\Wms\Models\TipeHp;
 use App\Modules\Wms\Services\StokDeductionService;
+use Spatie\Permission\Models\Role;
 use App\Scopes\CabangScope;
 use App\Support\NomorTeleponIndonesia;
 use Carbon\Carbon;
@@ -177,6 +178,7 @@ class HybridSyncProcessorService
     {
         match ($eventType) {
             'transaksi.pos' => $this->upsertSyncedPosTransaction($payload, false),
+            'user.upsert' => $this->handleUserUpsert($payload),
             'transaksi.void' => $this->handleTransaksiVoid($payload),
             'stok.mutasi' => $this->handleStokMutasi($payload),
             'stok.snapshot' => $this->handleStokSnapshot($payload),
@@ -195,6 +197,7 @@ class HybridSyncProcessorService
         match ($eventType) {
             'order.online_paid' => $this->handleOrderOnlinePaid($payload),
             'transaksi.pos_cloud' => $this->upsertSyncedPosTransaction($payload, empty($payload['seed_mode'])),
+            'user.upsert' => $this->handleUserUpsert($payload),
             'transaksi.void' => $this->handleTransaksiVoid($payload),
             'stok.mutasi' => $this->handleStokMutasi($payload),
             'stok.snapshot' => $this->handleStokSnapshot($payload),
@@ -1197,6 +1200,49 @@ class HybridSyncProcessorService
                 'is_utama' => (bool) ($payload['is_utama'] ?? false),
             ]
         );
+    }
+
+    /**
+     * Direktori user antar node: email sebagai natural key.
+     * Password hash ikut disalin supaya akun bisa login di kedua node,
+     * tetapi 2FA/remember_token/token tidak pernah dikirim.
+     */
+    protected function handleUserUpsert(array $payload): void
+    {
+        $email = strtolower(trim((string) ($payload['email'] ?? '')));
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        $user = User::where('email', $email)->first();
+        $attributes = [
+            'name' => (string) ($payload['name'] ?? $email),
+            'is_active' => (bool) ($payload['is_active'] ?? true),
+        ];
+        if (! empty($payload['password'])) {
+            $attributes['password'] = (string) $payload['password'];
+        }
+        if (! empty($payload['email_verified_at'])) {
+            $attributes['email_verified_at'] = Carbon::parse($payload['email_verified_at']);
+        }
+
+        if ($user) {
+            $user->fill($attributes)->save();
+        } else {
+            $user = User::create(array_merge($attributes, ['email' => $email]));
+        }
+
+        $roleNames = is_array($payload['roles'] ?? null) ? $payload['roles'] : [];
+        if ($roleNames !== []) {
+            $roles = [];
+            foreach ($roleNames as $roleName) {
+                $roles[] = Role::firstOrCreate([
+                    'name' => (string) $roleName,
+                    'guard_name' => 'web',
+                ]);
+            }
+            $user->syncRoles($roles);
+        }
     }
 
     /**

@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Modules\Sync\Livewire;
+
+use App\Modules\Crm\Services\KonfigurasiService;
+use App\Modules\Sync\Jobs\BootstrapFromCloudJob;
+use App\Modules\Sync\Providers\SyncServiceProvider;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Livewire\Component;
+
+class ClientBootstrap extends Component
+{
+    public string $remoteUrl = '';
+
+    public string $nodeId = 'STORE-01';
+
+    public string $secret = '';
+
+    public ?string $errorMessage = null;
+
+    public bool $started = false;
+
+    public bool $syncDone = false;
+
+    public ?array $progress = null;
+
+    public function mount(): void
+    {
+        $saved = app(KonfigurasiService::class)->get('hybrid_sync_config');
+        if (is_array($saved)) {
+            $this->remoteUrl = (string) ($saved['remote_url'] ?? config('sync.remote_url', ''));
+            $this->nodeId = (string) ($saved['node_id'] ?? config('sync.node_id', 'STORE-01'));
+        }
+
+        $this->refreshProgress();
+        if ($this->syncDone) {
+            $this->redirectRoute('setup.wizard');
+        }
+    }
+
+    public function refreshProgress(): void
+    {
+        $path = storage_path('framework/sync-bootstrap-progress.json');
+        $decoded = File::exists($path) ? json_decode((string) File::get($path), true) : null;
+        $this->progress = is_array($decoded) ? $decoded : null;
+
+        $this->syncDone = File::exists(storage_path('.synced_from_cloud'))
+            || ($this->progress['status'] ?? null) === 'done';
+    }
+
+    public function start(): void
+    {
+        $user = auth()->user();
+        if (! $user || (! $user->hasRole(['super-admin', 'owner']) && ! $user->can('pengaturan.manage'))) {
+            $this->errorMessage = 'Akun ini tidak memiliki izin untuk inisialisasi client.';
+            return;
+        }
+
+        $this->resetErrorBag();
+        $this->errorMessage = null;
+
+        $remoteUrl = rtrim(trim($this->remoteUrl), '/');
+        $nodeId = trim($this->nodeId);
+        $secret = trim($this->secret);
+
+        if ($remoteUrl === '' || $nodeId === '' || $secret === '') {
+            $this->errorMessage = 'Remote URL, Node ID, dan Shared Secret wajib diisi.';
+            return;
+        }
+
+        // Validasi secret terhadap cloud SEBELUM menyimpan/menarik data.
+        $timestamp = (string) time();
+        $signature = hash_hmac('sha256', $timestamp.'.', $secret);
+
+        try {
+            $response = Http::timeout(15)->withHeaders([
+                'Accept' => 'application/json',
+                'X-Sync-Node' => $nodeId,
+                'X-Sync-Timestamp' => $timestamp,
+                'X-Sync-Signature' => $signature,
+            ])->get($remoteUrl.'/api/internal/sync/health');
+        } catch (\Throwable $e) {
+            $this->errorMessage = 'Cloud tidak dapat dihubungi: '.$e->getMessage();
+            return;
+        }
+
+        if (! $response->successful()) {
+            $this->errorMessage = $response->status() === 401
+                ? 'Shared Secret tidak cocok dengan cloud. Minta secret yang persis sama dari server cloud, lalu coba lagi.'
+                : 'Cloud menolak koneksi (HTTP '.$response->status().').';
+            return;
+        }
+
+        $cloud = $response->json('data', []);
+        if (($cloud['node_role'] ?? null) !== 'cloud_storefront') {
+            $this->errorMessage = 'Node tujuan bukan cloud_storefront. Periksa kembali Remote URL.';
+            return;
+        }
+
+        app(KonfigurasiService::class)->set('hybrid_sync_config', [
+            'enabled' => true,
+            'node_role' => 'primary_store',
+            'node_id' => $nodeId,
+            'remote_url' => $remoteUrl,
+            'api_secret' => Crypt::encryptString($secret),
+            'pull_interval_seconds' => 30,
+        ], 'Konfigurasi Asymmetric Hybrid Sync');
+
+        SyncServiceProvider::markRuntimeConfigUpdated();
+        Cache::forget('hybrid_sync:remote_reachable');
+        Artisan::call('optimize:clear');
+
+        $this->secret = '';
+        $this->started = true;
+
+        if (($this->progress['status'] ?? null) !== 'running') {
+            BootstrapFromCloudJob::dispatch();
+        }
+    }
+
+    public function render()
+    {
+        return view('modules.sync.livewire.client-bootstrap');
+    }
+}

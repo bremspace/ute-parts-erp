@@ -3,8 +3,10 @@
 namespace App\Modules\Sync\Services;
 
 use App\Modules\Akunting\Models\AkunCOA;
+use App\Models\User;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Pos\Models\Transaksi;
+use App\Modules\Sync\BackofficeSyncRegistry;
 use App\Modules\Crm\Models\TierMembership;
 use App\Modules\Pos\Models\HargaTier;
 use App\Modules\Rbac\Models\Cabang;
@@ -58,7 +60,7 @@ class SyncBootstrapService
      * Tabel tambahan untuk "seed penuh" dari cloud ke client.
      * Sengaja dipisah dari MODEL_MAP karena tidak punya sync_uuid fisik.
      */
-    private const SEED_TABLES = ['transaksi', 'stok_items'];
+    private const SEED_TABLES = ['users', 'transaksi', 'stok_items'];
 
     private const SENSITIVE = [
         'password',
@@ -87,7 +89,19 @@ class SyncBootstrapService
             ];
         }
 
-        // Urutan penting: transaksi dulu, stok snapshot terakhir agar angka cloud yang menang.
+        // Semua tabel bisnis backoffice yang punya definisi sinkronisasi generik.
+        $already = array_merge(array_keys(self::MODEL_MAP), self::SEED_TABLES);
+        foreach (array_keys(BackofficeSyncRegistry::tables()) as $table) {
+            if (in_array($table, $already, true) || ! Schema::hasTable($table)) {
+                continue;
+            }
+            $out[] = [
+                'table' => $table,
+                'count' => (int) DB::table($table)->count(),
+            ];
+        }
+
+        // Urutan penting: user dulu, transaksi, stok snapshot terakhir agar angka cloud yang menang.
         foreach (self::SEED_TABLES as $table) {
             if (! Schema::hasTable($table)) {
                 continue;
@@ -106,11 +120,17 @@ class SyncBootstrapService
      */
     public function export(string $table, int $limit, int $offset): array
     {
+        if ($table === 'users') {
+            return $this->exportUsers($limit, $offset);
+        }
         if ($table === 'transaksi') {
             return $this->exportTransaksi($limit, $offset);
         }
         if ($table === 'stok_items') {
             return $this->exportStokSnapshot($limit, $offset);
+        }
+        if (isset(BackofficeSyncRegistry::tables()[$table])) {
+            return $this->exportRegistryTable($table, $limit, $offset);
         }
 
         $modelClass = self::MODEL_MAP[$table] ?? null;
@@ -153,6 +173,87 @@ class SyncBootstrapService
                 ];
             })
             ->all();
+    }
+
+    /**
+     * Ekspor generik tabel bisnis backoffice lewat definisi BackofficeSyncRegistry.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function exportRegistryTable(string $table, int $limit, int $offset): array
+    {
+        if (! Schema::hasTable($table)) {
+            return [];
+        }
+
+        $columns = Schema::getColumnListing($table);
+        $sensitive = array_flip(BackofficeSyncRegistry::SENSITIVE_COLUMNS);
+        $select = array_values(array_filter($columns, static fn (string $c): bool => ! isset($sensitive[$c])));
+        $orderColumn = in_array('id', $columns, true) ? 'id' : ($columns[0] ?? 'id');
+
+        $rows = DB::table($table)
+            ->orderBy($orderColumn)
+            ->limit(max(1, min(500, $limit)))
+            ->offset(max(0, $offset))
+            ->get($select);
+
+        $def = BackofficeSyncRegistry::tables()[$table];
+        $entityType = $def['model'] ?? null;
+
+        return $rows->map(function ($row) use ($table, $entityType): array {
+            $attributes = (array) $row;
+            $syncUuid = (string) ($attributes['sync_uuid'] ?? '');
+
+            return [
+                'sync_uuid' => $syncUuid,
+                'event_type' => $table.'.upsert',
+                'entity_type' => $entityType,
+                'source_node' => (string) config('sync.node_id', 'CLOUD'),
+                'created_at' => now()->toIso8601String(),
+                'payload' => $attributes,
+            ];
+        })->all();
+    }
+
+    /**
+     * Direktori user cloud: identitas + hash password + role.
+     * Field 2FA / remember_token / token sengaja tidak diekspor.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function exportUsers(int $limit, int $offset): array
+    {
+        $rows = DB::table('users')
+            ->orderBy('id')
+            ->limit(max(1, min(500, $limit)))
+            ->offset(max(0, $offset))
+            ->get(['id', 'email', 'name', 'password', 'is_active', 'email_verified_at', 'updated_at']);
+
+        return $rows->map(function ($row): array {
+            $roles = DB::table('model_has_roles as mhr')
+                ->join('roles as r', 'r.id', '=', 'mhr.role_id')
+                ->where('mhr.model_type', User::class)
+                ->where('mhr.model_id', $row->id)
+                ->pluck('r.name')
+                ->all();
+
+            return [
+                'sync_uuid' => 'usr-'.md5(strtolower((string) $row->email)),
+                'event_type' => 'user.upsert',
+                'entity_type' => User::class,
+                'source_node' => (string) config('sync.node_id', 'CLOUD'),
+                'created_at' => now()->toIso8601String(),
+                'payload' => [
+                    'email' => strtolower((string) $row->email),
+                    'name' => (string) $row->name,
+                    'password' => (string) $row->password,
+                    'is_active' => (bool) $row->is_active,
+                    'email_verified_at' => $row->email_verified_at ? (string) $row->email_verified_at : null,
+                    'roles' => $roles,
+                    'updated_at' => $row->updated_at ? (string) $row->updated_at : null,
+                ],
+            ];
+        })->all();
     }
 
     /**

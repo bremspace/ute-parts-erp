@@ -688,6 +688,11 @@ Route::get('/pengaturan/{tab?}', function (?string $tab = null) {
     return redirect('/app/pengaturan'.($tab ? '/'.$tab : ''));
 })->where('tab', '.*');
 
+// Inisialisasi client baru: hanya butuh auth (cabang belum ada, setup belum selesai).
+Route::prefix('app')->middleware(['auth'])->group(function () {
+    Route::get('/client-bootstrap', \App\Modules\Sync\Livewire\ClientBootstrap::class)->name('client.bootstrap');
+});
+
 Route::prefix('app')->middleware(['auth', 'cabang.selected', 'setup.completed'])->group(function () {
     Route::get('/', fn () => redirect('/app/dashboard'));
 
