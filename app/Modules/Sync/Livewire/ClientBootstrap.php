@@ -10,8 +10,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Livewire\Attributes\Layout;
 use Livewire\Component;
 
+#[Layout('layouts.backoffice', ['header' => 'Inisialisasi Client — Hubungkan ke Cloud'])]
 class ClientBootstrap extends Component
 {
     public string $remoteUrl = '';
