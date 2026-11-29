@@ -2260,7 +2260,13 @@ class HybridSyncProcessorService
     protected function handleOrderOnlineNew(array $payload): void
     {
         $nomorOrder = $payload['nomor_order'] ?? $payload['no_transaksi'] ?? ('ONLINE-'.($payload['order_id'] ?? Str::random(8)));
-        if (Transaksi::where('no_transaksi', $nomorOrder)->exists()) {
+        $existing = Transaksi::where('no_transaksi', $nomorOrder)->first();
+        if ($existing) {
+            // Perbaiki catatan pickup bila event dikirim ulang setelah perbaikan.
+            $catatanPayload = $payload['catatan'] ?? null;
+            if (is_string($catatanPayload) && $catatanPayload !== '' && $catatanPayload !== $existing->catatan) {
+                $existing->update(['catatan' => $catatanPayload]);
+            }
             Log::info("[HybridSync] Order online baru {$nomorOrder} sudah ada lokal — skip.");
 
             return;
@@ -2291,7 +2297,7 @@ class HybridSyncProcessorService
             'jumlah_bayar' => 0,
             'status' => 'menunggu_pembayaran',
             'sumber' => 'marketplace',
-            'catatan' => 'Pesanan Online Baru dari Cloud VPS',
+            'catatan' => $payload['catatan'] ?? 'Pesanan Online Baru dari Cloud VPS',
             'offline_uuid' => $payload['offline_uuid'] ?? (string) Str::uuid(),
         ]);
 
@@ -2451,7 +2457,7 @@ class HybridSyncProcessorService
             'paid_at' => ! empty($payload['paid_at']) ? Carbon::parse((string) $payload['paid_at']) : now(),
             'status' => 'lunas',
             'sumber' => 'marketplace',
-            'catatan' => 'Pesanan Online Lunas dari Cloud VPS',
+            'catatan' => $payload['catatan'] ?? 'Pesanan Online Lunas dari Cloud VPS',
             'offline_uuid' => $payload['offline_uuid'] ?? (string) Str::uuid(),
         ]);
 
