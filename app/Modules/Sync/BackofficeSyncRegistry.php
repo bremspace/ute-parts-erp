@@ -576,6 +576,7 @@ final class BackofficeSyncRegistry
             'jenis_servis_id' => ['model' => JenisServis::class, 'natural' => ['kode']],
             'tipe_hp_id' => ['model' => TipeHp::class, 'natural' => ['kode_produk', 'nama']],
             'tiket_servis_id' => ['model' => TiketServis::class, 'natural' => ['no_tiket']],
+            'kas_sesi_id' => ['model' => KasSesi::class, 'natural' => ['dibuka_at', 'cabang_id']],
             'used_tiket_id' => ['model' => TiketServis::class, 'natural' => ['no_tiket']],
             'transaksi_id' => ['model' => Transaksi::class, 'natural' => ['offline_uuid', 'no_transaksi']],
             'tukar_transaksi_id' => ['model' => Transaksi::class, 'natural' => ['offline_uuid', 'no_transaksi']],
