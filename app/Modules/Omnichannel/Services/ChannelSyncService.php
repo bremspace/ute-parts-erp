@@ -15,6 +15,7 @@ use App\Modules\Omnichannel\Models\ChannelOrder;
 use App\Modules\Omnichannel\Models\ChannelProductMapping;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Rbac\Models\Cabang;
+use App\Modules\Sync\Observers\OrderOnlinePaidSyncObserver;
 use App\Modules\Wms\Models\StockMutationLog;
 use App\Modules\Wms\Models\StokItem;
 use App\Modules\Wms\Services\StokDeductionService;
@@ -421,6 +422,13 @@ class ChannelSyncService
 
                 foreach ($itemsDipotong as $it) {
                     $transaksi->items()->create($it);
+                }
+
+                // Order channel ikut diproses di node client (offline docker).
+                try {
+                    app(OrderOnlinePaidSyncObserver::class)->enqueueOrderPaid($transaksi);
+                } catch (\Throwable $e) {
+                    Log::warning('Gagal mengantrekan order channel ke sync: '.$e->getMessage());
                 }
 
                 // Buat record pengiriman jika ada tracking/kurir

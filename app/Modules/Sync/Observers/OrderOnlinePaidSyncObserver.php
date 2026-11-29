@@ -3,6 +3,7 @@
 namespace App\Modules\Sync\Observers;
 
 use App\Modules\Pos\Models\Transaksi;
+use App\Modules\Sync\Models\HybridSyncOutbox;
 use App\Modules\Sync\Observers\Concerns\SyncsModelEvents;
 
 class OrderOnlinePaidSyncObserver
@@ -17,7 +18,7 @@ class OrderOnlinePaidSyncObserver
             return;
         }
 
-        if (strtolower((string) $transaksi->sumber) !== 'marketplace') {
+        if (! $this->isOnlineSource($transaksi)) {
             return;
         }
 
@@ -35,7 +36,7 @@ class OrderOnlinePaidSyncObserver
             return;
         }
 
-        if (strtolower((string) $transaksi->sumber) !== 'marketplace') {
+        if (! $this->isOnlineSource($transaksi)) {
             return;
         }
 
@@ -59,8 +60,29 @@ class OrderOnlinePaidSyncObserver
         $this->enqueueOrderPaid($transaksi);
     }
 
-    private function enqueueOrderPaid(Transaksi $transaksi): void
+    private function isOnlineSource(Transaksi $transaksi): bool
     {
+        $sumber = strtolower((string) ($transaksi->sumber ?? ''));
+
+        return $sumber === 'marketplace' || str_starts_with($sumber, 'channel:');
+    }
+
+    /**
+     * Dipanggil observer saat status berubah, atau eksplisit oleh payment webhook /
+     * omnichannel service agar event tidak bergantung pada observer saja.
+     */
+    public function enqueueOrderPaid(Transaksi $transaksi): void
+    {
+        // Idempoten: satu transaksi hanya boleh punya satu event order.online_paid.
+        $sudahAda = HybridSyncOutbox::query()
+            ->where('event_type', 'order.online_paid')
+            ->where('entity_type', Transaksi::class)
+            ->where('entity_id', $transaksi->id)
+            ->exists();
+        if ($sudahAda) {
+            return;
+        }
+
         $this->enqueueModelEvent(
             $transaksi,
             'order.online_paid',

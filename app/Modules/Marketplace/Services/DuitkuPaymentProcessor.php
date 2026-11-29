@@ -265,6 +265,16 @@ class DuitkuPaymentProcessor
                     Log::warning('Gagal mencatat audit log pembayaran Duitku: '.$e->getMessage());
                 }
 
+                // i. Pastikan order lunas ikut ke node client untuk diproses di sana.
+                // Observer juga mencoba, tetapi pemanggilan eksplisit ini menjamin
+                // event tetap ada bila observer tidak terpicu (mis. update via job).
+                try {
+                    app(\App\Modules\Sync\Observers\OrderOnlinePaidSyncObserver::class)
+                        ->enqueueOrderPaid($transaksi);
+                } catch (\Throwable $e) {
+                    Log::warning('Gagal mengantrekan order online ke sync: '.$e->getMessage());
+                }
+
                 return ['kode' => 'sukses'];
             });
         } catch (\Exception $e) {
