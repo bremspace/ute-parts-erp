@@ -2,6 +2,7 @@
 
 use App\Console\Commands\FixStoragePermissionsCommand;
 use App\Console\Commands\SyncMediaUploadCommand;
+use App\Console\Commands\SyncOnlineOrderStatusPushCommand;
 use App\Console\Commands\SyncOnlineOrdersBackfillCommand;
 use App\Console\Commands\SyncPushAllCommand;
 use App\Console\Commands\SidImportRaw;
@@ -58,6 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
             DuitkuRekonCommand::class,
             FixStoragePermissionsCommand::class,
             SyncOnlineOrdersBackfillCommand::class,
+            SyncOnlineOrderStatusPushCommand::class,
             SyncMediaUploadCommand::class,
             SyncPushAllCommand::class,
         ],
