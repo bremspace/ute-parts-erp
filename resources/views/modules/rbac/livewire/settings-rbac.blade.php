@@ -3957,6 +3957,119 @@
                 <!-- Main Form (Col Span 2) -->
                 <div class="lg:col-span-2 space-y-6">
                     @if($isub === '' || $isub === 'wa')
+                    <!-- Multi Gateway WhatsApp -->
+                    <x-prism.glass-card title="Multi Gateway WhatsApp (Multi VPS)" subtitle="Beberapa server OpenWA di VPS berbeda, masing-masing bisa punya banyak sesi. Pilih mana yang dipakai.">
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-xs font-semibold text-ink-300 mb-1.5">Aturan Pemilihan Target</p>
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach([
+                                        'primary' => 'Primary (urutan pertama sehat)',
+                                        'round_robin' => 'Round-robin (giliran per pesan)',
+                                        'failover' => 'Failover (coba semua sampai sukses)',
+                                    ] as $modeKey => $modeLabel)
+                                        <label class="px-3 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer transition {{ $waMode === $modeKey ? 'bg-up-primary/15 border-up-primary/40 text-up-primary' : 'bg-white/5 border-white/10 text-ink-300 hover:bg-white/10' }}">
+                                            <input type="radio" wire:model.live="waMode" value="{{ $modeKey }}" class="sr-only" />
+                                            {{ $modeLabel }}
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            @forelse($waServers as $i => $server)
+                                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
+                                    <div class="flex flex-wrap items-center gap-2 justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <label class="flex items-center gap-1 text-[10px] font-bold text-ink-400 uppercase cursor-pointer">
+                                                <input type="checkbox" wire:model="waServers.{{ $i }}.enabled" class="accent-up-primary" /> Aktif
+                                            </label>
+                                            <input type="text" wire:model="waServers.{{ $i }}.label" placeholder="Label server (mis. VPS Jakarta)" class="px-2.5 py-1.5 rounded-lg glass-input text-xs font-bold" />
+                                            @if(($waServerStatus[$server['id'] ?? ''] ?? null) !== null)
+                                                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold border {{ ($waServerStatus[$server['id']]['ok'] ?? false) ? 'bg-up-mint/15 text-up-mint border-up-mint/25' : 'bg-up-red/15 text-up-red border-up-red/25' }}">
+                                                    {{ ($waServerStatus[$server['id']]['ok'] ?? false) ? 'SEHAT' : 'GAGAL' }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <button type="button" wire:click="cekWaServer({{ $i }})" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-ink-200 cursor-pointer">Cek</button>
+                                            <button type="button" wire:click="muatSesiWaServer({{ $i }})" wire:loading.attr="disabled" class="px-2 py-1 rounded-lg bg-up-primary/15 hover:bg-up-primary/25 border border-up-primary/25 text-[10px] font-bold text-up-primary cursor-pointer">Muat Sesi</button>
+                                            <button type="button" wire:click="ujiWaServer({{ $i }})" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-ink-200 cursor-pointer">Uji Kirim</button>
+                                            <button type="button" wire:click="hapusWaServer({{ $i }})" class="px-2 py-1 rounded-lg bg-up-red/10 hover:bg-up-red/20 border border-up-red/25 text-[10px] font-bold text-up-red cursor-pointer">Hapus</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                        <div class="md:col-span-2">
+                                            <label class="block text-[10px] font-semibold text-ink-400 mb-1">API Base URL OpenWA</label>
+                                            <input type="url" wire:model="waServers.{{ $i }}.url" class="w-full px-2.5 py-1.5 rounded-lg glass-input text-xs font-mono" placeholder="http://10.0.0.5:2785/api" />
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-semibold text-ink-400 mb-1">Prioritas</label>
+                                            <input type="number" min="1" wire:model="waServers.{{ $i }}.priority" class="w-full px-2.5 py-1.5 rounded-lg glass-input text-xs" />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2 mb-1">
+                                            <label class="block text-[10px] font-semibold text-ink-400">API Key Operator (per VPS)</label>
+                                            @if(($server['token_tersimpan'] ?? false) && $waServerRevealIndex !== $i)
+                                                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-up-mint/15 text-up-mint border border-up-mint/25">● Tersimpan Terenkripsi</span>
+                                            @endif
+                                        </div>
+                                        <input
+                                            @if($waServerRevealIndex === $i) type="text" @else type="password" @endif
+                                            wire:model="waServers.{{ $i }}.token"
+                                            autocomplete="new-password"
+                                            class="w-full px-2.5 py-1.5 rounded-lg glass-input text-xs font-mono"
+                                            placeholder="{{ ($server['token_tersimpan'] ?? false) ? 'Kosongkan jika tidak mengganti' : 'API key operator server ini' }}"
+                                        />
+                                        @if(($server['token_tersimpan'] ?? false) && $waServerRevealIndex !== $i)
+                                            <div class="mt-1.5 flex flex-col sm:flex-row gap-2">
+                                                <input type="password" wire:model="waServerRevealPassword" placeholder="Password akun untuk melihat API key" class="flex-1 px-2.5 py-1.5 rounded-lg glass-input text-xs" />
+                                                <button type="button" wire:click="revealWaServerKey({{ $i }})" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[10px] font-bold text-white cursor-pointer">Lihat Key</button>
+                                            </div>
+                                            @error('waServerRevealPassword') <p class="mt-1 text-[10px] text-up-red">{{ $message }}</p> @enderror
+                                        @elseif($waServerRevealIndex === $i)
+                                            <button type="button" wire:click="hideWaServerKey" class="mt-1.5 px-2.5 py-1 rounded-lg bg-up-amber/15 text-up-amber text-[10px] font-bold cursor-pointer">Sembunyikan Key</button>
+                                        @endif
+                                    </div>
+
+                                    @if(! empty($server['sessions']))
+                                        <div class="space-y-1">
+                                            <p class="text-[10px] font-bold text-ink-400 uppercase tracking-wider">Sesi dipakai</p>
+                                            @foreach($server['sessions'] as $j => $session)
+                                                <div class="flex items-center gap-2 p-2 rounded-lg bg-black/20 border border-white/5 text-[11px]">
+                                                    <input type="checkbox" wire:model="waServers.{{ $i }}.sessions.{{ $j }}.enabled" class="accent-up-primary" />
+                                                    <span class="font-mono text-ink-200 truncate">{{ $session['id'] }}</span>
+                                                    <span class="text-ink-400 truncate">{{ $session['label'] ?? '' }}</span>
+                                                    @if(! empty($session['phone'])) <span class="text-ink-400">+{{ $session['phone'] }}</span> @endif
+                                                    @if(! empty($session['status']))
+                                                        <span class="ml-auto px-1.5 py-0.5 rounded text-[9px] font-bold border {{ \App\Modules\Notifikasi\Services\OpenWaManagerService::isReadyStatus($session['status'] ?? null) ? 'bg-up-mint/15 text-up-mint border-up-mint/25' : 'bg-up-amber/15 text-up-amber border-up-amber/25' }}">
+                                                            {{ strtoupper($session['status']) }}
+                                                        </span>
+                                                    @endif
+                                                    <input type="number" min="1" wire:model="waServers.{{ $i }}.sessions.{{ $j }}.priority" class="w-14 px-1.5 py-0.5 rounded glass-input text-[10px]" title="Prioritas" />
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <p class="text-[10px] text-ink-400">Belum ada sesi. Klik <span class="font-bold">Muat Sesi</span> untuk mendeteksi sesi di VPS ini.</p>
+                                    @endif
+                                </div>
+                            @empty
+                                <p class="text-[11px] text-ink-400">Belum ada server gateway. Tambahkan server OpenWA (boleh dari VPS berbeda).</p>
+                            @endforelse
+
+                            <button type="button" wire:click="tambahWaServer" class="px-3 py-1.5 rounded-lg bg-up-primary/15 hover:bg-up-primary/25 border border-up-primary/25 text-[11px] font-bold text-up-primary cursor-pointer">+ Tambah Server</button>
+
+                            @if($waGatewayMessage !== '')
+                                <div class="p-2.5 rounded-lg bg-white/5 border border-white/10 text-[10px] text-ink-200">{{ $waGatewayMessage }}</div>
+                            @endif
+
+                            <p class="text-[10px] text-ink-400">Simpan perubahan lewat tombol <span class="font-bold">Simpan Pengaturan</span>. Token tiap server disimpan terenkripsi.</p>
+                        </div>
+                    </x-prism.glass-card>
+
                     <!-- WhatsApp Gateway Card -->
                     <x-prism.glass-card title="WhatsApp Gateway & Notifikasi Otomatis" subtitle="Koneksi gateway pesan keluar via WhatsApp (Fonnte, Wablas, OpenWA self-hosted, atau Custom)">
                         <div class="space-y-4">
