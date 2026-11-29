@@ -89,6 +89,68 @@
         @endforeach
     </div>
 
+    {{-- Client terhubung (cloud) / Uplink (client lokal) --}}
+    @php
+        $onlineClients = collect($clients)->where('online', true)->count();
+    @endphp
+    <div class="glass-panel p-4 rounded-2xl border border-white/10 space-y-3">
+        @if($isCloud)
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-xs font-bold text-white">Client Terhubung</h3>
+                    <p class="text-[10px] text-ink-400">Node yang baru saja menghubungi endpoint sync cloud. Klik baris untuk detail.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-up-mint/10 border border-up-mint/25 text-[11px] font-bold text-up-mint">
+                        <span class="relative flex h-1.5 w-1.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-up-mint opacity-75"></span><span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-up-mint"></span></span>
+                        {{ $onlineClients }} ONLINE
+                    </span>
+                    <span class="text-[10px] text-ink-400">{{ count($clients) }} node dikenal</span>
+                </div>
+            </div>
+
+            @forelse($clients as $client)
+                <button type="button" wire:click="lihatDetail('client', '{{ $client['node_id'] }}')"
+                        class="w-full text-left p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 hover:border-up-primary/30 transition cursor-pointer space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="relative flex h-2 w-2 shrink-0">
+                                <span @class(['animate-ping absolute inline-flex h-full w-full rounded-full opacity-75', 'bg-up-mint' => $client['online'], 'bg-slate-500' => ! $client['online']])></span>
+                                <span @class(['relative inline-flex rounded-full h-2 w-2', 'bg-up-mint' => $client['online'], 'bg-slate-500' => ! $client['online']])></span>
+                            </span>
+                            <span class="font-mono text-[11px] font-bold text-ink-100 truncate">{{ $client['node_id'] }}</span>
+                            <span class="text-[10px] font-bold {{ $client['online'] ? 'text-up-mint' : 'text-ink-400' }}">{{ $client['online'] ? 'ONLINE' : 'OFFLINE' }}</span>
+                        </div>
+                        <span class="text-[10px] text-ink-400">{{ $client['last_seen_relative'] }}</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                        <div><span class="text-ink-400">Event 24 jam</span><p class="font-bold text-ink-100">{{ $client['events_24h'] }}</p></div>
+                        <div><span class="text-ink-400">Gagal 24 jam</span><p class="font-bold {{ $client['failed_24h'] > 0 ? 'text-up-red' : 'text-up-mint' }}">{{ $client['failed_24h'] }}</p></div>
+                        <div><span class="text-ink-400">Event terakhir</span><p class="font-mono text-ink-200 truncate">{{ $client['last_event_type'] }}</p></div>
+                        <div><span class="text-ink-400">Request / IP</span><p class="font-mono text-ink-200 truncate">{{ $client['requests'] }} · {{ $client['ip'] }}</p></div>
+                    </div>
+                    <p class="text-[10px] text-ink-400">Total event diterima {{ $client['total_events'] }} · request terakhir {{ strtoupper($client['last_kind']) }} · {{ $client['last_event_at'] !== '-' ? $client['last_event_at'] : '-' }}</p>
+                </button>
+            @empty
+                <p class="text-[11px] text-ink-400">Belum ada client yang menghubungi cloud. Client akan muncul otomatis saat `sync:flush` / `sync:pull` berjalan.</p>
+            @endforelse
+        @else
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-xs font-bold text-white">Uplink Cloud</h3>
+                    <p class="text-[10px] text-ink-400">Status koneksi node lokal ke cloud pusat. Daftar client terhubung dikelola di cloud.</p>
+                </div>
+                <span class="text-[10px] text-ink-400">Node: <span class="font-mono text-ink-200">{{ $status['node_id'] ?? '-' }}</span></span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px]">
+                <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/5"><p class="text-[10px] text-ink-400">Host cloud</p><p class="font-bold text-ink-100 truncate">{{ $status['cloud_host'] ?? '-' }}</p></div>
+                <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/5"><p class="text-[10px] text-ink-400">Koneksi</p><p class="font-bold {{ ($status['remote_reachable'] ?? null) === true ? 'text-up-mint' : 'text-up-red' }}">{{ ($status['remote_reachable'] ?? null) === true ? 'TERHUBUNG' : 'TERPUTUS' }}</p></div>
+                <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/5"><p class="text-[10px] text-ink-400">Terakhir sinkron</p><p class="font-bold text-ink-100">{{ $status['last_synced_at'] ?? '-' }}</p></div>
+                <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/5"><p class="text-[10px] text-ink-400">Event masuk</p><p class="font-bold text-ink-100">{{ $inboxCount }}</p></div>
+            </div>
+        @endif
+    </div>
+
     {{-- Filter cepat --}}
     <div class="flex items-center gap-1.5">
         <span class="text-[10px] uppercase tracking-wider text-ink-400 mr-1">Tampilkan</span>
@@ -156,7 +218,7 @@
                         <p class="text-[10px] uppercase tracking-wider text-ink-400">{{ $detail['kind'] }}</p>
                         <h3 class="text-sm font-bold text-ink-900 dark:text-white truncate">{{ $detail['title'] }}</h3>
                         @php
-                            $okDetail = in_array($detail['status'], ['synced', 'processed'], true);
+                            $okDetail = in_array($detail['status'], ['synced', 'processed', 'online'], true);
                         @endphp
                         <span class="inline-block mt-1 text-[10px] font-bold {{ $okDetail ? 'text-up-mint' : 'text-up-red' }}">{{ strtoupper($detail['status']) }}</span>
                     </div>

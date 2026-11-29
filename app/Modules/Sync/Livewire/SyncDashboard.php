@@ -5,7 +5,9 @@ namespace App\Modules\Sync\Livewire;
 use App\Modules\Sync\Http\Controllers\SyncStatusController;
 use App\Modules\Sync\Models\HybridSyncInbox;
 use App\Modules\Sync\Models\HybridSyncOutbox;
+use App\Modules\Sync\Services\SyncClientMonitorService;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -19,6 +21,10 @@ class SyncDashboard extends Component
     public array $inbox = [];
 
     public array $tables = [];
+
+    public array $clients = [];
+
+    public int $inboxCount = 0;
 
     public string $message = '';
 
@@ -35,6 +41,13 @@ class SyncDashboard extends Component
     public function refreshStatus(bool $probe = false): void
     {
         $this->status = app(SyncStatusController::class)->buildStatusData(probeRemote: $probe);
+
+        try {
+            $this->clients = app(SyncClientMonitorService::class)->snapshot();
+        } catch (\Throwable) {
+            $this->clients = [];
+        }
+        $this->inboxCount = HybridSyncInbox::count();
 
         $this->outbox = HybridSyncOutbox::query()
             ->latest()
@@ -82,6 +95,39 @@ class SyncDashboard extends Component
     {
         $uuid = trim($syncUuid);
         if ($uuid === '') {
+            return;
+        }
+
+        if ($kind === 'client') {
+            $node = $uuid;
+            $client = collect($this->clients)->firstWhere('node_id', $node);
+            if (! is_array($client)) {
+                return;
+            }
+
+            $this->detail = [
+                'kind' => 'Detail Client / Node',
+                'title' => $node,
+                'status' => $client['online'] ? 'online' : 'offline',
+                'rows' => [
+                    ['Status', $client['online'] ? 'ONLINE' : 'OFFLINE'],
+                    ['Terakhir terlihat', $client['last_seen_relative'].' ('.$client['last_seen'].')'],
+                    ['Permintaan sync', (string) $client['requests']],
+                    ['Jenis request terakhir', strtoupper($client['last_kind'])],
+                    ['Event terakhir', $client['last_event_type']],
+                    ['IP', $client['ip']],
+                    ['Mulai dikenal', $client['first_seen']],
+                    ['Total event diterima', (string) $client['total_events']],
+                    ['Event 24 jam', (string) $client['events_24h']],
+                    ['Gagal 24 jam', (string) $client['failed_24h']],
+                    ['Total gagal', (string) $client['failed']],
+                ],
+                'payload' => json_encode(
+                    app(SyncClientMonitorService::class)->recentEvents($node),
+                    JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                ) ?: '-',
+            ];
+
             return;
         }
 
