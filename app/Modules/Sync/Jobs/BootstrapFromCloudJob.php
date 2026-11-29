@@ -29,4 +29,20 @@ class BootstrapFromCloudJob implements ShouldQueue
         SyncServiceProvider::forceRefreshRuntimeConfig();
         Artisan::call('sync:bootstrap', ['--force' => true]);
     }
+
+    public function failed(\Throwable $exception): void
+    {
+        $path = storage_path('framework/sync-bootstrap-progress.json');
+        $dir = dirname($path);
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        @file_put_contents($path, json_encode([
+            'status' => 'failed',
+            'updated_at' => now()->toIso8601String(),
+            'finished_at' => now()->toIso8601String(),
+            'percent' => 0,
+            'message' => 'Proses bootstrap berhenti: '.$exception->getMessage(),
+        ], JSON_UNESCAPED_UNICODE), LOCK_EX);
+    }
 }

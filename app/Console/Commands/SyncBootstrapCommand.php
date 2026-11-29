@@ -26,12 +26,14 @@ class SyncBootstrapCommand extends Command
         SyncServiceProvider::forceRefreshRuntimeConfig();
 
         if (! config('sync.enabled')) {
+            $this->tulisProgressGagal('Hybrid sync sedang dinonaktifkan (SYNC_ENABLED=false).');
             $this->warn('Hybrid sync sedang dinonaktifkan (SYNC_ENABLED=false).');
 
             return Command::SUCCESS;
         }
 
         if (config('sync.node_role') !== 'primary_store') {
+            $this->tulisProgressGagal('sync:bootstrap hanya dijalankan pada node client (primary_store).');
             $this->warn('sync:bootstrap hanya dijalankan pada node client (primary_store).');
 
             return Command::SUCCESS;
@@ -39,6 +41,7 @@ class SyncBootstrapCommand extends Command
 
         $remoteUrl = rtrim((string) config('sync.remote_url'), '/');
         if ($remoteUrl === '') {
+            $this->tulisProgressGagal('SYNC_REMOTE_URL belum dikonfigurasi.');
             $this->error('SYNC_REMOTE_URL belum dikonfigurasi.');
 
             return Command::FAILURE;
@@ -50,7 +53,10 @@ class SyncBootstrapCommand extends Command
 
         $tablesResponse = $this->signedGet($remoteUrl.'/api/internal/sync/bootstrap', [], $nodeId, $secret);
         if ($tablesResponse === null || ! $tablesResponse->successful()) {
-            $this->error('Gagal mengambil daftar tabel bootstrap dari cloud.');
+            $status = $tablesResponse?->status();
+            $pesan = 'Gagal mengambil daftar tabel bootstrap dari cloud'.($status ? ' (HTTP '.$status.')' : ' (cloud tidak dapat dihubungi)');
+            $this->tulisProgressGagal($pesan);
+            $this->error($pesan);
 
             return Command::FAILURE;
         }
@@ -186,6 +192,33 @@ class SyncBootstrapCommand extends Command
         }
 
         return Command::SUCCESS;
+    }
+
+    /** Tulis status gagal supaya UI tidak macet di "Menyiapkan proses…". */
+    private function tulisProgressGagal(string $pesan): void
+    {
+        $path = storage_path('framework/sync-bootstrap-progress.json');
+        $dir = dirname($path);
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+
+        @file_put_contents($path, json_encode([
+            'status' => 'failed',
+            'started_at' => now()->toIso8601String(),
+            'updated_at' => now()->toIso8601String(),
+            'finished_at' => now()->toIso8601String(),
+            'current_table' => '',
+            'table_processed' => 0,
+            'table_total' => 0,
+            'tables_done' => 0,
+            'tables_total' => 0,
+            'overall_processed' => 0,
+            'overall_total' => 0,
+            'percent' => 0,
+            'eta_seconds' => null,
+            'message' => $pesan,
+        ], JSON_UNESCAPED_UNICODE), LOCK_EX);
     }
 
     /**

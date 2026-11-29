@@ -50,6 +50,21 @@ class ClientBootstrap extends Component
         $decoded = File::exists($path) ? json_decode((string) File::get($path), true) : null;
         $this->progress = is_array($decoded) ? $decoded : null;
 
+        // Worker bisa mati tanpa sempat menulis status gagal. Tandai sebagai
+        // failed setelah 10 menit tidak ada progres supaya tombol retry muncul.
+        if (($this->progress['status'] ?? null) === 'running') {
+            $updated = $this->progress['updated_at'] ?? null;
+            try {
+                if ($updated === null || \Carbon\Carbon::parse((string) $updated)->lt(now()->subMinutes(10))) {
+                    $this->progress['status'] = 'failed';
+                    $this->progress['message'] = 'Proses bootstrap terhenti. Silakan coba ulang.';
+                }
+            } catch (\Throwable) {
+                $this->progress['status'] = 'failed';
+                $this->progress['message'] = 'Progres bootstrap tidak valid. Silakan coba ulang.';
+            }
+        }
+
         $this->syncDone = File::exists(storage_path('.synced_from_cloud'))
             || ($this->progress['status'] ?? null) === 'done';
     }
@@ -119,9 +134,15 @@ class ClientBootstrap extends Component
         $this->secret = '';
         $this->started = true;
 
-        if (($this->progress['status'] ?? null) !== 'running') {
-            BootstrapFromCloudJob::dispatch();
+        // Progres lama (misal worker mati di tengah jalan) tidak boleh
+        // menghalangi percobaan baru.
+        $progressPath = storage_path('framework/sync-bootstrap-progress.json');
+        if (File::exists($progressPath)) {
+            File::delete($progressPath);
         }
+        $this->progress = null;
+
+        BootstrapFromCloudJob::dispatch();
     }
 
     public function render()
