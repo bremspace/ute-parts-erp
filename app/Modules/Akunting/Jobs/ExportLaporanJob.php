@@ -2,6 +2,7 @@
 
 namespace App\Modules\Akunting\Jobs;
 
+use App\Jobs\Concerns\RunsInBranchContext;
 use App\Modules\Akunting\Services\ExportLaporanService;
 use App\Modules\Notifikasi\Services\NotificationService;
 use App\Services\BranchContextManager;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Log;
  */
 class ExportLaporanJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RunsInBranchContext, SerializesModels;
 
     public int $tries = 1;
 

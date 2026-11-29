@@ -97,32 +97,31 @@ class SyncBootstrapCommand extends Command
         $tablesDone = 0;
         $tablesTotal = $tables->count();
 
-        $writeProgress = function (string $status, string $table, int $tableDone, int $tableCount, string $message = '')
-            use ($progressFile, $startedAt, $startedIso, &$overallProcessed, $overallTotal, &$tablesDone, $tablesTotal): void {
-                $elapsed = max(0.001, microtime(true) - $startedAt);
-                $remaining = max(0, $overallTotal - $overallProcessed);
-                $rate = $overallProcessed / $elapsed;
-                $eta = $rate > 0 ? (int) round($remaining / $rate) : null;
-                $percent = $overallTotal > 0 ? min(100, round($overallProcessed / $overallTotal * 100, 1)) : 0;
+        $writeProgress = function (string $status, string $table, int $tableDone, int $tableCount, string $message = '') use ($progressFile, $startedAt, $startedIso, &$overallProcessed, $overallTotal, &$tablesDone, $tablesTotal): void {
+            $elapsed = max(0.001, microtime(true) - $startedAt);
+            $remaining = max(0, $overallTotal - $overallProcessed);
+            $rate = $overallProcessed / $elapsed;
+            $eta = $rate > 0 ? (int) round($remaining / $rate) : null;
+            $percent = $overallTotal > 0 ? min(100, round($overallProcessed / $overallTotal * 100, 1)) : 0;
 
-                File::put($progressFile, json_encode([
-                    'status' => $status,
-                    'started_at' => $startedIso,
-                    'updated_at' => now()->toIso8601String(),
-                    'finished_at' => $status === 'running' ? null : now()->toIso8601String(),
-                    'current_table' => $table,
-                    'table_processed' => $tableDone,
-                    'table_total' => $tableCount,
-                    'tables_done' => $tablesDone,
-                    'tables_total' => $tablesTotal,
-                    'overall_processed' => $overallProcessed,
-                    'overall_total' => $overallTotal,
-                    'percent' => $percent,
-                    'elapsed_seconds' => (int) round($elapsed),
-                    'eta_seconds' => $eta,
-                    'message' => $message,
-                ], JSON_UNESCAPED_SLASHES));
-            };
+            File::put($progressFile, json_encode([
+                'status' => $status,
+                'started_at' => $startedIso,
+                'updated_at' => now()->toIso8601String(),
+                'finished_at' => $status === 'running' ? null : now()->toIso8601String(),
+                'current_table' => $table,
+                'table_processed' => $tableDone,
+                'table_total' => $tableCount,
+                'tables_done' => $tablesDone,
+                'tables_total' => $tablesTotal,
+                'overall_processed' => $overallProcessed,
+                'overall_total' => $overallTotal,
+                'percent' => $percent,
+                'elapsed_seconds' => (int) round($elapsed),
+                'eta_seconds' => $eta,
+                'message' => $message,
+            ], JSON_UNESCAPED_SLASHES));
+        };
 
         $writeProgress('running', '', 0, 0, 'Menyiapkan tarik data dari cloud');
 

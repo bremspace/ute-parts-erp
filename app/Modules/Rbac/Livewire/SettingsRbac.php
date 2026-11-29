@@ -39,9 +39,10 @@ use App\Support\NomorTeleponIndonesia;
 use App\Traits\ParsesNominal;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -2229,7 +2230,7 @@ class SettingsRbac extends Component
     }
 
     /**
-     * @return \Illuminate\Support\Collection<string, array<string, mixed>>
+     * @return Collection<string, array<string, mixed>>
      */
     private function savedWaServers()
     {
@@ -2241,7 +2242,7 @@ class SettingsRbac extends Component
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<string, array<string, mixed>>  $oldServers
+     * @param  Collection<string, array<string, mixed>>  $oldServers
      * @return array<string, mixed>
      */
     private function normalizeWaServer(array $server, int $index, $oldServers): array
@@ -2918,18 +2919,21 @@ class SettingsRbac extends Component
         $password = trim($this->syncRevealPassword);
         if ($password === '') {
             $this->addError('syncRevealPassword', 'Password akun wajib diisi.');
+
             return;
         }
 
         $user = Auth::user();
         if (! $user || ! Hash::check($password, (string) $user->password)) {
             $this->addError('syncRevealPassword', 'Password salah.');
+
             return;
         }
 
         $secret = $this->resolveSyncSecret();
         if ($secret === '') {
             $this->addError('syncRevealPassword', 'Belum ada secret tersimpan.');
+
             return;
         }
 

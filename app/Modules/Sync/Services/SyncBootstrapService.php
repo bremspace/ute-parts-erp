@@ -2,15 +2,15 @@
 
 namespace App\Modules\Sync\Services;
 
-use App\Modules\Akunting\Models\AkunCOA;
 use App\Models\User;
+use App\Modules\Akunting\Models\AkunCOA;
 use App\Modules\Crm\Models\Pelanggan;
-use App\Modules\Pos\Models\Transaksi;
-use App\Modules\Sync\BackofficeSyncRegistry;
 use App\Modules\Crm\Models\TierMembership;
 use App\Modules\Pos\Models\HargaTier;
+use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Servis\Models\JenisServis;
+use App\Modules\Sync\BackofficeSyncRegistry;
 use App\Modules\Wms\Models\Brand;
 use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\KategoriProduk;

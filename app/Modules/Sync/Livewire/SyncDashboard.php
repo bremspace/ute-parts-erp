@@ -7,7 +7,6 @@ use App\Modules\Sync\Models\HybridSyncInbox;
 use App\Modules\Sync\Models\HybridSyncOutbox;
 use App\Modules\Sync\Services\SyncClientMonitorService;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 

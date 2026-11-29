@@ -2,6 +2,7 @@
 
 namespace App\Modules\Report\Jobs;
 
+use App\Jobs\Concerns\RunsInBranchContext;
 use App\Modules\Notifikasi\Services\NotificationService;
 use App\Modules\Report\Services\ReportBuilderService;
 use App\Services\BranchContextManager;
@@ -24,7 +25,7 @@ use Maatwebsite\Excel\Facades\Excel;
  */
 class ReportExportJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RunsInBranchContext, SerializesModels;
 
     /** [P2-11] Batas baris ekspor — data dipotong + diberi tanda pada notifikasi. */
     public const ROW_LIMIT = 10000;

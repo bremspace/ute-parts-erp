@@ -13,6 +13,7 @@ use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Rbac\Services\TransactionActivityLogService;
 use App\Modules\Reseller\Models\Komisi;
 use App\Modules\Reseller\Services\KomisiService;
+use App\Modules\Sync\Observers\OrderOnlinePaidSyncObserver;
 use App\Modules\Wms\Services\StokDeductionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -269,7 +270,7 @@ class DuitkuPaymentProcessor
                 // Observer juga mencoba, tetapi pemanggilan eksplisit ini menjamin
                 // event tetap ada bila observer tidak terpicu (mis. update via job).
                 try {
-                    app(\App\Modules\Sync\Observers\OrderOnlinePaidSyncObserver::class)
+                    app(OrderOnlinePaidSyncObserver::class)
                         ->enqueueOrderPaid($transaksi);
                 } catch (\Throwable $e) {
                     Log::warning('Gagal mengantrekan order online ke sync: '.$e->getMessage());

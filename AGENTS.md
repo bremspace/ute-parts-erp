@@ -37,15 +37,15 @@ Terminal outputs are condensed via RTK to preserve LLM context window. Run comma
 **White-labeling Note**: Product is fully white-labeled as **Bremspace ERP**. All branding, design tokens, and customer-facing interfaces use the Bremspace identity.
 
 ## Stack (verifiable facts only)
-- **Laravel 13** (PHP 8.5+), TALL stack (Tailwind 4, Alpine.js, Livewire)
+- **Laravel 13** (PHP 8.4+ — lihat `composer.json`), TALL stack (Tailwind 4, Alpine.js, Livewire 4)
 - **Vite 8** + `@tailwindcss/vite` v4, `laravel-vite-plugin` v3
 - **MySQL** (production), **SQLite :memory:** (tests via phpunit.xml)
-- **Dev dependencies**: Pint (formatter), PHPUnit 12, Faker, Mockery, Collision
+- **Dev dependencies**: Pint (formatter), PHPUnit 13, Faker, Mockery, Collision
 - Font: Bunny CDN via `laravel-vite-plugin/fonts` (Instrument Sans in `vite.config.js`)
 - `.npmrc`: `ignore-scripts=true`, `audit=true`
 
 ## Project State (Current)
-**NOT a fresh scaffold** — 15 modules fully implemented in `app/Modules/`:
+**NOT a fresh scaffold** — 16 modules fully implemented in `app/Modules/` (termasuk `Sync`):
 - **Akunting** — COA, Jurnal, Piutang/Utang, export jobs, depresiasi aset
 - **Crm** — Pelanggan, Tier, Broadcast, Konfigurasi, lead & pipeline
 - **Dashboard** — Role-based widgets
@@ -59,6 +59,7 @@ Terminal outputs are condensed via RTK to preserve LLM context window. Run comma
 - **Reseller** — Komisi multi-aktor, dashboard, konfigurasi
 - **Servis** — Kanban board, state machine, garansi, sparepart, approval token
 - **Webhook** — Outbound webhooks
+- **Sync** — Hybrid cloud/client sync, bootstrap, outbox/inbox, monitoring (lihat `docs/hybrid-sync-runbook.md`)
 - **Wms** — Produk/SKU, pricelist export per tier, stok log/transfer/opname, PO, barcode, import Excel
 - **Workflow** — Multi-level approval inbox & rule engine (GRN, cycle count, PO, payroll)
 
@@ -67,7 +68,7 @@ Each module owns Models, Controllers, Livewire components, Services, Migrations.
 - **Marketplace** (`/` public storefront) — customers, mobile-first, light mode default
 
 ## Key Constraints (non-obvious)
-- **2GB+ RAM server** (VPS Murni / Standalone Linux, non-CyberPanel): PHP 8.5+, OPcache mandatory, `database` queue driver (not Redis unless RAM permits), async reports with 15-min cache, no sync queue dispatch in requests
+- **2GB+ RAM server** (VPS Murni / Standalone Linux, non-CyberPanel): PHP 8.4+, OPcache mandatory, `database` queue driver (not Redis unless RAM permits), async reports with 15-min cache, no sync queue dispatch in requests
 - **All queries MUST scope to `cabang_id`** (active branch in session). Never leak cross-branch data.
 - **RBAC via `spatie/laravel-permission` enforced in route middleware**, not just UI
 - **Auth via Laravel Sanctum** (SPA cookie session)
@@ -101,7 +102,7 @@ npm run build
 **Note:** `composer setup` requires write permission; ensure current user can write to `/var/www/test.uteparts.id`. If permission denied, run: `sudo chown -R $(whoami):$(whoami) /var/www/test.uteparts.id` then retry.
 
 ## Testing
-- PHPUnit 12, test suites: `Unit` (`tests/Unit/`), `Feature` (`tests/Feature/`)
+- PHPUnit 13, test suites: `Unit` (`tests/Unit/`), `Feature` (`tests/Feature/`)
 - **Tests run on SQLite `:memory:`** — see `phpunit.xml` for env overrides
 - PRD requires unit tests for: price tier resolution (§4.2) and service ticket state machine (§4.3) at minimum
 - **Never dispatch sync queue in requests** — notifications must go through queue (`database` driver + Supervisor)

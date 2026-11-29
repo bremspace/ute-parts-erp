@@ -56,6 +56,8 @@ use App\Modules\Servis\Livewire\ServisBoard;
 use App\Modules\Servis\Models\TiketServis;
 use App\Modules\Servis\Services\ServisService;
 use App\Modules\Sync\Http\Controllers\SyncStatusController;
+use App\Modules\Sync\Livewire\ClientBootstrap;
+use App\Modules\Sync\Livewire\SyncDashboard;
 use App\Modules\Wms\Controllers\BulkFotoUploadController;
 use App\Modules\Wms\Livewire\CycleCountPage;
 use App\Modules\Wms\Livewire\ImportExportPage;
@@ -689,7 +691,7 @@ Route::get('/pengaturan/{tab?}', function (?string $tab = null) {
 
 // Inisialisasi client baru: hanya butuh auth (cabang belum ada, setup belum selesai).
 Route::prefix('app')->middleware(['auth'])->group(function () {
-    Route::get('/client-bootstrap', \App\Modules\Sync\Livewire\ClientBootstrap::class)->name('client.bootstrap');
+    Route::get('/client-bootstrap', ClientBootstrap::class)->name('client.bootstrap');
 });
 
 Route::prefix('app')->middleware(['auth', 'cabang.selected', 'setup.completed'])->group(function () {
@@ -721,7 +723,7 @@ Route::prefix('app')->middleware(['auth', 'cabang.selected', 'setup.completed'])
     Route::get('/dashboard', DashboardIndex::class)->name('dashboard');
 
     // [Hybrid Sync] Dashboard indikator sinkronisasi (client & cloud)
-    Route::get('/sync', \App\Modules\Sync\Livewire\SyncDashboard::class)
+    Route::get('/sync', SyncDashboard::class)
         ->middleware('permission:pengaturan.manage|pos.view')
         ->name('sync.dashboard');
 

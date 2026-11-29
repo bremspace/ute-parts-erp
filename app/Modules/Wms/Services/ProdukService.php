@@ -1147,6 +1147,18 @@ class ProdukService
     }
 
     /**
+     * HPP kanonik untuk penjualan (POS, marketplace, offline sync).
+     * Pakai biaya weighted-average per cabang (H9); hanya fallback ke
+     * harga_beli master bila cabang belum punya baris biaya tersimpan.
+     */
+    public function hppCabang(int $produkId, ?int $cabangId, float $fallback): float
+    {
+        return $cabangId !== null
+            ? $this->biayaCabang($produkId, $cabangId, $fallback)
+            : $fallback;
+    }
+
+    /**
      * [H9] Biaya cabang tersimpan, fallback bila cabang belum punya baris.
      */
     private function biayaCabang(int $produkId, int $cabangId, float $fallback): float

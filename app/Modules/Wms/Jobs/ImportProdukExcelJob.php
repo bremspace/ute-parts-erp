@@ -2,6 +2,7 @@
 
 namespace App\Modules\Wms\Jobs;
 
+use App\Jobs\Concerns\RunsInBranchContext;
 use App\Modules\Notifikasi\Services\NotificationService;
 use App\Modules\Wms\Models\ImportLog;
 use App\Modules\Wms\Services\ImportProdukService;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class ImportProdukExcelJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RunsInBranchContext, SerializesModels;
 
     public int $tries = 1;
 
@@ -50,7 +51,8 @@ class ImportProdukExcelJob implements ShouldQueue
         ImportSidRetailService $sidService,
         NotificationService $notifikasi
     ): void {
-        @ini_set('memory_limit', '512M');
+        // Jangan paksa 512M: VPS 2GB harus memakai memory_limit dari php.ini.
+        // CSV kini streaming; XLSX tetap dibatasi oleh konfigurasi server.
         @set_time_limit(0);
 
         $log = ImportLog::find($this->importLogId);

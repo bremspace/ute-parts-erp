@@ -2,11 +2,11 @@
 
 use App\Console\Commands\FixStoragePermissionsCommand;
 use App\Console\Commands\NotifikasiRetryWaFailedCommand;
-use App\Console\Commands\SyncMediaUploadCommand;
-use App\Console\Commands\SyncOnlineOrderStatusPushCommand;
-use App\Console\Commands\SyncOnlineOrdersBackfillCommand;
-use App\Console\Commands\SyncPushAllCommand;
 use App\Console\Commands\SidImportRaw;
+use App\Console\Commands\SyncMediaUploadCommand;
+use App\Console\Commands\SyncOnlineOrdersBackfillCommand;
+use App\Console\Commands\SyncOnlineOrderStatusPushCommand;
+use App\Console\Commands\SyncPushAllCommand;
 use App\Http\Middleware\EnsureCabangSelected;
 use App\Http\Middleware\EnsureLicenseValid;
 use App\Http\Middleware\EnsurePelangganSesiAktif;
@@ -105,8 +105,21 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sanctum SPA cookie-session auth on /api/* (T-32)
         $middleware->statefulApi();
 
-        // Trust proxies for Cloudflare / reverse proxy (T-28)
-        $middleware->trustProxies(at: '*');
+        // Trust proxies for reverse proxy / load balancer (T-28).
+        // JANGAN pakai '*': header X-Forwarded-* bisa dipalsukan dari internet.
+        // Default hanya loopback + private network. Untuk Cloudflare / proxy publik,
+        // set TRUSTED_PROXIES di .env dengan IP/CIDR proxy tersebut (dipisah koma).
+        $trustedProxies = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TRUSTED_PROXIES', '127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'))
+        )));
+        $middleware->trustProxies(
+            at: $trustedProxies,
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO,
+        );
 
         // Set dynamic asset URL based on request host (IP vs domain)
         $middleware->web(prepend: [SetAssetUrl::class]);
