@@ -203,8 +203,23 @@ sudo -u www-data php artisan sync:online-orders-backfill --force
 ```
 
 Perintah ini mengirim ulang: order online (baru/lunas), `app_logo` &
-`app_favicon`, password pelanggan, dan seluruh snapshot stok beserta rak.
+`app_favicon`, password pelanggan, tiket servis, dan seluruh snapshot stok beserta rak.
 Client menariknya lewat `sync:pull` otomatis (≤1 menit).
+
+### Media & push penuh dari lokal
+
+```bash
+# foto produk hasil upload lokal → cloud (dijadwalkan tiap 5 menit)
+docker compose exec app php artisan sync:media-upload
+
+# kirim SEMUA data lokal ke cloud lewat outbox (manual, hati-hati)
+docker compose exec app php artisan sync:push-all
+docker compose exec app php artisan sync:push-all --table=produk --table=stok_items
+docker compose exec app php artisan sync:flush --batch
+```
+
+`sync:push-all` sengaja tidak dijadwalkan: bisa menimpa master cloud dengan data
+lokal yang lebih lama. `sync:media-upload` otomatis tiap 5 menit pada node client.
 
 ---
 

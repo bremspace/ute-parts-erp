@@ -28,3 +28,9 @@ Schedule::command('sync:pull')
     ->everyMinute()
     ->withoutOverlapping()
     ->when($shouldRunSync);
+
+// Foto hasil upload lokal dikirim ke cloud, lalu dibersihkan antreannya oleh sync:flush.
+Schedule::command('sync:media-upload')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->when(fn (): bool => $shouldRunSync() && config('sync.node_role') === 'primary_store');
