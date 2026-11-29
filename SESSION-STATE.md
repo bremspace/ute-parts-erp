@@ -123,3 +123,23 @@ Hari 1-7 roadmap + install-plan sudah selesai. Fase 2 (post-MVP) yang belum:
 | Fase 13+ | Multi-cabang view switching (current session) |
 | Fase 14+ | Audit log UI (search/inspect log), export audit |
 | Fase 15+ | Mobile responsive test ala PRD §8 (Playwright) |
+
+---
+
+## 8. Prinsip alur cloud vs client (WAJIB diingat)
+
+- **Cloud = master data.** Master (produk, user, cabang, akun, servis, stok awal,
+  kas historis) dirapikan di cloud lebih dulu.
+- **Client Docker = management/operasional.** Setelah cloud rapih, client di-build
+  ulang dari image terbaru lalu menarik SEMUA data dari cloud via
+  `sync:bootstrap`. Setelah itu transaksi & administrasi dijalankan di client.
+- Client harus tetap berfungsi penuh tanpa internet. Semua operasi kasir
+  (POS, order online, bayar/pickup, servis, kas laci, absen) ditulis lokal
+  lebih dulu, lalu antrean `hybrid_sync_outbox` dikirim ke cloud saat online.
+- Arah sync:
+  - cloud -> client: `sync:bootstrap` (seed penuh) + `sync:pull` untuk event.
+  - client -> cloud: `sync:flush` / `sync:flush --batch` dari outbox lokal.
+- Data kas laci (`kas_sesi`, `kas_mutasi_laci`) ditulis client dengan query
+  builder, jadi TIDAK punya observer Eloquent. Emitter eksplisit ada di
+  `KasSyncService`, dipanggil dari `KasSesiState` setelah commit.
+- Absensi memakai Eloquent (`AbsensiLog::save`), jadi otomatis ikut ke cloud.

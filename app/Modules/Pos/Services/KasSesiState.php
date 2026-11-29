@@ -4,6 +4,7 @@ namespace App\Modules\Pos\Services;
 
 use App\Modules\Akunting\Models\AkunCOA;
 use App\Modules\Akunting\Services\JurnalService;
+use App\Modules\Sync\Services\KasSyncService;
 use App\Modules\Workflow\Services\ApprovalService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -162,6 +163,8 @@ class KasSesiState
                 'updated_at' => now(),
             ]);
 
+            $this->enqueueKasSesiSync($id);
+
             // [KAS-LACI] Jurnal: D Kas Laci (110-04) / C {sumber dana} — dana berpindah ke laci
             $this->postJurnalKas($cabangId, $saldoAwal, "Buka kas sesi #{$id} — sumber: {$akunSumberKode}", $akunSumberKode, $id, $userId);
 
@@ -255,6 +258,8 @@ class KasSesiState
                     'updated_at' => now(),
                 ]);
 
+                $this->enqueueKasSesiSync($sesi->id);
+
                 // Deposit-back: D {sumber} / C Kas Laci (laci → sumber)
                 $this->postJurnalDepositBack($cabangId, $saldoFisik, "Tutup kas sesi #{$sesi->id} — deposit ke {$akunSumberKode}", $akunSumberKode, $sesi->id, $sesi->user_id);
 
@@ -273,6 +278,8 @@ class KasSesiState
                 'status' => 'menunggu_approval',
                 'updated_at' => now(),
             ]);
+
+            $this->enqueueKasSesiSync($sesi->id);
 
             app(ApprovalService::class)->ajukan(
                 'selisih_kas',
@@ -475,6 +482,8 @@ class KasSesiState
                 'ditutup_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            $this->enqueueKasSesiSync($sesi->id);
         });
 
         $this->saranClockOut($sesi->user_id);
@@ -500,6 +509,8 @@ class KasSesiState
             'ditutup_at' => null,
             'updated_at' => now(),
         ]);
+
+        $this->enqueueKasSesiSync($sesi->id);
     }
 
     /**
@@ -571,6 +582,8 @@ class KasSesiState
                 'updated_at' => now(),
             ]);
 
+            $this->enqueueKasMutasiSync($mutasiId);
+
             $jurnalService->post(
                 $noJurnal,
                 now(),
@@ -590,6 +603,45 @@ class KasSesiState
                 'no_jurnal' => $noJurnal,
             ];
         });
+    }
+
+    /**
+     * Kirim sesi kas ke cloud setelah transaksi selesai di-commit.
+     * Kas ditulis via query builder, jadi tidak punya observer Eloquent.
+     */
+    private function enqueueKasSesiSync(int $sesiId): void
+    {
+        $emit = function () use ($sesiId): void {
+            try {
+                app(KasSyncService::class)->enqueueSesi($sesiId);
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim sesi kas ke sync: '.$e->getMessage());
+            }
+        };
+
+        if (DB::transactionLevel() > 0) {
+            DB::afterCommit($emit);
+        } else {
+            $emit();
+        }
+    }
+
+    /** Kirim mutasi laci ke cloud setelah transaksi selesai di-commit. */
+    private function enqueueKasMutasiSync(int $mutasiId): void
+    {
+        $emit = function () use ($mutasiId): void {
+            try {
+                app(KasSyncService::class)->enqueueMutasi($mutasiId);
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim mutasi kas ke sync: '.$e->getMessage());
+            }
+        };
+
+        if (DB::transactionLevel() > 0) {
+            DB::afterCommit($emit);
+        } else {
+            $emit();
+        }
     }
 
     /**
