@@ -39,6 +39,18 @@ class KirimNotifikasiJob implements ShouldQueue
             return;
         }
 
+        // Client tidak pernah mengirim WA sendiri. Baris notifikasi sudah
+        // disinkronkan ke cloud lewat notifikasi_keluar.upsert; cloud yang
+        // menjalankan KirimNotifikasiJob dengan gateway WA aktif.
+        if ($log->tipe === 'wa' && config('sync.enabled') && config('sync.node_role') === 'primary_store') {
+            $log->update([
+                'status' => 'terkirim',
+                'error' => 'Diteruskan ke cloud untuk pengiriman WhatsApp.',
+            ]);
+
+            return;
+        }
+
         try {
             $sent = match ($log->tipe) {
                 'email' => $this->kirimEmail($log),

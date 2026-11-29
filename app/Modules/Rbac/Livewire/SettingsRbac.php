@@ -343,6 +343,15 @@ class SettingsRbac extends Component
     /** Indikator aman untuk frontend bahwa token WA sudah tersimpan (tanpa mengirim rahasia). */
     public bool $waTokenConfigured = false;
 
+    /** Password akun dipakai sekali untuk membuka API key WA tersimpan. */
+    public string $waRevealPassword = '';
+
+    /** API key WA sedang ditampilkan plaintext di form. */
+    public bool $waTokenRevealed = false;
+
+    /** Hasil pemeriksaan API key/sesi OpenWA (tanpa kredensial). */
+    public string $waKeyCheckMessage = '';
+
     /** Indikator aman untuk frontend bahwa Shared Secret Hybrid Sync sudah tersimpan. */
     public bool $syncSecretConfigured = false;
 
@@ -2153,6 +2162,8 @@ class SettingsRbac extends Component
 
         $this->integrasiForm['wa_token'] = '';
         $this->waTokenConfigured = $token !== '';
+        $this->waTokenRevealed = false;
+        $this->waRevealPassword = '';
     }
 
     // ── OpenWA Management Methods ───────────────────────────────────────
@@ -2452,10 +2463,16 @@ class SettingsRbac extends Component
 
         if (! $result['ok'] || ! is_array($result['data'])) {
             $this->openwaSessionStatus = [];
+            $this->waKeyCheckMessage = 'Pemeriksaan API key gagal: '.(string) ($result['error'] ?? 'tidak diketahui');
+            $this->dispatch('alert', [
+                'type' => 'error',
+                'message' => $this->waKeyCheckMessage,
+            ]);
 
             return;
         }
 
+        $this->waKeyCheckMessage = '';
         $this->openwaHealth = 'online';
         $this->openwaSessionStatus = $result['data'];
         $status = strtolower((string) ($this->openwaSessionStatus['status'] ?? ''));
@@ -2568,6 +2585,58 @@ class SettingsRbac extends Component
         $this->syncSecretRevealed = false;
         $this->syncRevealPassword = '';
         $this->resetErrorBag('syncRevealPassword');
+    }
+
+    /**
+     * Tampilkan API key WA setelah password akun aktif diverifikasi.
+     * Aksi ini diaudit karena menyingkap kredensial gateway.
+     */
+    public function revealWaToken(): void
+    {
+        if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin melihat API key WhatsApp.')) {
+            return;
+        }
+
+        $password = trim($this->waRevealPassword);
+        if ($password === '') {
+            $this->addError('waRevealPassword', 'Password akun wajib diisi.');
+
+            return;
+        }
+
+        $user = Auth::user();
+        if (! $user || ! Hash::check($password, (string) $user->password)) {
+            $this->addError('waRevealPassword', 'Password salah.');
+
+            return;
+        }
+
+        $token = $this->resolveWaToken();
+        if ($token === '') {
+            $this->addError('waRevealPassword', 'Belum ada API key WhatsApp tersimpan.');
+
+            return;
+        }
+
+        $this->integrasiForm['wa_token'] = $token;
+        $this->waTokenRevealed = true;
+        $this->waRevealPassword = '';
+        $this->resetErrorBag('waRevealPassword');
+
+        app(AuditService::class)->catat('Integrasi', 'view', null, 'API key WhatsApp ditampilkan setelah verifikasi password');
+
+        $this->dispatch('alert', [
+            'type' => 'info',
+            'message' => 'API key ditampilkan. Jangan bagikan, lalu sembunyikan kembali.',
+        ]);
+    }
+
+    public function hideWaToken(): void
+    {
+        $this->integrasiForm['wa_token'] = '';
+        $this->waTokenRevealed = false;
+        $this->waRevealPassword = '';
+        $this->resetErrorBag('waRevealPassword');
     }
 
     public function testSyncConnection(): void

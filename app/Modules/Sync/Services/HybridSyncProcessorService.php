@@ -16,6 +16,8 @@ use App\Modules\Hr\Models\Karyawan;
 use App\Modules\Hr\Models\PayrollKomisiDetail;
 use App\Modules\Hr\Models\PayrollPeriode;
 use App\Modules\Hr\Models\PayrollSlip;
+use App\Modules\Notifikasi\Jobs\KirimNotifikasiJob;
+use App\Modules\Notifikasi\Models\NotifikasiKeluar;
 use App\Modules\Pos\Models\HargaTier;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Pos\Models\TransaksiItem;
@@ -190,6 +192,7 @@ class HybridSyncProcessorService
             'payroll.upsert' => $this->handlePayrollUpsert($payload),
             'media.upload' => $this->handleMediaUpload($payload),
             'order.online_status' => $this->handleOrderOnlineStatus($payload),
+            'notifikasi_keluar.upsert' => $this->handleNotifikasiKeluarUpsert($payload),
             default => $this->processGeneric($eventType, $payload),
         };
     }
@@ -260,6 +263,52 @@ class HybridSyncProcessorService
             $transaksi->metode_bayar = (string) $payload['metode_bayar'];
         }
         $transaksi->saveQuietly();
+    }
+
+    /**
+     * Notifikasi dari client diterima cloud sebagai data. Untuk WA, cloud harus
+     * menjalankan pengirimannya — client tidak pernah mengirim WA langsung.
+     */
+    protected function handleNotifikasiKeluarUpsert(array $payload): void
+    {
+        $this->handleGenericUpsert('notifikasi_keluar', NotifikasiKeluar::class, $payload);
+
+        // Tabel notifikasi_keluar tidak punya kolom sync_uuid — cari lewat
+        // kombinasi natural key yang sama dengan registry.
+        $query = NotifikasiKeluar::query()
+            ->where('tipe', (string) ($payload['tipe'] ?? ''))
+            ->where('tujuan', (string) ($payload['tujuan'] ?? ''))
+            ->where('judul', (string) ($payload['judul'] ?? ''));
+        if (! empty($payload['created_at'])) {
+            try {
+                $query->where('created_at', Carbon::parse((string) $payload['created_at'])->format('Y-m-d H:i:s'));
+            } catch (\Throwable) {
+                // Abaikan format tanggal tak dikenal; natural key tetap dipakai.
+            }
+        }
+        $log = $query->latest('id')->first();
+        if (! $log || strtolower((string) $log->tipe) !== 'wa') {
+            return;
+        }
+
+        // Template sengaja dimatikan di client — jangan dikirim dari cloud.
+        if ($log->status === 'terlewat') {
+            return;
+        }
+
+        $meta = is_array($log->payload) ? $log->payload : [];
+        if (($meta['wa_cloud_dispatched'] ?? false) === true) {
+            return;
+        }
+
+        $log->status = 'pending';
+        $log->error = null;
+        $meta['wa_cloud_dispatched'] = true;
+        $meta['wa_cloud_dispatched_at'] = now()->toIso8601String();
+        $log->payload = $meta;
+        $log->saveQuietly();
+
+        DB::afterCommit(fn () => KirimNotifikasiJob::dispatch($log->id));
     }
 
     /**
@@ -2953,6 +3002,7 @@ class HybridSyncProcessorService
     protected function resolveNaturalMatchersForTable(string $tableName, array $resolvedPayload): array
     {
         $def = BackofficeSyncRegistry::tables()[$tableName] ?? [];
+        $schema = $this->getTableSchemaInfo($tableName);
         $matchers = [];
 
         foreach ($def['unique'] ?? [] as $cols) {
@@ -2963,6 +3013,23 @@ class HybridSyncProcessorService
                     $matcher = [];
                     break;
                 }
+
+                // Payload serialization mengirim Carbon sebagai ISO-8601,
+                // sedangkan kolom DB menyimpan "Y-m-d H:i:s". Samakan dulu
+                // supaya natural key tidak gagal dan membuat baris duplikat.
+                $type = strtolower((string) ($schema['types'][$col] ?? ''));
+                if (is_string($val) && preg_match('/date|time/', $type) === 1) {
+                    try {
+                        $val = Carbon::parse($val)->format(
+                            str_contains($type, 'date') && ! str_contains($type, 'datetime') && ! str_contains($type, 'timestamp')
+                                ? 'Y-m-d'
+                                : 'Y-m-d H:i:s'
+                        );
+                    } catch (\Throwable) {
+                        // Biarkan nilai asli bila bukan tanggal yang dikenal.
+                    }
+                }
+
                 $matcher[$col] = $val;
             }
             if ($matcher !== []) {
