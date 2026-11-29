@@ -36,7 +36,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="{{ config('app.name', 'Bremspace') }}">
     <link rel="apple-touch-icon" href="{{ asset('icons/icon-192x192.png') }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('icons/icon.svg') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ app(\App\Modules\Crm\Services\KonfigurasiService::class)->getAppFavicon() ?: asset('icons/icon.svg') }}">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
 
     <title>{{ (request()->routeIs('shop.detail') ? ($title ?? config('app.name', 'Bremspace')) : (!empty($webConfig['seo_title'] ?? '') ? $webConfig['seo_title'] : (($title ?? config('app.name', 'Bremspace')) . ' — ' . ($webConfig['hero_headline'] ?? 'Toko Sparepart & Servis')))) }}</title>

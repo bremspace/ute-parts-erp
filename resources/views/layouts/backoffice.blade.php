@@ -50,7 +50,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="{{ config('app.name', 'Bremspace') }} ERP">
     <link rel="apple-touch-icon" href="{{ asset('icons/icon-192x192.png') }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('icons/icon-erp.svg') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ app(\App\Modules\Crm\Services\KonfigurasiService::class)->getAppFavicon() ?: asset('icons/icon-erp.svg') }}">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
 
     <title>{{ $title ?? 'Backoffice ERP/POS' }} — {{ config('app.name', 'Bremspace') }}</title>

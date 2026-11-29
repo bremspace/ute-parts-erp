@@ -32,6 +32,10 @@ class WebKonsumenSettings extends Component
     // Upload temporary files
     public $uploadLogo = null;
 
+    public $uploadAppLogo = null;
+
+    public $uploadAppFavicon = null;
+
     public $uploadLoginBg = null;
 
     public $uploadHeroBg = null;
@@ -49,6 +53,8 @@ class WebKonsumenSettings extends Component
     // Form states
     public array $brandingForm = [
         'store_logo_url' => '/images/ut-mark.svg',
+        'app_logo_url' => '',
+        'app_favicon_url' => '',
         'store_phone' => '',
         'store_address' => '',
         'store_identity_position' => 'footer', // header | footer | both | hidden
@@ -209,6 +215,9 @@ class WebKonsumenSettings extends Component
         $settings = $service->getAll();
 
         // Populate Branding
+        $crmConfig = app(KonfigurasiService::class);
+        $this->brandingForm['app_logo_url'] = (string) ($crmConfig->get('app_logo') ?? '');
+        $this->brandingForm['app_favicon_url'] = (string) ($crmConfig->get('app_favicon') ?? '');
         $this->brandingForm['store_logo_url'] = $settings['store_logo_url'] ?? '/images/ut-mark.svg';
         $this->brandingForm['store_phone'] = (string) ($settings['store_phone'] ?? '');
         $this->brandingForm['store_address'] = (string) ($settings['store_address'] ?? '');
@@ -371,6 +380,18 @@ class WebKonsumenSettings extends Component
         $this->uploadLoginBg = null;
     }
 
+    public function removeAppLogo(): void
+    {
+        $this->brandingForm['app_logo_url'] = '';
+        $this->uploadAppLogo = null;
+    }
+
+    public function removeAppFavicon(): void
+    {
+        $this->brandingForm['app_favicon_url'] = '';
+        $this->uploadAppFavicon = null;
+    }
+
     public function save(WebKonsumenService $service, AuditService $audit): void
     {
         // Semua upload gambar wajib divalidasi di server. accept="image/*" di HTML
@@ -378,6 +399,8 @@ class WebKonsumenSettings extends Component
         // SVG diizinkan khusus logo (sesuai petunjuk UI), format lain tetap raster.
         $this->validate([
             'uploadLogo' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg|max:2048',
+            'uploadAppLogo' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg|max:2048',
+            'uploadAppFavicon' => 'nullable|mimes:jpeg,png,jpg,webp,svg|max:1024',
             'uploadLoginBg' => 'nullable|mimes:jpeg,png,jpg,webp,gif|max:8192',
             'uploadHeroBg' => 'nullable|mimes:jpeg,png,jpg,webp,gif|max:8192',
             'uploadDefaultProductPhoto' => 'nullable|mimes:jpeg,png,jpg,webp,gif|max:8192',
@@ -388,6 +411,20 @@ class WebKonsumenSettings extends Component
             $path = $this->uploadLogo->store('web-konsumen', 'public');
             $this->brandingForm['store_logo_url'] = '/storage/'.$path;
             $this->uploadLogo = null;
+        }
+
+        // Logo backoffice (dipakai <x-prism.logo> di sidebar)
+        if ($this->uploadAppLogo) {
+            $path = $this->uploadAppLogo->store('web-konsumen', 'public');
+            $this->brandingForm['app_logo_url'] = '/storage/'.$path;
+            $this->uploadAppLogo = null;
+        }
+
+        // Favicon aplikasi
+        if ($this->uploadAppFavicon) {
+            $path = $this->uploadAppFavicon->store('web-konsumen', 'public');
+            $this->brandingForm['app_favicon_url'] = '/storage/'.$path;
+            $this->uploadAppFavicon = null;
         }
 
         // Handle upload customer login background bila ada
@@ -478,6 +515,8 @@ class WebKonsumenSettings extends Component
 
         // Sinkronisasi ke KonfigurasiService
         $crmConfig = app(KonfigurasiService::class);
+        $crmConfig->set('app_logo', (string) ($this->brandingForm['app_logo_url'] ?? ''), 'Logo Backoffice / Dashboard');
+        $crmConfig->set('app_favicon', (string) ($this->brandingForm['app_favicon_url'] ?? ''), 'Favicon Aplikasi');
         $crmConfig->set('payment_mp_duitku_enabled', (bool) $this->paymentForm['payment_mp_duitku_enabled'], 'Aktivasi Gateway Duitku MP');
         $crmConfig->set('payment_mp_qris_toko_enabled', (bool) $this->paymentForm['payment_mp_qris_toko_enabled'], 'Aktivasi QRIS Dinamis Toko MP');
         $crmConfig->set('hide_out_of_stock', (bool) $this->stockForm['hide_out_of_stock'], 'Sembunyikan produk kosong di katalog toko');
