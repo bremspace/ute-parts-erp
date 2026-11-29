@@ -143,3 +143,7 @@ Hari 1-7 roadmap + install-plan sudah selesai. Fase 2 (post-MVP) yang belum:
   builder, jadi TIDAK punya observer Eloquent. Emitter eksplisit ada di
   `KasSyncService`, dipanggil dari `KasSesiState` setelah commit.
 - Absensi memakai Eloquent (`AbsensiLog::save`), jadi otomatis ikut ke cloud.
+- Semua event observer otomatis menyertakan `updated_at` (lewat trait
+  `SyncsModelEvents`) agar penerima menolak event basi, bukan last-arrival-wins.
+- Foto produk lokal yang filenya benar-benar ada di client tetap memakai URL
+  lokal; foto master dari cloud (file tidak ada lokal) diambil dari cloud.
