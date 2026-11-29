@@ -876,6 +876,56 @@
                     </div>
                 </div>
 
+                <div class="pt-4 border-t border-white/[0.06] grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-300 uppercase tracking-wider mb-2">Logo Dashboard / Backoffice</label>
+                        <div class="flex items-center gap-3">
+                            <div class="w-14 h-14 rounded-xl bg-black/40 border border-white/10 p-1.5 flex items-center justify-center overflow-hidden flex-shrink-0">
+                                @if ($uploadAppLogo)
+                                    <img src="{{ $uploadAppLogo->temporaryUrl() }}" alt="Preview" class="w-full h-full object-contain">
+                                @elseif ($brandingForm['app_logo_url'])
+                                    <img src="{{ $brandingForm['app_logo_url'] }}" alt="Logo Backoffice" class="w-full h-full object-contain">
+                                @else
+                                    <span class="text-[10px] text-center text-ink-600 leading-tight">Default<br>Prism</span>
+                                @endif
+                            </div>
+                            <div class="space-y-1.5 min-w-0 flex-1">
+                                <input type="file" wire:model="uploadAppLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                       class="text-xs text-ink-400 file:mr-2 file:py-1.5 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20">
+                                @if ($brandingForm['app_logo_url'])
+                                    <button type="button" wire:click="removeAppLogo" class="text-[11px] font-semibold text-up-red hover:underline">Hapus (kembali ke default)</button>
+                                @endif
+                                <p class="text-[11px] text-ink-500">Mengganti logo di sidebar backoffice. Kosongkan untuk memakai emblem Prism bawaan.</p>
+                                @error('uploadAppLogo') <p class="text-[11px] font-semibold text-up-red">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-300 uppercase tracking-wider mb-2">Favicon Aplikasi</label>
+                        <div class="flex items-center gap-3">
+                            <div class="w-14 h-14 rounded-xl bg-black/40 border border-white/10 p-1.5 flex items-center justify-center overflow-hidden flex-shrink-0">
+                                @if ($uploadAppFavicon)
+                                    <img src="{{ $uploadAppFavicon->temporaryUrl() }}" alt="Preview" class="w-full h-full object-contain">
+                                @elseif ($brandingForm['app_favicon_url'])
+                                    <img src="{{ $brandingForm['app_favicon_url'] }}" alt="Favicon" class="w-full h-full object-contain">
+                                @else
+                                    <span class="text-[10px] text-center text-ink-600 leading-tight">Default<br>icon</span>
+                                @endif
+                            </div>
+                            <div class="space-y-1.5 min-w-0 flex-1">
+                                <input type="file" wire:model="uploadAppFavicon" accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                       class="text-xs text-ink-400 file:mr-2 file:py-1.5 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20">
+                                @if ($brandingForm['app_favicon_url'])
+                                    <button type="button" wire:click="removeAppFavicon" class="text-[11px] font-semibold text-up-red hover:underline">Hapus (kembali ke default)</button>
+                                @endif
+                                <p class="text-[11px] text-ink-500">Dipakai di tab browser backoffice &amp; toko. Maks 1MB, SVG/PNG disarankan.</p>
+                                @error('uploadAppFavicon') <p class="text-[11px] font-semibold text-up-red">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="pt-4 border-t border-white/[0.06] space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>

@@ -570,6 +570,16 @@ class KonfigurasiService
         return $this->get('app_logo');
     }
 
+    public function getAppFavicon(): ?string
+    {
+        try {
+            return $this->get('app_favicon');
+        } catch (\Throwable) {
+            // Error page bisa dirender saat DB belum tersedia.
+            return null;
+        }
+    }
+
     /**
      * Konfigurasi struk kasir / POS thermal print.
      * Default lebar 80mm, lengkap dengan header toko, QR code retur, dan garansi.
