@@ -18,7 +18,9 @@ class TransaksiPosSyncObserver
         $sumber = strtolower((string) ($transaksi->sumber ?? 'pos'));
         $status = strtolower((string) $transaksi->status);
 
-        if (in_array($sumber, self::EXCLUDED_SUMBER, true) || str_starts_with((string) $transaksi->no_transaksi, 'VPS-')) {
+        if (in_array($sumber, self::EXCLUDED_SUMBER, true)
+            || str_starts_with($sumber, 'channel:')
+            || str_starts_with((string) $transaksi->no_transaksi, 'VPS-')) {
             return;
         }
 
@@ -38,7 +40,9 @@ class TransaksiPosSyncObserver
     public function updated(Transaksi $transaksi): void
     {
         $sumber = strtolower((string) ($transaksi->sumber ?? 'pos'));
-        if (in_array($sumber, self::EXCLUDED_SUMBER, true) || str_starts_with((string) $transaksi->no_transaksi, 'VPS-')) {
+        if (in_array($sumber, self::EXCLUDED_SUMBER, true)
+            || str_starts_with($sumber, 'channel:')
+            || str_starts_with((string) $transaksi->no_transaksi, 'VPS-')) {
             return;
         }
 
