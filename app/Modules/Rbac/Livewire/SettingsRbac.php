@@ -2216,60 +2216,128 @@ class SettingsRbac extends Component
      */
     private function normalizeWaServersForSave(): array
     {
-        $existing = app(KonfigurasiService::class)->get('wa_gateway_config');
-        $oldServers = is_array($existing) && is_array($existing['servers'] ?? null)
-            ? collect($existing['servers'])->keyBy('id')
-            : collect();
-
+        $oldServers = $this->savedWaServers();
         $servers = [];
         foreach ($this->waServers as $index => $server) {
             if (! is_array($server)) {
                 continue;
             }
-            $id = trim((string) ($server['id'] ?? '')) ?: ('server-'.($index + 1));
-            $token = trim((string) ($server['token'] ?? ''));
-            if ($token === '' && ($server['token_tersimpan'] ?? false)) {
-                $token = (string) ($oldServers->get($id)['token'] ?? '');
-            }
-            if ($token !== '') {
-                try {
-                    Crypt::decryptString($token);
-                } catch (DecryptException) {
-                    $token = Crypt::encryptString($token);
-                }
-            }
-
-            $sessions = [];
-            foreach (($server['sessions'] ?? []) as $session) {
-                if (! is_array($session)) {
-                    continue;
-                }
-                $sessionId = trim((string) ($session['id'] ?? ''));
-                if ($sessionId === '') {
-                    continue;
-                }
-                $sessions[] = [
-                    'id' => $sessionId,
-                    'label' => (string) ($session['label'] ?? $sessionId),
-                    'enabled' => (bool) ($session['enabled'] ?? false),
-                    'status' => (string) ($session['status'] ?? ''),
-                    'phone' => (string) ($session['phone'] ?? ''),
-                    'priority' => (int) ($session['priority'] ?? 1),
-                ];
-            }
-
-            $servers[] = [
-                'id' => $id,
-                'label' => trim((string) ($server['label'] ?? '')) ?: ('Server '.($index + 1)),
-                'url' => WhatsAppGatewayService::normalizeOpenWaUrl((string) ($server['url'] ?? '')),
-                'token' => $token,
-                'enabled' => (bool) ($server['enabled'] ?? true),
-                'priority' => (int) ($server['priority'] ?? 1),
-                'sessions' => $sessions,
-            ];
+            $servers[] = $this->normalizeWaServer($server, $index, $oldServers);
         }
 
         return $servers;
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<string, array<string, mixed>>
+     */
+    private function savedWaServers()
+    {
+        $existing = app(KonfigurasiService::class)->get('wa_gateway_config');
+
+        return is_array($existing) && is_array($existing['servers'] ?? null)
+            ? collect($existing['servers'])->keyBy('id')
+            : collect();
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<string, array<string, mixed>>  $oldServers
+     * @return array<string, mixed>
+     */
+    private function normalizeWaServer(array $server, int $index, $oldServers): array
+    {
+        $id = trim((string) ($server['id'] ?? '')) ?: ('server-'.($index + 1));
+        $token = trim((string) ($server['token'] ?? ''));
+        if ($token === '' && ($server['token_tersimpan'] ?? false)) {
+            $token = (string) ($oldServers->get($id)['token'] ?? '');
+        }
+        if ($token !== '') {
+            try {
+                Crypt::decryptString($token);
+            } catch (DecryptException) {
+                $token = Crypt::encryptString($token);
+            }
+        }
+
+        $sessions = [];
+        foreach (($server['sessions'] ?? []) as $session) {
+            if (! is_array($session)) {
+                continue;
+            }
+            $sessionId = trim((string) ($session['id'] ?? ''));
+            if ($sessionId === '') {
+                continue;
+            }
+            $sessions[] = [
+                'id' => $sessionId,
+                'label' => (string) ($session['label'] ?? $sessionId),
+                'enabled' => (bool) ($session['enabled'] ?? false),
+                'status' => (string) ($session['status'] ?? ''),
+                'phone' => (string) ($session['phone'] ?? ''),
+                'priority' => (int) ($session['priority'] ?? 1),
+            ];
+        }
+
+        return [
+            'id' => $id,
+            'label' => trim((string) ($server['label'] ?? '')) ?: ('Server '.($index + 1)),
+            'url' => WhatsAppGatewayService::normalizeOpenWaUrl((string) ($server['url'] ?? '')),
+            'token' => $token,
+            'enabled' => (bool) ($server['enabled'] ?? true),
+            'priority' => (int) ($server['priority'] ?? 1),
+            'sessions' => $sessions,
+        ];
+    }
+
+    /** Simpan SATU server saja, tanpa perlu menekan Simpan Pengaturan global. */
+    public function simpanWaServer(int $index): void
+    {
+        if (! $this->boleh('pengaturan.manage') || ! isset($this->waServers[$index]) || ! is_array($this->waServers[$index])) {
+            return;
+        }
+
+        $server = $this->waServers[$index];
+        if (trim((string) ($server['url'] ?? '')) === '') {
+            $this->addError('waServerUrl.'.$index, 'URL server wajib diisi.');
+
+            return;
+        }
+        if (trim((string) ($server['token'] ?? '')) === '' && ! ($server['token_tersimpan'] ?? false)) {
+            $this->addError('waServerToken.'.$index, 'API key server wajib diisi.');
+
+            return;
+        }
+
+        $config = app(KonfigurasiService::class);
+        $saved = $config->get('wa_gateway_config');
+        $saved = is_array($saved) ? $saved : [];
+        $servers = is_array($saved['servers'] ?? null) ? $saved['servers'] : [];
+        $normalized = $this->normalizeWaServer($server, $index, $this->savedWaServers());
+
+        $ditemukan = false;
+        foreach ($servers as $key => $item) {
+            if (is_array($item) && (string) ($item['id'] ?? '') === $normalized['id']) {
+                $servers[$key] = $normalized;
+                $ditemukan = true;
+
+                break;
+            }
+        }
+        if (! $ditemukan) {
+            $servers[] = $normalized;
+        }
+
+        $saved['servers'] = array_values($servers);
+        $saved['mode'] = $this->waMode;
+        $config->set('wa_gateway_config', $saved, 'Konfigurasi WhatsApp Gateway');
+
+        $this->waServers[$index]['token'] = '';
+        $this->waServers[$index]['token_tersimpan'] = true;
+        if ($this->waServerRevealIndex === $index) {
+            $this->hideWaServerKey();
+        }
+        $this->resetErrorBag();
+        $this->waGatewayMessage = 'Server '.$normalized['label'].' tersimpan. Token terenkripsi dan langsung dipakai pengiriman.';
     }
 
     public function tambahWaServer(): void

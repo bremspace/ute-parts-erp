@@ -257,7 +257,7 @@ class WhatsAppGatewayService
         $punyaServer = is_array($saved) && is_array($saved['servers'] ?? null) && ($saved['servers'] ?? []) !== [];
         if (is_array($saved) && ((filled($saved['url'] ?? null) && filled($saved['token'] ?? null)) || $punyaServer)) {
             // Decrypt token if encrypted
-            if (filled($saved['token'])) {
+            if (filled($saved['token'] ?? null)) {
                 try {
                     $saved['token'] = Crypt::decryptString($saved['token']);
                 } catch (DecryptException) {
