@@ -142,7 +142,11 @@ class SyncBootstrapService
         }
 
         $columns = Schema::getColumnListing($table);
-        $select = array_values(array_filter($columns, function (string $column): bool {
+        $select = array_values(array_filter($columns, function (string $column) use ($table): bool {
+            // Password customer sengaja ikut supaya pelanggan cloud bisa login di client.
+            if ($table === 'pelanggan' && $column === 'password') {
+                return true;
+            }
             foreach (self::SENSITIVE as $needle) {
                 if ($column === $needle || str_ends_with($column, '_'.$needle)) {
                     return false;

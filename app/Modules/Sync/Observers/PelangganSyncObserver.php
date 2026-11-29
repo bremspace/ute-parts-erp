@@ -34,6 +34,11 @@ class PelangganSyncObserver
         );
     }
 
+    public function enqueueForBackfill(Pelanggan $pelanggan): void
+    {
+        $this->enqueueSync($pelanggan);
+    }
+
     private function enqueueSync(Pelanggan $pelanggan): void
     {
         $this->enqueueModelEvent(
@@ -50,6 +55,7 @@ class PelangganSyncObserver
                     'username' => $model->username,
                     'telepon' => $model->telepon,
                     'email' => $model->email,
+                    'password' => $model->getAttribute('password'),
                     'avatar' => $model->avatar,
                     'alamat' => $model->alamat,
                     'tanggal_lahir' => $this->formatDateString($model->getAttribute('tanggal_lahir')),

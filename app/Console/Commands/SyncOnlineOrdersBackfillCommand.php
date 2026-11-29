@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Modules\Crm\Models\Pelanggan;
+use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Sync\Observers\OrderOnlinePaidSyncObserver;
+use App\Modules\Sync\Observers\PelangganSyncObserver;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -18,7 +21,7 @@ class SyncOnlineOrdersBackfillCommand extends Command
         {--force : Kirim ulang walau event sudah pernah dibuat (dipakai untuk perbaikan catatan)}
         {--limit=200 : Maksimum order yang diproses sekali jalan}';
 
-    protected $description = 'Backfill event order online ke client (order.online_new / order.online_paid)';
+    protected $description = 'Backfill order online, logo/favicon, dan password pelanggan ke client';
 
     public function handle(OrderOnlinePaidSyncObserver $observer): int
     {
@@ -64,7 +67,30 @@ class SyncOnlineOrdersBackfillCommand extends Command
             }
         }
 
-        $this->info("Selesai. order.baru={$jumlahBaru} order.lunas={$jumlahLunas} gagal={$jumlahGagal}.");
+        // Logo & favicon dari CMS juga ikut dikirim ulang (kunci sekarang masuk allowlist).
+        $jumlahConfig = 0;
+        $config = app(KonfigurasiService::class);
+        foreach (KonfigurasiService::SYNCABLE_EXACT_KEYS as $kunci) {
+            $nilai = $config->get($kunci);
+            if ($nilai === null || $nilai === '') {
+                continue;
+            }
+            $config->set($kunci, $nilai);
+            $jumlahConfig++;
+        }
+
+        // Pelanggan cloud perlu password hash agar bisa login di client.
+        $jumlahPelanggan = 0;
+        foreach (Pelanggan::whereNotNull('password')->limit($limit)->get() as $pelanggan) {
+            try {
+                app(PelangganSyncObserver::class)->enqueueForBackfill($pelanggan);
+                $jumlahPelanggan++;
+            } catch (Throwable $e) {
+                $jumlahGagal++;
+            }
+        }
+
+        $this->info("Selesai. order.baru={$jumlahBaru} order.lunas={$jumlahLunas} konfigurasi={$jumlahConfig} pelanggan={$jumlahPelanggan} gagal={$jumlahGagal}.");
         $this->line('Client akan menarik event ini lewat sync:pull (maks 1 menit).');
 
         return self::SUCCESS;
