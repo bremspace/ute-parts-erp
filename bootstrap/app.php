@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\FixStoragePermissionsCommand;
+use App\Console\Commands\SyncOnlineOrdersBackfillCommand;
 use App\Console\Commands\SidImportRaw;
 use App\Http\Middleware\EnsureCabangSelected;
 use App\Http\Middleware\EnsureLicenseValid;
@@ -54,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
             DuitkuHealthCommand::class,
             DuitkuRekonCommand::class,
             FixStoragePermissionsCommand::class,
+            SyncOnlineOrdersBackfillCommand::class,
         ],
     )
     ->withMiddleware(function (Middleware $middleware): void {

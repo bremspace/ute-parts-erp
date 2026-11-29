@@ -69,6 +69,15 @@ class OrderOnlinePaidSyncObserver
         $this->enqueueOrderPaid($transaksi);
     }
 
+    private function sudahPunyaEvent(string $eventType, Transaksi $transaksi): bool
+    {
+        return HybridSyncOutbox::query()
+            ->where('event_type', $eventType)
+            ->where('entity_type', Transaksi::class)
+            ->where('entity_id', $transaksi->id)
+            ->exists();
+    }
+
     private function isOnlineSource(Transaksi $transaksi): bool
     {
         $sumber = strtolower((string) ($transaksi->sumber ?? ''));
@@ -77,14 +86,9 @@ class OrderOnlinePaidSyncObserver
     }
 
     /** Kirim order baru (belum lunas) ke client agar tampil di Pesanan Online kasir. */
-    public function enqueueOrderNew(Transaksi $transaksi): void
+    public function enqueueOrderNew(Transaksi $transaksi, bool $force = false): void
     {
-        $sudahAda = HybridSyncOutbox::query()
-            ->where('event_type', 'order.online_new')
-            ->where('entity_type', Transaksi::class)
-            ->where('entity_id', $transaksi->id)
-            ->exists();
-        if ($sudahAda) {
+        if (! $force && $this->sudahPunyaEvent('order.online_new', $transaksi)) {
             return;
         }
 
@@ -101,15 +105,9 @@ class OrderOnlinePaidSyncObserver
      * Dipanggil observer saat status berubah, atau eksplisit oleh payment webhook /
      * omnichannel service agar event tidak bergantung pada observer saja.
      */
-    public function enqueueOrderPaid(Transaksi $transaksi): void
+    public function enqueueOrderPaid(Transaksi $transaksi, bool $force = false): void
     {
-        // Idempoten: satu transaksi hanya boleh punya satu event order.online_paid.
-        $sudahAda = HybridSyncOutbox::query()
-            ->where('event_type', 'order.online_paid')
-            ->where('entity_type', Transaksi::class)
-            ->where('entity_id', $transaksi->id)
-            ->exists();
-        if ($sudahAda) {
+        if (! $force && $this->sudahPunyaEvent('order.online_paid', $transaksi)) {
             return;
         }
 
