@@ -17,19 +17,17 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Rbac\Models\Cabang;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 
 require '/var/www/html/vendor/autoload.php';
 
-/** @var \Illuminate\Foundation\Application $app */
+/** @var Application $app */
 $app = require_once '/var/www/html/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-/**
- * @param  string  $message
- */
 function client_admin_log(string $message): void
 {
     echo '[client-admin] '.$message.PHP_EOL;
