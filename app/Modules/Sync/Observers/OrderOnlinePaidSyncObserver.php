@@ -33,10 +33,13 @@ class OrderOnlinePaidSyncObserver
         }
 
         if (! in_array($status, self::PAID_STATUSES, true)) {
+            $this->enqueueOrderStatus($transaksi, force: true);
+
             return;
         }
 
         $this->enqueueOrderPaid($transaksi);
+        $this->enqueueOrderStatus($transaksi, force: true);
     }
 
     public function updated(Transaksi $transaksi): void
@@ -56,8 +59,12 @@ class OrderOnlinePaidSyncObserver
         $oldStatus = strtolower((string) $transaksi->getOriginal('status'));
         $newStatus = strtolower((string) $transaksi->status);
 
-        // Hanya kirim event sekali saat transisi unpaid -> paid/lunas/selesai
-        // agar lunas -> selesai saat pengiriman tidak mengirim order.online_paid ganda.
+        // Status ringan dikirim untuk SEMUA transisi (termasuk kadaluarsa/batal,
+        // lunas → selesai, dan diproses/dikirim) agar node lawan tidak mandek.
+        $this->enqueueOrderStatus($transaksi, force: true);
+
+        // order.online_paid hanya sekali saat unpaid -> paid, karena event itu
+        // memotong stok & membuat jurnal di client.
         if (in_array($oldStatus, self::PAID_STATUSES, true)) {
             return;
         }
@@ -117,6 +124,32 @@ class OrderOnlinePaidSyncObserver
             fn (Transaksi $model): array => $this->buildTransaksiPosPayload($model, poinHandledAtSource: true),
             cabangId: $transaksi->cabang_id,
             logLabel: 'OrderOnlinePaidSyncObserver'
+        );
+    }
+
+    /**
+     * Status ringan untuk semua tahapan. Tidak menyentuh stok/jurnal, jadi aman
+     * dikirim berulang pada setiap perubahan status.
+     */
+    public function enqueueOrderStatus(Transaksi $transaksi, bool $force = false): void
+    {
+        if (! $force && $this->sudahPunyaEvent('order.online_status', $transaksi)) {
+            return;
+        }
+
+        $this->enqueueModelEvent(
+            $transaksi,
+            'order.online_status',
+            fn (Transaksi $model): array => [
+                'no_transaksi' => (string) $model->no_transaksi,
+                'status' => (string) $model->status,
+                'catatan' => $model->catatan,
+                'paid_at' => $model->paid_at?->toIso8601String(),
+                'metode_bayar' => (string) ($model->metode_bayar ?? ''),
+                'cabang_id' => $model->cabang_id,
+            ],
+            cabangId: $transaksi->cabang_id,
+            logLabel: 'OrderOnlineStatusSyncObserver'
         );
     }
 }

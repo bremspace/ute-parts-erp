@@ -48,6 +48,7 @@ class SyncOnlineOrdersBackfillCommand extends Command
             ->whereIn('status', [
                 'menunggu_pembayaran', 'lunas', 'diproses',
                 'dikirim', 'siap_diambil', 'selesai',
+                'kadaluarsa', 'batal', 'dibatalkan', 'gagal', 'void',
             ])
             ->whereHas('items')
             ->orderBy('id')
@@ -56,17 +57,28 @@ class SyncOnlineOrdersBackfillCommand extends Command
 
         $jumlahBaru = 0;
         $jumlahLunas = 0;
+        $jumlahStatus = 0;
         $jumlahGagal = 0;
 
         foreach ($orders as $transaksi) {
             try {
-                if (strtolower((string) $transaksi->status) === 'menunggu_pembayaran') {
+                $status = strtolower((string) $transaksi->status);
+
+                if ($status === 'menunggu_pembayaran') {
                     $observer->enqueueOrderNew($transaksi, $force);
                     $jumlahBaru++;
-                } else {
+                } elseif (in_array($status, ['lunas', 'paid', 'selesai'], true)) {
                     $observer->enqueueOrderPaid($transaksi, $force);
                     $jumlahLunas++;
+                } else {
+                    // Order terminal/diproses harus ada dulu di client sebelum
+                    // status akhirnya dikirim.
+                    $observer->enqueueOrderNew($transaksi, $force);
+                    $jumlahBaru++;
                 }
+
+                $observer->enqueueOrderStatus($transaksi, force: true);
+                $jumlahStatus++;
             } catch (Throwable $e) {
                 $jumlahGagal++;
                 $this->warn('Gagal: '.$transaksi->no_transaksi.' — '.$e->getMessage());
@@ -131,7 +143,7 @@ class SyncOnlineOrdersBackfillCommand extends Command
             }
         }
 
-        $this->info("Selesai. order.baru={$jumlahBaru} order.lunas={$jumlahLunas} konfigurasi={$jumlahConfig} pelanggan={$jumlahPelanggan} servis={$jumlahServis} stok={$jumlahStok} gagal={$jumlahGagal}.");
+        $this->info("Selesai. order.baru={$jumlahBaru} order.lunas={$jumlahLunas} status={$jumlahStatus} konfigurasi={$jumlahConfig} pelanggan={$jumlahPelanggan} servis={$jumlahServis} stok={$jumlahStok} gagal={$jumlahGagal}.");
         $this->line('Client akan menarik event ini lewat sync:pull (maks 1 menit).');
 
         return self::SUCCESS;

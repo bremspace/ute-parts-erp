@@ -428,6 +428,7 @@ class PesananOnlineIndex extends Component
         );
 
         $notif->sinkronkanStatusTransaksi($transaksi, 'diproses');
+        app(\App\Modules\Sync\Services\OnlineOrderStatusSyncService::class)->kirim($transaksi);
 
         $this->dispatch('alert', ['type' => 'success', 'message' => "Pesanan {$transaksi->no_transaksi} dalam proses pengemasan."]);
     }
@@ -533,6 +534,7 @@ class PesananOnlineIndex extends Component
             }
 
             $notif->sinkronkanStatusTransaksi($transaksi, $newStatus);
+            app(\App\Modules\Sync\Services\OnlineOrderStatusSyncService::class)->kirim($transaksi);
         });
 
         $this->showKirimModal = false;
@@ -572,6 +574,7 @@ class PesananOnlineIndex extends Component
         );
 
         $notif->sinkronkanStatusTransaksi($transaksi, 'selesai');
+        app(\App\Modules\Sync\Services\OnlineOrderStatusSyncService::class)->kirim($transaksi);
 
         $this->dispatch('alert', ['type' => 'success', 'message' => "Pesanan {$transaksi->no_transaksi} selesai."]);
     }
@@ -652,6 +655,7 @@ class PesananOnlineIndex extends Component
             );
 
             $notif->sinkronkanStatusTransaksi($transaksi, 'batal');
+            app(\App\Modules\Sync\Services\OnlineOrderStatusSyncService::class)->kirim($transaksi);
         });
 
         $this->showBatalModal = false;
