@@ -26,7 +26,6 @@ use App\Modules\Servis\Models\JenisServis;
 use App\Modules\Servis\Models\TiketServis;
 use App\Modules\Sync\BackofficeSyncRegistry;
 use App\Modules\Sync\Models\HybridSyncInbox;
-use App\Modules\Sync\Services\OnlineOrderStatusSyncService;
 use App\Modules\Wms\Models\Brand;
 use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\KategoriProduk;
@@ -42,7 +41,6 @@ use App\Modules\Wms\Models\StokLog;
 use App\Modules\Wms\Models\Supplier;
 use App\Modules\Wms\Models\TipeHp;
 use App\Modules\Wms\Services\StokDeductionService;
-use Spatie\Permission\Models\Role;
 use App\Scopes\CabangScope;
 use App\Support\NomorTeleponIndonesia;
 use Carbon\Carbon;
@@ -51,10 +49,11 @@ use Illuminate\Database\Eloquent\Casts\AsCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 class HybridSyncProcessorService
 {
@@ -590,17 +589,10 @@ class HybridSyncProcessorService
             }
         }
 
-        // Cloud punya varian, tapi ID/SKU-nya tidak sama di lokal. Pakai varian
-        // pertama milik produk itu supaya baris stok tidak hilang atau jadi 0.
-        $adaRefVarian = ! empty($payload['sku_variant_sync_uuid'])
-            || ! empty($payload['sku_variant_sku'])
-            || ! empty($payload['sku_variant_id']);
-        if ($adaRefVarian && $produkId) {
-            $fallback = SkuVariant::where('produk_id', $produkId)->orderBy('id')->value('id');
-            if ($fallback) {
-                return (int) $fallback;
-            }
-        }
+        // Cloud punya varian, tapi ID/SKU-nya tidak sama di lokal. Jangan pakai
+        // fallback "varian pertama" (bisa salah tempel) dan jangan buat varian
+        // baru (menduplikasi baris stok). Baris tanpa varian lokal tetap
+        // di-update dalam satu entri dengan sku_variant_id = null.
 
         return null;
     }
@@ -1419,7 +1411,7 @@ class HybridSyncProcessorService
         }
 
         if (! $produkId || ! $gudangId) {
-            throw new \RuntimeException("Produk atau Gudang untuk stok.snapshot tidak ditemukan.");
+            throw new \RuntimeException('Produk atau Gudang untuk stok.snapshot tidak ditemukan.');
         }
 
         $rakId = null;
