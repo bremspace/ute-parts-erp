@@ -8,6 +8,7 @@ use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Marketplace\Models\Pengiriman;
 use App\Modules\Pos\Models\Transaksi;
+use App\Modules\Pos\Services\StrukTransaksiService;
 use App\Modules\Pos\Models\TransaksiItem;
 use App\Modules\Pos\Services\EscPosWriter;
 use App\Modules\Servis\Models\TiketServis;
@@ -74,33 +75,18 @@ class PrintThermalJob implements ShouldQueue
         $faktor = max(1, (int) round((float) ($item->konversi ?? 1)));
         $satuan = strtolower((string) ($item->satuan ?? 'pcs'));
 
-        return ($faktor > 1 && $satuan !== 'pcs') ? 'Potongan Kemasan' : 'Potongan Member (Tier)';
+        return ($faktor > 1 && $satuan !== 'pcs') ? 'Diskon Kemasan' : 'Diskon Member';
     }
 
     protected function prosesCetak(Transaksi $transaksi): void
     {
-        $items = [];
-        foreach ($transaksi->items as $item) {
-            /** @var TransaksiItem $item */
-            $hargaDasar = (float) ($item->produk?->harga_jual_retail ?? $item->harga_satuan);
-            $hargaSatuan = (float) $item->harga_satuan;
-            $qty = (int) $item->jumlah;
-            $diskonPerUnit = max(0, $hargaDasar - $hargaSatuan);
-            $catatan = trim((string) ($item->catatan ?? '').' '.(string) ($item->catatanPicking() ?? ''));
-
-            $items[] = [
-                'nama' => $this->itemName($item),
-                'qty' => $qty,
-                'harga' => $hargaSatuan,
-                'subtotal' => (float) $item->subtotal,
-                'harga_retail' => $hargaDasar,
-                'satuan' => $item->satuan ?: 'pcs',
-                'breakdown' => $this->breakdownText($item),
-                'alasan_harga' => $this->alasanPotongan($item),
-                'catatan' => $catatan ?: null,
-                'diskon_per_unit' => $diskonPerUnit,
-                'diskon_total' => $diskonPerUnit * $qty,
-            ];
+        $strukData = app(StrukTransaksiService::class)->build($transaksi);
+        $items = $strukData['items'];
+        foreach ($items as $index => $baris) {
+            $item = $transaksi->items[$index] ?? null;
+            if ($item) {
+                $items[$index]['nama'] = $this->itemName($item);
+            }
         }
 
         if (empty($items) && $transaksi->tiketServis) {
@@ -162,22 +148,26 @@ class PrintThermalJob implements ShouldQueue
 
             // Transaction data
             'items' => $items,
-            'subtotal' => (float) $transaksi->subtotal,
-            'subtotal_retail' => (float) ($transaksi->subtotal_retail ?? 0),
-            'diskon_tier' => (float) ($transaksi->diskon_tier ?? 0),
+            'subtotal' => $strukData['subtotal'],
+            'subtotal_retail' => $strukData['subtotal_retail'],
+            'diskon_member' => $strukData['diskon_member'],
+            'diskon_kemasan' => $strukData['diskon_kemasan'],
+            'diskon_tier' => $strukData['diskon_member'],
+            'diskon_box' => $strukData['diskon_kemasan'],
             'diskon_partai' => (float) ($transaksi->diskon_partai ?? 0),
             'diskon_poin' => (float) ($transaksi->diskon_poin ?? 0),
             'poin_ditukar' => (int) ($transaksi->poin_ditukar ?? 0),
-            'diskon' => (float) ($transaksi->diskon_nominal ?? 0),
-            'diskon_persen' => (float) ($transaksi->diskon_persen ?? 0),
+            'diskon' => $strukData['diskon'],
+            'diskon_kasir' => $strukData['diskon_kasir'],
+            'diskon_persen' => $strukData['diskon_persen'],
             'diskon_nominal' => (float) ($transaksi->diskon_nominal ?? 0),
-            'pajak' => (float) ($transaksi->pajak_nominal ?? 0),
+            'pajak' => $strukData['pajak'],
             'ppn_persen' => (float) ($transaksi->pajak_persen ?? 0),
             'ongkir' => (float) ($transaksi->pengiriman?->ongkir ?? 0),
-            'total' => (float) $transaksi->total_akhir,
+            'total' => $strukData['total'],
             'bayar' => (float) $transaksi->jumlah_bayar,
             'kembali' => (float) $transaksi->kembalian,
-            'hemat_total' => (float) ($transaksi->hemat_total ?? 0),
+            'hemat_total' => $strukData['hemat_total'],
             'komisi_mitra_nominal' => (float) ($transaksi->komisi_mitra_nominal ?? 0),
 
             'no_transaksi' => $transaksi->no_transaksi,

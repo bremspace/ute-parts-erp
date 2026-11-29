@@ -280,7 +280,7 @@
                 <span class="tabular-nums line-through">Rp {{ number_format($subtotalRetail ?? 0, 0, ',', '.') }}</span>
             </div>
             <div class="flex justify-between text-xs text-up-mint font-semibold">
-                <span>- Diskon Tier ({{ $customer?->tierMembership?->nama ?? ($customer?->tipe_konsumen === 'reseller' ? 'Reseller' : ($customer?->tipe_konsumen === 'agen' ? 'Agen' : 'Member')) }})</span>
+                <span>- Diskon Member ({{ $customer?->tierMembership?->nama ?? ($customer?->tipe_konsumen === 'reseller' ? 'Reseller' : ($customer?->tipe_konsumen === 'agen' ? 'Agen' : 'Member')) }})</span>
                 <span class="tabular-nums">-Rp {{ number_format($diskonTierTotal, 0, ',', '.') }}</span>
             </div>
             <div class="flex justify-between text-xs text-ink-700 dark:text-ink-300 font-semibold pt-1 border-t border-ink-200/50 dark:border-white/5">

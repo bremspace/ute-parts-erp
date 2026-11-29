@@ -23,6 +23,7 @@ use App\Modules\Pos\Services\PembayaranPesananOnlineService;
 use App\Modules\Pos\Services\PosCheckoutService;
 use App\Modules\Pos\Services\PricingService;
 use App\Modules\Pos\Services\QrisService;
+use App\Modules\Pos\Services\StrukTransaksiService;
 use App\Modules\Pos\Services\TransaksiSequenceService;
 use App\Modules\Pos\Services\TransaksiVoidService;
 use App\Modules\Rbac\Models\Cabang;
@@ -1673,7 +1674,7 @@ class PosKasir extends Component
         $faktor = max(1, (int) round((float) ($item['box_faktor'] ?? $item['konversi'] ?? 1)));
         $satuan = strtolower((string) ($item['satuan'] ?? 'pcs'));
 
-        return ($faktor > 1 && $satuan !== 'pcs') ? 'Potongan Kemasan' : 'Potongan Member (Tier)';
+        return ($faktor > 1 && $satuan !== 'pcs') ? 'Diskon Kemasan' : 'Diskon Member';
     }
 
     /** Ubah satuan item keranjang (Multi-Satuan POS). */
@@ -2897,10 +2898,13 @@ class PosKasir extends Component
                     'komisi_mitra_nominal' => $totalKomisiMitra,
                     'items' => $itemsReceipt,
                     'subtotal_retail' => $totalRetail,
+                    'diskon_member' => $diskonTierStruk,
+                    'diskon_kemasan' => $diskonBoxStruk,
                     'diskon_tier' => $diskonTierStruk,
                     'diskon_box' => $diskonBoxStruk,
                     'subtotal' => $this->subtotal,
                     'diskon' => $diskonKasirLangsung,
+                    'diskon_kasir' => $diskonKasirLangsung,
                     'diskon_nominal' => $this->diskonNominal,
                     'diskon_persen' => $this->diskonPersen,
                     'diskon_manual_authorized_by' => $this->diskonManualAuthorizedByName ?: ($this->diskonManualAuthorizedById ? User::find($this->diskonManualAuthorizedById)?->name : null),
@@ -2990,46 +2994,24 @@ class PosKasir extends Component
         $jatuhTempoTgl = $piutangModel?->jatuh_tempo ? Carbon::parse($piutangModel->jatuh_tempo)->format('d/m/Y') : ($isPiutang ? $transaksi->created_at?->copy()->addDays(30)->format('d/m/Y') : null);
         $sisaPiutang = $piutangModel ? (float) $piutangModel->sisa_piutang : ($isPiutang ? (float) $transaksi->total_akhir : 0);
 
-        $items = $transaksi->items->map(function ($item) {
-            $retailPerUnit = (float) ($item->produk?->harga_jual_retail ?? $item->harga_satuan);
-            if ($item->konversi > 0 && $item->satuan !== ($item->produk?->satuan ?: 'pcs')) {
-                $retailPerUnit = round($retailPerUnit * (float) $item->konversi, 2);
+        $strukData = app(StrukTransaksiService::class)->build($transaksi);
+        $items = $strukData['items'];
+        foreach ($items as $index => $baris) {
+            $item = $transaksi->items[$index] ?? null;
+            if ($item) {
+                $items[$index]['catatan'] = trim((string) ($item->catatan ?? '').' '.(string) ($item->catatanPicking() ?? '')) ?: null;
             }
-            $hargaSatuan = (float) $item->harga_satuan;
-            $qty = (int) $item->jumlah;
-            $diskonPerUnit = max(0, $retailPerUnit - $hargaSatuan);
-            $catatanCetak = trim((string) ($item->catatan ?? '').' '.(string) ($item->catatanPicking() ?? ''));
+        }
 
-            return [
-                'nama' => $item->produk?->nama ?? 'Produk',
-                'sku' => $item->produk?->sku ?? '-',
-                'jumlah' => $qty,
-                'qty' => $qty,
-                'satuan' => $item->satuan,
-                'konversi' => $item->konversi,
-                'harga' => $hargaSatuan,
-                'harga_retail' => $retailPerUnit,
-                'diskon_per_unit' => $diskonPerUnit,
-                'diskon_total' => $diskonPerUnit * $qty,
-                'subtotal_retail' => $retailPerUnit * $qty,
-                'subtotal' => (float) $item->subtotal,
-                'catatan' => $catatanCetak ?: null,
-            ];
-        })->toArray();
-
-        $subtotalRetail = array_sum(array_column($items, 'subtotal_retail'));
+        $subtotalRetail = $strukData['subtotal_retail'];
         $modeReward = $transaksi->mode_reward_mitra ?? 'diskon_langsung';
-        $diskonTier = $modeReward === 'komisi_akumulasi' ? 0.0 : max(0, $subtotalRetail - (float) $transaksi->subtotal);
-
-        $diskonPartai = (float) ($transaksi->diskon_partai ?? 0);
-        $diskonPoin = (float) ($transaksi->diskon_poin ?? 0);
+        $diskonTier = $strukData['diskon_member'];
+        $diskonPartai = $strukData['diskon_partai'];
+        $diskonPoin = $strukData['diskon_poin'];
         $poinDitukar = (int) ($transaksi->poin_ditukar ?? 0);
         $komisiMitra = (float) ($transaksi->komisi_mitra_nominal ?? 0);
-        $diskonKasir = (float) $transaksi->diskon_nominal;
-        if ((float) ($transaksi->diskon_persen ?? 0) > 0) {
-            $diskonKasir += round(((float) $transaksi->subtotal * (float) $transaksi->diskon_persen) / 100, 2);
-        }
-        $hematTotal = $diskonTier + $diskonPartai + $diskonPoin + $diskonKasir;
+        $diskonKasir = $strukData['diskon_kasir'];
+        $hematTotal = $strukData['hemat_total'];
 
         $isPickup = str_contains(strtolower($transaksi->catatan ?? ''), 'ambil_ke_toko');
         $ongkir = (float) ($transaksi->pengiriman?->ongkir ?? 0);
@@ -3059,15 +3041,19 @@ class PosKasir extends Component
             'komisi_mitra_nominal' => $komisiMitra,
             'items' => $items,
             'subtotal_retail' => $subtotalRetail,
+            'diskon_member' => $diskonTier,
+            'diskon_kemasan' => $strukData['diskon_kemasan'],
             'diskon_tier' => $diskonTier,
-            'subtotal' => (float) $transaksi->subtotal,
+            'diskon_box' => $strukData['diskon_kemasan'],
+            'subtotal' => $strukData['subtotal'],
             'diskon' => $diskonKasir,
+            'diskon_kasir' => $diskonKasir,
             'diskon_nominal' => (float) $transaksi->diskon_nominal,
-            'diskon_persen' => (float) ($transaksi->diskon_persen ?? 0),
-            'dpp' => (float) $transaksi->subtotal - $diskonKasir,
-            'pajak' => (float) $transaksi->pajak_nominal,
+            'diskon_persen' => $strukData['diskon_persen'],
+            'dpp' => $strukData['dpp'],
+            'pajak' => $strukData['pajak'],
             'ppn_persen' => (float) $transaksi->pajak_persen,
-            'total' => (float) $transaksi->total_akhir,
+            'total' => $strukData['total'],
             'bayar' => (float) $transaksi->jumlah_bayar,
             'kembali' => (float) $transaksi->kembalian,
             'hemat_total' => $hematTotal,
@@ -3981,6 +3967,7 @@ class PosKasir extends Component
     private function siapkanStrukPickupOnline(Transaksi $transaksi, ?float $kembalian = null): void
     {
         $ongkir = (float) ($transaksi->pengiriman?->ongkir ?? 0);
+        $strukData = app(StrukTransaksiService::class)->build($transaksi);
 
         $this->receiptData = [
             'no_transaksi' => $transaksi->no_transaksi,
@@ -4004,9 +3991,16 @@ class PosKasir extends Component
                 'subtotal' => (float) $it->subtotal,
                 'catatan' => $it->catatan,
             ])->values()->all(),
-            'subtotal' => (float) ($transaksi->subtotal ?: $transaksi->total_akhir),
+            'subtotal' => $strukData['subtotal'],
+            'subtotal_retail' => $strukData['subtotal_retail'],
+            'diskon_member' => $strukData['diskon_member'],
+            'diskon_kemasan' => $strukData['diskon_kemasan'],
+            'diskon_partai' => $strukData['diskon_partai'],
+            'diskon_poin' => $strukData['diskon_poin'],
+            'diskon_kasir' => $strukData['diskon_kasir'],
+            'diskon_persen' => $strukData['diskon_persen'],
             'ongkir' => $ongkir,
-            'diskon' => (float) ($transaksi->diskon_nominal ?? 0),
+            'diskon' => $strukData['diskon'],
             'dpp' => (float) ($transaksi->dpp ?? $transaksi->total_akhir),
             'pajak' => (float) ($transaksi->pajak_nominal ?? 0),
             'ppn_persen' => (float) ($transaksi->pajak_persen ?? 0),

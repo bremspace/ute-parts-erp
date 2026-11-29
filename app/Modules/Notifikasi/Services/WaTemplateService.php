@@ -893,15 +893,20 @@ class WaTemplateService
         if ($subtotal > 0 && abs($subtotal - $total) > 0.01) {
             $baris[] = 'Subtotal: Rp '.number_format($subtotal, 0, ',', '.');
         }
-        foreach ([
-            'diskon_partai' => 'Diskon Partai',
-            'diskon_tier' => 'Potongan Tier',
-            'diskon_box' => 'Diskon Kemasan',
-            'diskon_poin' => 'Tukar Poin',
-            'diskon' => 'Diskon Kasir',
-        ] as $key => $label) {
-            if ((float) ($data[$key] ?? 0) > 0) {
-                $baris[] = $label.': -Rp '.number_format((float) $data[$key], 0, ',', '.');
+        $potongan = [
+            'Diskon Partai' => (float) ($data['diskon_partai'] ?? 0),
+            'Diskon Member' => (float) ($data['diskon_member'] ?? $data['diskon_tier'] ?? 0),
+            'Diskon Kemasan' => (float) ($data['diskon_kemasan'] ?? $data['diskon_box'] ?? 0),
+            'Tukar Poin' => (float) ($data['diskon_poin'] ?? 0),
+        ];
+        $diskonKasir = (float) ($data['diskon_kasir'] ?? $data['diskon'] ?? 0);
+        if ($diskonKasir > 0) {
+            $persen = (float) ($data['diskon_persen'] ?? 0);
+            $potongan[$persen > 0 ? 'Diskon Kasir ('.$persen.'%)' : 'Diskon Kasir'] = $diskonKasir;
+        }
+        foreach ($potongan as $label => $nominal) {
+            if ($nominal > 0) {
+                $baris[] = $label.': -Rp '.number_format($nominal, 0, ',', '.');
             }
         }
         if ((float) ($data['pajak'] ?? 0) > 0) {

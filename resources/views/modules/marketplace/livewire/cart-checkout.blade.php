@@ -230,13 +230,13 @@
                                     </div>
                                     @if(($potonganKemasan ?? 0) > 0)
                                         <div class="flex justify-between items-center text-up-mint font-semibold">
-                                            <span>Potongan Kemasan / Per Box</span>
+                                            <span>Diskon Kemasan</span>
                                             <span class="tabular-nums">- Rp {{ number_format($potonganKemasan, 0, ',', '.') }}</span>
                                         </div>
                                     @endif
                                     @if(($potonganMember ?? 0) > 0)
                                         <div class="flex justify-between items-center text-up-mint font-semibold">
-                                            <span>Potongan Member ({{ $pelanggan->tierMembership?->nama ?? ($pelanggan->tipe_konsumen === 'reseller' ? 'Reseller' : 'Member') }})</span>
+                                            <span>Diskon Member ({{ $pelanggan->tierMembership?->nama ?? ($pelanggan->tipe_konsumen === 'reseller' ? 'Reseller' : 'Member') }})</span>
                                             <span class="tabular-nums">- Rp {{ number_format($potonganMember, 0, ',', '.') }}</span>
                                         </div>
                                     @endif
@@ -545,13 +545,13 @@
                                     @endif
                                     @if(($potonganKemasan ?? 0) > 0)
                                         <div class="flex justify-between gap-3 text-up-mint font-semibold">
-                                            <span>Potongan Kemasan / Per Box</span>
+                                            <span>Diskon Kemasan</span>
                                             <span class="tabular-nums">- Rp {{ number_format($potonganKemasan, 0, ',', '.') }}</span>
                                         </div>
                                     @endif
                                     @if(($potonganMember ?? 0) > 0)
                                         <div class="flex justify-between gap-3 text-up-mint font-semibold">
-                                            <span>Potongan Member</span>
+                                            <span>Diskon Member</span>
                                             <span class="tabular-nums">- Rp {{ number_format($potonganMember, 0, ',', '.') }}</span>
                                         </div>
                                     @endif
@@ -613,13 +613,13 @@
                             @endif
                             @if(($potonganKemasan ?? 0) > 0)
                                 <div class="flex items-center gap-2 text-xs text-up-mint font-semibold">
-                                    <span>Potongan Kemasan / Per Box:</span>
+                                    <span>Diskon Kemasan:</span>
                                     <span class="tabular-nums">- Rp {{ number_format($potonganKemasan, 0, ',', '.') }}</span>
                                 </div>
                             @endif
                             @if(($potonganMember ?? 0) > 0)
                                 <div class="flex items-center gap-2 text-xs text-up-mint font-semibold">
-                                    <span>Potongan Member:</span>
+                                    <span>Diskon Member:</span>
                                     <span class="tabular-nums">- Rp {{ number_format($potonganMember, 0, ',', '.') }}</span>
                                 </div>
                             @endif

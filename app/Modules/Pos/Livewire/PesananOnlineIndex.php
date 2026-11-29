@@ -10,6 +10,7 @@ use App\Modules\Notifikasi\Services\NotificationService;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Pos\Models\TransaksiItem;
 use App\Modules\Pos\Services\PembayaranPesananOnlineService;
+use App\Modules\Pos\Services\StrukTransaksiService;
 use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Rbac\Traits\PunyaRiwayatAktivitas;
 use App\Modules\Wms\Models\Gudang;
@@ -680,12 +681,9 @@ class PesananOnlineIndex extends Component
             ? 'Ambil di Konter Toko (Pickup)'
             : ($transaksi->pengiriman?->alamat_tujuan ?? $transaksi->pelanggan?->alamat ?? 'Alamat pengiriman');
 
-        $subtotalRetail = $transaksi->items->sum(function ($it) {
-            $retail = (float) ($it->produk?->harga_jual_retail ?? ($it->harga_satuan + $it->diskon_nominal));
-
-            return $retail * (int) $it->jumlah;
-        });
-        $diskonTier = max(0.0, $subtotalRetail - (float) $transaksi->subtotal);
+        $strukData = app(StrukTransaksiService::class)->build($transaksi);
+        $subtotalRetail = $strukData['subtotal_retail'];
+        $diskonTier = $strukData['diskon_member'];
         $tierNama = $transaksi->pelanggan?->tierMembership?->nama ?? ($transaksi->pelanggan?->is_reseller ? 'Reseller' : null);
         $tipeKonsumen = $transaksi->pelanggan?->tipe_konsumen ?? ($transaksi->pelanggan?->is_reseller ? 'reseller' : 'retail');
 
@@ -714,37 +712,25 @@ class PesananOnlineIndex extends Component
             'metode_bayar' => strtoupper($transaksi->metode_bayar ?? 'ONLINE'),
             'tier' => $tierNama,
             'tipe_konsumen' => $tipeKonsumen,
-            'items' => $transaksi->items->map(function ($it) {
-                $retail = (float) ($it->produk?->harga_jual_retail ?? ($it->harga_satuan + $it->diskon_nominal));
-                $catatan = trim((string) ($it->catatan ?? '').' '.(string) ($it->catatanPicking() ?? ''));
-
-                return [
-                    'nama' => $it->produk?->nama ?? 'Produk',
-                    'sku' => $it->produk?->sku ?? '-',
-                    'qty' => (int) $it->jumlah,
-                    'satuan' => $it->satuan ?? 'pcs',
-                    'harga' => (float) $it->harga_satuan,
-                    'harga_retail' => $retail,
-                    'subtotal' => (float) $it->subtotal,
-                    'breakdown' => $this->breakdownText($it),
-                    'alasan_harga' => $this->alasanPotongan($it),
-                    'catatan' => $catatan ?: null,
-                ];
-            })->toArray(),
+            'items' => $strukData['items'],
             'subtotal_retail' => $subtotalRetail,
+            'diskon_member' => $diskonTier,
+            'diskon_kemasan' => $strukData['diskon_kemasan'],
             'diskon_tier' => $diskonTier,
-            'diskon_partai' => (float) ($transaksi->diskon_partai ?? 0),
-            'diskon_poin' => (float) ($transaksi->diskon_poin ?? 0),
-            'subtotal' => (float) $transaksi->subtotal,
+            'diskon_box' => $strukData['diskon_kemasan'],
+            'diskon_partai' => $strukData['diskon_partai'],
+            'diskon_poin' => $strukData['diskon_poin'],
+            'subtotal' => $strukData['subtotal'],
             'ongkir' => $ongkir,
-            'diskon' => (float) ($transaksi->diskon_nominal ?? 0),
+            'diskon' => $strukData['diskon'],
+            'diskon_kasir' => $strukData['diskon_kasir'],
             'diskon_nominal' => (float) ($transaksi->diskon_nominal ?? 0),
-            'diskon_persen' => (float) ($transaksi->diskon_persen ?? 0),
-            'dpp' => (float) ($transaksi->dpp ?? $transaksi->subtotal),
-            'pajak' => (float) ($transaksi->pajak_nominal ?? 0),
+            'diskon_persen' => $strukData['diskon_persen'],
+            'dpp' => $strukData['dpp'],
+            'pajak' => $strukData['pajak'],
             'ppn_persen' => (float) ($transaksi->ppn_persen ?? 0),
-            'total' => (float) $transaksi->total_akhir,
-            'hemat_total' => $diskonTier + (float) ($transaksi->diskon_partai ?? 0) + (float) ($transaksi->diskon_poin ?? 0) + (float) ($transaksi->diskon_nominal ?? 0),
+            'total' => $strukData['total'],
+            'hemat_total' => $strukData['hemat_total'],
             'bayar' => (float) ($transaksi->jumlah_bayar ?: $transaksi->total_akhir),
             'kembali' => (float) ($transaksi->kembalian ?? 0),
             'kembalian' => (float) ($transaksi->kembalian ?? 0),
@@ -777,7 +763,7 @@ class PesananOnlineIndex extends Component
         $faktor = max(1, (int) round((float) ($item->konversi ?? 1)));
         $satuan = strtolower((string) ($item->satuan ?? 'pcs'));
 
-        return ($faktor > 1 && $satuan !== 'pcs') ? 'Potongan Kemasan' : 'Potongan Member (Tier)';
+        return ($faktor > 1 && $satuan !== 'pcs') ? 'Diskon Kemasan' : 'Diskon Member';
     }
 
     private function gudangIdPesanan(?Transaksi $trx): ?int

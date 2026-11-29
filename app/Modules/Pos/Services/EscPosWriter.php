@@ -271,36 +271,22 @@ class EscPosWriter
         }
 
         // ========== SUBTOTAL BREAKDOWN & TOTALS ==========
-        // Opsi B menampilkan potongan agregat dengan label yang jelas.
-        if ($opsiBItem) {
-            if (! empty($data['diskon_box']) && (float) $data['diskon_box'] > 0) {
-                $this->text($this->pad('Potongan Kemasan:', '-'.$this->money($data['diskon_box'])));
-            }
-            if (! empty($data['diskon_tier']) && (float) $data['diskon_tier'] > 0) {
-                $this->text($this->pad('Potongan Member (Tier):', '-'.$this->money($data['diskon_tier'])));
-            }
+        $subtotalAngka = (float) ($data['subtotal'] ?? $data['total'] ?? 0);
+        $subRetail = (float) ($data['subtotal_retail'] ?? 0);
+        $diskonMember = (float) ($data['diskon_member'] ?? $data['diskon_tier'] ?? 0);
+        $diskonKemasan = (float) ($data['diskon_kemasan'] ?? $data['diskon_box'] ?? 0);
+        $showBreakdown = $data['show_subtotal_breakdown'] ?? true;
+
+        if ($showBreakdown && $subRetail > 0 && $subRetail > $subtotalAngka + 0.01) {
+            $this->text($this->pad('Subtotal sebelum diskon:', $this->money($subRetail)));
         }
-        // Opsi B sudah menampilkan subtotal dan Potongan Harga di baris item.
-        if (! $opsiBItem) {
-            $showBreakdown = $data['show_subtotal_breakdown'] ?? true;
-
-            if ($showBreakdown && ! empty($data['diskon_tier']) && (float) $data['diskon_tier'] > 0) {
-                $subRetail = $data['subtotal_retail'] ?? ((float) ($data['subtotal'] ?? 0) + (float) $data['diskon_tier']);
-                $this->text($this->pad('Subtotal Retail:', $this->money($subRetail)));
-
-                $tierLbl = (! empty($data['tier']) && $data['tier'] !== 'Retail')
-                    ? "Pot {$data['tier']}:"
-                    : (in_array($data['tipe_konsumen'] ?? '', ['reseller', 'agen'], true) ? 'Pot Mitra:' : 'Pot Tier:');
-                $this->text($this->pad($tierLbl, '-'.$this->money($data['diskon_tier'])));
-                $this->text($this->pad('Subtotal:', $this->money($data['subtotal'] ?? $data['total'])));
-            } else {
-                $this->text($this->pad('Subtotal:', $this->money($data['subtotal'] ?? $data['total'])));
-            }
-
-            if (! empty($data['diskon_box']) && (float) $data['diskon_box'] > 0) {
-                $this->text($this->pad('Diskon Box/Kemasan:', '-'.$this->money($data['diskon_box'])));
-            }
+        if ($showBreakdown && $diskonMember > 0) {
+            $this->text($this->pad('Diskon Member:', '-'.$this->money($diskonMember)));
         }
+        if ($showBreakdown && $diskonKemasan > 0) {
+            $this->text($this->pad('Diskon Kemasan:', '-'.$this->money($diskonKemasan)));
+        }
+        $this->text($this->pad('Subtotal:', $this->money($subtotalAngka)));
 
         if (! empty($data['diskon_partai']) && (float) $data['diskon_partai'] > 0) {
             $persenPartai = self::diskonPartaiPersen(
@@ -319,7 +305,7 @@ class EscPosWriter
 
         if (! empty($data['diskon']) && (float) $data['diskon'] > 0) {
             $lbl = (! empty($data['diskon_persen']) && (float) $data['diskon_persen'] > 0)
-                ? "Diskon ({$data['diskon_persen']}%):"
+                ? "Diskon Kasir ({$data['diskon_persen']}%):"
                 : 'Diskon Kasir:';
             $this->text($this->pad($lbl, '-'.$this->money($data['diskon'])));
         }

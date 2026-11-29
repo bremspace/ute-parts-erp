@@ -305,6 +305,7 @@ class EscPos {
       no_transaksi = '-', metode_bayar = 'TUNAI', metode = 'TUNAI', tanggal, waktu, kasir, cabang,
       pelanggan, tier, tipe_konsumen, saldo_poin, poin_ditukar,
       diskon_tier, diskon_partai, diskon_partai_persen, diskon_poin, diskon, diskon_persen, diskon_nominal, diskon_box,
+      diskon_member, diskon_kemasan, diskon_kasir,
       pajak, ppn_persen, ongkir, subtotal, subtotal_retail, hemat_total,
       is_piutang, jatuh_tempo, sisa_piutang, komisi_mitra_nominal,
       no_tiket, jenis_hp, kurir, is_pickup, resi, sumber,
@@ -317,6 +318,10 @@ class EscPos {
       font_size = 'small',
       strikethrough_mode = 'esc_b',
     } = data;
+
+    const memberDiskon = Number(diskon_member ?? diskon_tier ?? 0);
+    const kemasanDiskon = Number(diskon_kemasan ?? diskon_box ?? 0);
+    const kasirDiskon = Number(diskon_kasir ?? diskon ?? 0);
 
     // Re-init with correct paper width
     this.paperWidth = Number(paperWidthOverride ?? data.paper_width) === 80 ? 80 : 58;
@@ -463,34 +468,20 @@ class EscPos {
     }
 
     // ======== SUBTOTAL BREAKDOWN & TOTALS ========
-    // Opsi B: tampilkan potongan agregat dengan label yang jelas.
-    if (opsiBItem) {
-      if (Number(diskon_box || 0) > 0) {
-        this.text(this.pad('Potongan Kemasan:', '-' + this.money(diskon_box)));
-      }
-      if (Number(diskon_tier || 0) > 0) {
-        this.text(this.pad('Potongan Member (Tier):', '-' + this.money(diskon_tier)));
-      }
-    }
-    // Opsi B sudah memuat subtotal dan Potongan Harga di baris item.
-    if (!opsiBItem) {
-      if (show_subtotal_breakdown !== false && show_subtotal_breakdown !== 0 && show_subtotal_breakdown !== '0' && diskon_tier && Number(diskon_tier) > 0) {
-        const subRetail = Number(subtotal_retail ?? 0) || (Number(subtotal ?? 0) + Number(diskon_tier));
-        this.text(this.pad('Subtotal Retail:', this.money(subRetail)));
+    const subtotalAngka = Number(subtotal ?? total ?? 0);
+    const subRetailAngka = Number(subtotal_retail ?? 0);
+    const tampilRincian = show_subtotal_breakdown !== false && show_subtotal_breakdown !== 0 && show_subtotal_breakdown !== '0';
 
-        const tierLbl = (tier && tier !== 'Retail')
-          ? 'Pot ' + tier + ':'
-          : (['reseller', 'agen'].includes(tipe_konsumen) ? 'Pot Mitra:' : 'Pot Tier:');
-        this.text(this.pad(tierLbl, '-' + this.money(diskon_tier)));
-        this.text(this.pad('Subtotal:', this.money(subtotal ?? total)));
-      } else {
-        this.text(this.pad('Subtotal:', this.money(subtotal ?? total)));
-      }
-
-      if (diskon_box && Number(diskon_box) > 0) {
-        this.text(this.pad('Diskon Box/Kemasan:', '-' + this.money(diskon_box)));
-      }
+    if (tampilRincian && subRetailAngka > 0 && subRetailAngka > subtotalAngka + 0.01) {
+      this.text(this.pad('Subtotal sebelum diskon:', this.money(subRetailAngka)));
     }
+    if (tampilRincian && memberDiskon > 0) {
+      this.text(this.pad('Diskon Member:', '-' + this.money(memberDiskon)));
+    }
+    if (tampilRincian && kemasanDiskon > 0) {
+      this.text(this.pad('Diskon Kemasan:', '-' + this.money(kemasanDiskon)));
+    }
+    this.text(this.pad('Subtotal:', this.money(subtotalAngka)));
 
     if (diskon_partai && Number(diskon_partai) > 0) {
       const persenPartai = this.diskonPartaiPersen(diskon_partai_persen, diskon_partai, subtotal);
@@ -501,11 +492,11 @@ class EscPos {
     if (diskon_poin && Number(diskon_poin) > 0) {
       this.text(this.pad('Tukar Poin (' + (poin_ditukar || 0) + 'pts):', '-' + this.money(diskon_poin)));
     }
-    if (diskon && Number(diskon) > 0) {
+    if (kasirDiskon > 0) {
       const lbl = (diskon_persen && Number(diskon_persen) > 0)
-        ? 'Diskon (' + diskon_persen + '%):'
+        ? 'Diskon Kasir (' + diskon_persen + '%):'
         : 'Diskon Kasir:';
-      this.text(this.pad(lbl, '-' + this.money(diskon)));
+      this.text(this.pad(lbl, '-' + this.money(kasirDiskon)));
     }
     if (pajak && Number(pajak) > 0) {
       const ppnLbl = ppn_persen ? 'PPN (' + ppn_persen + '%):' : 'PPN:';
@@ -602,6 +593,7 @@ class EscPos {
       no_transaksi = '-', metode_bayar = 'TUNAI', metode = 'TUNAI', tanggal, waktu, kasir, cabang,
       pelanggan, tier, tipe_konsumen, saldo_poin, poin_ditukar,
       diskon_tier, diskon_partai, diskon_partai_persen, diskon_poin, diskon, diskon_persen, diskon_nominal, diskon_box,
+      diskon_member, diskon_kemasan, diskon_kasir,
       pajak, ppn_persen, ongkir, subtotal, subtotal_retail, hemat_total,
       is_piutang, jatuh_tempo, sisa_piutang, komisi_mitra_nominal,
       no_tiket, jenis_hp, kurir, is_pickup, resi, sumber,
@@ -613,6 +605,10 @@ class EscPos {
       show_qr_retur = true, qr_caption, qr_url, qr_svg,
       paper_width = 58, font_size = 'small', strikethrough_mode = 'esc_b',
     } = data;
+
+    const memberDiskon = Number(diskon_member ?? diskon_tier ?? 0);
+    const kemasanDiskon = Number(diskon_kemasan ?? diskon_box ?? 0);
+    const kasirDiskon = Number(diskon_kasir ?? diskon ?? 0);
 
     const widthNum = Number(paperWidthOverride ?? paper_width) === 80 ? 80 : 58;
     const paperClass = widthNum === 80 ? 'paper-80' : 'paper-58';
@@ -758,30 +754,16 @@ class EscPos {
       }
     }
 
-    // TOTAL & RINCIAN — Opsi B memuat subtotal di baris item + potongan agregat.
-    if (opsiBItem) {
-      if (Number(diskon_box || 0) > 0) {
-        html += line(row('Potongan Kemasan:', '-' + money(diskon_box)));
-      }
-      if (Number(diskon_tier || 0) > 0) {
-        html += line(row('Potongan Member (Tier):', '-' + money(diskon_tier)));
-      }
+    // TOTAL & RINCIAN — label diseragamkan dengan struk WA dan thermal ESC/POS.
+    const subtotalAngka = Number(subtotal ?? total ?? 0);
+    const subRetailAngka = Number(subtotal_retail ?? 0);
+    const showBreakdown = show_subtotal_breakdown !== false && show_subtotal_breakdown !== 0 && show_subtotal_breakdown !== '0';
+    if (showBreakdown && subRetailAngka > 0 && subRetailAngka > subtotalAngka + 0.01) {
+      html += line(row('Subtotal sebelum diskon:', money(subRetailAngka)));
     }
-    if (!opsiBItem) {
-      const showBreakdown = show_subtotal_breakdown !== false && show_subtotal_breakdown !== 0 && show_subtotal_breakdown !== '0';
-      if (showBreakdown && diskon_tier && Number(diskon_tier) > 0) {
-        const subRetail = Number(subtotal_retail ?? 0) || (Number(subtotal ?? 0) + Number(diskon_tier));
-        html += line(row('Subtotal Retail:', money(subRetail)));
-        const tierLbl = (tier && tier !== 'Retail')
-          ? 'Pot ' + tier + ':'
-          : (['reseller', 'agen'].includes(String(tipe_konsumen || '').toLowerCase()) ? 'Pot Mitra:' : 'Pot Tier:');
-        html += line(row(tierLbl, '-' + money(diskon_tier)));
-        html += line(row('Subtotal:', money(subtotal ?? total)));
-      } else {
-        html += line(row('Subtotal:', money(subtotal ?? total)));
-      }
-      if (diskon_box && Number(diskon_box) > 0) html += line(row('Diskon Box/Kemasan:', '-' + money(diskon_box)));
-    }
+    if (showBreakdown && memberDiskon > 0) html += line(row('Diskon Member:', '-' + money(memberDiskon)));
+    if (showBreakdown && kemasanDiskon > 0) html += line(row('Diskon Kemasan:', '-' + money(kemasanDiskon)));
+    html += line(row('Subtotal:', money(subtotalAngka)));
     if (diskon_partai && Number(diskon_partai) > 0) {
       const persenPartai = this.diskonPartaiPersen(diskon_partai_persen, diskon_partai, subtotal);
       const labelPartai = 'Diskon Partai:'
@@ -789,11 +771,11 @@ class EscPos {
       html += line(row(labelPartai, '-' + money(diskon_partai)));
     }
     if (diskon_poin && Number(diskon_poin) > 0) html += line(row('Tukar Poin (' + (poin_ditukar || 0) + 'pts):', '-' + money(diskon_poin)));
-    if (diskon && Number(diskon) > 0) {
+    if (kasirDiskon > 0) {
       const lbl = (diskon_persen && Number(diskon_persen) > 0)
-        ? 'Diskon (' + diskon_persen + '%):'
+        ? 'Diskon Kasir (' + diskon_persen + '%):'
         : 'Diskon Kasir:';
-      html += line(row(lbl, '-' + money(diskon)));
+      html += line(row(lbl, '-' + money(kasirDiskon)));
     }
     if (pajak && Number(pajak) > 0) {
       const ppnLbl = ppn_persen ? 'PPN (' + ppn_persen + '%):' : 'PPN:';
