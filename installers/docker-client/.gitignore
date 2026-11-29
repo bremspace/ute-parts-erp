@@ -2,3 +2,5 @@
 .env.client
 .env.client.bak.*
 install_error.log
+auto-update.log
+.auto-update.lock

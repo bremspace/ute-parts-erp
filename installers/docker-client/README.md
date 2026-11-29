@@ -166,6 +166,35 @@ menit pada client yang memiliki `SYNC_REMOTE_URL`.
 
 ---
 
+## 6a. Auto-update client (host)
+
+Tombol **Cek Update** di dalam container sengaja tidak bisa melakukan update:
+image Docker tidak bisa `git pull` dari dalam container. Pembaruan dilakukan
+di **host** oleh skrip di bawah ini.
+
+**Windows (Task Scheduler, sekali saja):**
+```powershell
+powershell -ExecutionPolicy Bypass -File .\installers\docker-client\auto-update.ps1 -Install
+```
+Skrip akan mengecek `origin/main` tiap 30 menit. Kalau ada commit baru, ia
+`git pull --ff-only`, rebuild image dengan `VERSION_COMMIT=<commit>`, lalu
+`docker compose up -d --force-recreate app`.
+
+**Linux (cron):**
+```bash
+chmod +x installers/docker-client/auto-update.sh
+./installers/docker-client/auto-update.sh --install
+```
+
+Jeda sementara: buat file `installers/docker-client/AUTO_UPDATE_DISABLED`.
+Hapus jadwal: `-Uninstall` (Windows) atau `--uninstall` (Linux).
+Log: `installers/docker-client/auto-update.log`.
+
+> Catatan: jeda recreate singkat akan memutus kasir yang sedang aktif. Skrip
+> hanya bertindak bila commit berubah, jadi tidak recreate tiap 30 menit.
+
+---
+
 ## 7. Cek status sinkronisasi
 
 Buka **`/app/sync`** setelah login sebagai admin lokal (halaman ringkasan
