@@ -33,6 +33,13 @@ WORKDIR /var/www/html
 # harus punya destination sendiri agar struktur /var/www/html/app, /bootstrap,
 # /config, /routes, dll. tetap benar saat artisan dijalankan composer.
 COPY artisan composer.json composer.lock package.json package-lock.json vite.config.js version.json ./
+
+# Commit aktual tidak tersedia di context (folder .git sengaja di-exclude).
+# Installer host mengirimkannya lewat --build-arg agar "Cek Update" di client
+# tidak melaporkan ratusan commit basi dari version.json bawaan repo.
+ARG VERSION_COMMIT=dev
+RUN sed -i "s/\"commit\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/\"commit\": \"${VERSION_COMMIT}\"/" version.json
+
 COPY app ./app
 COPY bootstrap ./bootstrap
 COPY config ./config
