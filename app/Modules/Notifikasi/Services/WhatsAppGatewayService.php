@@ -252,6 +252,9 @@ class WhatsAppGatewayService
      */
     public function config(): array
     {
+        // Worker queue adalah proses panjang: memo di memori bisa menyimpan
+        // kunci lama walaupun UI sudah menyimpan kunci baru. Selalu segarkan.
+        $this->konfigurasi->flushMemoryCache();
         $saved = $this->konfigurasi->get('wa_gateway_config');
 
         $punyaServer = is_array($saved) && is_array($saved['servers'] ?? null) && ($saved['servers'] ?? []) !== [];
