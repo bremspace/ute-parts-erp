@@ -272,7 +272,9 @@ try {
 
     # --------------------------- build ----------------------------------------
     Write-Host "[STEP] Build image ute-parts-client:latest ..." -ForegroundColor Cyan
-    & docker build -t ute-parts-client:latest -f (Join-Path $InstallerDir "Dockerfile") $ProjectDir
+    $buildCommit = (& git -C $ProjectDir rev-parse --short HEAD 2>$null | Select-Object -First 1)
+    if (-not $buildCommit) { $buildCommit = "dev" }
+    & docker build --build-arg "VERSION_COMMIT=$buildCommit" -t ute-parts-client:latest -f (Join-Path $InstallerDir "Dockerfile") $ProjectDir
     if ($LASTEXITCODE -ne 0) { throw "docker build gagal." }
 
     Write-Host "[STEP] Menjalankan service app + mysql ..." -ForegroundColor Cyan

@@ -316,7 +316,8 @@ fi
 # --------------------------- build -------------------------------------------
 echo ""
 echo "[STEP] Build image ute-parts-client:latest ..."
-docker build -t ute-parts-client:latest -f "$SCRIPT_DIR/Dockerfile" "$PROJECT_ROOT"
+BUILD_COMMIT="$(git -C "$PROJECT_ROOT" rev-parse --short HEAD 2>/dev/null || echo dev)"
+docker build --build-arg "VERSION_COMMIT=$BUILD_COMMIT" -t ute-parts-client:latest -f "$SCRIPT_DIR/Dockerfile" "$PROJECT_ROOT"
 
 echo "[STEP] Menjalankan service app + mysql ..."
 $COMPOSE_CMD up -d
