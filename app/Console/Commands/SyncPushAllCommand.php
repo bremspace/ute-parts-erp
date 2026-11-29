@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Sync\Services\HybridSyncOutboxService;
+use App\Modules\Sync\Services\OnlineOrderStatusSyncService;
 use App\Modules\Sync\Services\SyncBootstrapService;
 use Illuminate\Console\Command;
 
@@ -70,7 +72,20 @@ class SyncPushAllCommand extends Command
             $this->line("{$table}: {$jumlah} baris masuk antrean.");
         }
 
-        $this->info("Selesai. Total {$total} event masuk antrean. Jalankan sync:flush --batch untuk mengirim.");
+        // Status order online yang diproses kasir lokal tidak ikut event transaksi.pos,
+        // jadi dikirim terpisah agar cloud tidak mandek di status lama.
+        $jumlahStatus = 0;
+        foreach (Transaksi::query()
+            ->where(function ($q) {
+                $q->where('sumber', 'marketplace')->orWhere('sumber', 'like', 'channel:%');
+            })
+            ->orderBy('id')
+            ->get() as $trx) {
+            app(OnlineOrderStatusSyncService::class)->kirim($trx);
+            $jumlahStatus++;
+        }
+
+        $this->info("Selesai. Total {$total} event + {$jumlahStatus} status order masuk antrean. Jalankan sync:flush --batch untuk mengirim.");
 
         return self::SUCCESS;
     }
