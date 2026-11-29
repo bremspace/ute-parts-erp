@@ -334,6 +334,14 @@ class OrderService
                 ]);
             }
 
+            // 0. Kirim order baru ke client agar kasir offline melihat & menyiapkannya.
+            try {
+                app(\App\Modules\Sync\Observers\OrderOnlinePaidSyncObserver::class)
+                    ->enqueueOrderNew($transaksi);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gagal mengantrekan order online baru ke sync: '.$e->getMessage());
+            }
+
             // 1. Notifikasi ke Backoffice (kasir & admin-toko)
             $this->notifService->kirim(
                 'inapp',
