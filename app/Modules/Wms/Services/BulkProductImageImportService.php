@@ -127,6 +127,31 @@ class BulkProductImageImportService
     /**
      * Sanitasi string SKU kandidat agar rapi dan seragam.
      */
+    /**
+     * Kunci pencarian SKU: angka dengan leading zero dianggap sama.
+     * Contoh: "00342" dan "342" -> "342".
+     */
+    private function normalizeSkuLookupKey(string $value): string
+    {
+        $key = strtolower(trim($value));
+
+        return preg_match('/^0+(\d+)$/', $key, $m) ? $m[1] : $key;
+    }
+
+    /**
+     * Urutan foto dari suffix -2, -3, dst. Dipakai agar foto ke-2/ke-3
+     * menempel sebagai galeri tambahan, bukan mengganti foto utama.
+     */
+    private function detectPhotoIndex(string $filename): int
+    {
+        $base = pathinfo($filename, PATHINFO_FILENAME);
+        if (preg_match('/[_\-\s](\d+)$/', $base, $m) && (int) $m[1] > 0) {
+            return (int) $m[1];
+        }
+
+        return 1;
+    }
+
     public function sanitizeSkuString(string $raw): string
     {
         // Hilangkan karakter aneh yang sering terbawa dari sistem operasi atau download
@@ -175,7 +200,7 @@ class BulkProductImageImportService
             $fileCandidateMap[$idx] = $candidates;
             foreach ($candidates as $cand) {
                 if ($cand !== '') {
-                    $skuCandidates[strtolower($cand)][] = $idx;
+                    $skuCandidates[$this->normalizeSkuLookupKey($cand)][] = $idx;
                 }
             }
         }
@@ -200,7 +225,7 @@ class BulkProductImageImportService
                     }
                 })
                 ->get()
-                ->keyBy(fn ($item) => strtolower(trim((string) $item->sku)));
+                ->keyBy(fn ($item) => $this->normalizeSkuLookupKey((string) $item->sku));
 
             // Cari juga berdasarkan Barcode pada sku_variants
             $dbBarcodes = SkuVariant::query()
@@ -212,7 +237,7 @@ class BulkProductImageImportService
                     }
                 })
                 ->get()
-                ->keyBy(fn ($item) => strtolower(trim((string) $item->barcode)));
+                ->keyBy(fn ($item) => $this->normalizeSkuLookupKey((string) $item->barcode));
 
             // Cari juga berdasarkan kode_lama pada sku_variants
             $dbVariantKodeLama = SkuVariant::query()
@@ -225,7 +250,7 @@ class BulkProductImageImportService
                     }
                 })
                 ->get()
-                ->keyBy(fn ($item) => strtolower(trim((string) $item->kode_lama)));
+                ->keyBy(fn ($item) => $this->normalizeSkuLookupKey((string) $item->kode_lama));
 
             // Cari di tabel produk berdasarkan barcode
             $dbProdukBarcodes = Produk::query()
@@ -239,7 +264,7 @@ class BulkProductImageImportService
                     }
                 })
                 ->get()
-                ->keyBy(fn ($item) => strtolower(trim((string) $item->barcode)));
+                ->keyBy(fn ($item) => $this->normalizeSkuLookupKey((string) $item->barcode));
 
             // Cari di tabel produk berdasarkan kode_lama
             $dbProdukKodeLama = Produk::query()
@@ -253,7 +278,7 @@ class BulkProductImageImportService
                     }
                 })
                 ->get()
-                ->keyBy(fn ($item) => strtolower(trim((string) $item->kode_lama)));
+                ->keyBy(fn ($item) => $this->normalizeSkuLookupKey((string) $item->kode_lama));
 
             // Cari di tabel produk berdasarkan nama
             $dbProdukNama = Produk::query()
@@ -266,7 +291,7 @@ class BulkProductImageImportService
                     }
                 })
                 ->get()
-                ->keyBy(fn ($item) => strtolower(trim((string) $item->nama)));
+                ->keyBy(fn ($item) => $this->normalizeSkuLookupKey((string) $item->nama));
         }
 
         foreach ($files as $idx => $f) {
@@ -296,7 +321,7 @@ class BulkProductImageImportService
 
             // Coba satu per satu kandidat terhadap hasil database (SKU, Barcode, Kode Lama, Nama)
             foreach ($candidates as $cand) {
-                $norm = strtolower($cand);
+                $norm = $this->normalizeSkuLookupKey($cand);
                 if (isset($dbVariants[$norm]) && $dbVariants[$norm]->produk) {
                     $matchedProduk = $dbVariants[$norm]->produk;
                     $matchedSku = $dbVariants[$norm]->sku;
@@ -369,6 +394,7 @@ class BulkProductImageImportService
                 'produk_nama' => $produk->nama,
                 'has_existing' => $hasExisting,
                 'is_primary' => $this->isPrimaryDesignation($name),
+                'photo_index' => $this->detectPhotoIndex($name),
                 'size' => $size,
                 'temp_path' => $tempPath,
             ];

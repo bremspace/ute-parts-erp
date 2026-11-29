@@ -11,6 +11,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Str;
+use Throwable;
 
 class ImportFotoMasalJob implements ShouldQueue
 {
@@ -40,7 +41,7 @@ class ImportFotoMasalJob implements ShouldQueue
         @set_time_limit(0);
 
         $log = ImportLog::find($this->importLogId);
-        if (! $log || $log->status === 'selesai') {
+        if (! $log || in_array($log->status, ['selesai', 'gagal'], true)) {
             return;
         }
 
@@ -326,6 +327,23 @@ class ImportFotoMasalJob implements ShouldQueue
 
             throw $e;
         }
+    }
+
+    /**
+     * Dipanggil Laravel saat job gagal/kehabisan attempt. Tanpa ini log tetap
+     * 'proses' bila worker mati sebelum sempat menulis status di handle().
+     */
+    public function failed(?Throwable $exception = null): void
+    {
+        $log = ImportLog::find($this->importLogId);
+        if ($log && $log->status === 'proses') {
+            $log->update([
+                'status' => 'gagal',
+                'detail' => ['fatal' => $exception?->getMessage() ?: 'Pekerja import berhenti tanpa pesan kesalahan.'],
+            ]);
+        }
+
+        $this->cleanTempDir();
     }
 
     protected function cleanTempDir(): void

@@ -44,7 +44,7 @@
                             <span>Import Excel</span>
                         </a>
                         <a
-                            href="/app/wms/import-foto"
+                            href="/app/wms/import-export/foto"
                             wire:navigate
                             class="px-3.5 sm:px-4 py-2.5 rounded-xl bg-up-primary/10 hover:bg-up-primary/20 text-up-primary border border-up-primary/30 font-bold text-xs transition-[transform,background-color] active:scale-[0.97] min-h-[44px] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                             title="Upload Massal Foto Produk"

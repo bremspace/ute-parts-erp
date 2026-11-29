@@ -59,7 +59,6 @@ use App\Modules\Sync\Http\Controllers\SyncStatusController;
 use App\Modules\Wms\Controllers\BulkFotoUploadController;
 use App\Modules\Wms\Livewire\CycleCountPage;
 use App\Modules\Wms\Livewire\ImportExportPage;
-use App\Modules\Wms\Livewire\ImportFotoPage;
 use App\Modules\Wms\Livewire\LaporanNomorSeri;
 use App\Modules\Wms\Livewire\WmsDashboard;
 use App\Modules\Wms\Models\Grn;
@@ -792,8 +791,8 @@ Route::prefix('app')->middleware(['auth', 'cabang.selected', 'setup.completed'])
         ->whereIn('tab', ['import', 'export', 'foto', 'atribut'])
         ->middleware('permission:wms.view');
 
-    // WMS Import Foto Massal (halaman terpisah dari Export/Import yang pindah ke Pengaturan)
-    Route::get('/wms/import-foto', ImportFotoPage::class)
+    // Import foto kini satu menu di workspace Export/Import. URL lama dialihkan.
+    Route::get('/wms/import-foto', fn () => redirect()->route('wms.import-export.tab', 'foto'))
         ->name('wms.import-foto')
         ->middleware('permission:wms.view');
     Route::post('/wms/import-foto/pre-check', [BulkFotoUploadController::class, 'preCheck'])

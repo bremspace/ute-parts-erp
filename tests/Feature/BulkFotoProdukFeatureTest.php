@@ -54,10 +54,12 @@ class BulkFotoProdukFeatureTest extends TestCase
 
     public function test_import_foto_tab_can_be_rendered(): void
     {
-        $response = $this->get('/app/wms/import-foto');
+        $this->get('/app/wms/import-foto')->assertRedirect('/app/wms/import-export/foto');
+
+        $response = $this->get('/app/wms/import-export/foto');
         $response->assertSuccessful();
-        $response->assertSee('Import Foto Produk Massal');
-        $response->assertSee('Sumber Foto:');
+        $response->assertSee('Import Foto Massal');
+        $response->assertSee('Pilih Sumber Foto');
     }
 
     public function test_bulk_scan_and_match_image_files_via_livewire(): void

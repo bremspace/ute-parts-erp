@@ -14,6 +14,9 @@ class ImportLog extends Model
 {
     protected $table = 'import_log';
 
+    /** Job import punya timeout 30 menit; lewat dari ini berarti worker sudah mati. */
+    public const STALE_AFTER_MINUTES = 60;
+
     protected $casts = [
         'total_baris' => 'integer',
         'sukses' => 'integer',
@@ -24,6 +27,33 @@ class ImportLog extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Tandai import yang statusnya 'proses' tapi sudah lama tidak di-update
+     * sebagai gagal. Worker yang di-KILL (OOM/restart/deploy) tidak pernah
+     * sempat menjalankan catch/failed(), sehingga log bisa tetap 'proses' selamanya.
+     */
+    public static function reconcileStale(string $tipe, ?int $userId = null): void
+    {
+        $query = static::query()
+            ->where('tipe', $tipe)
+            ->where('status', 'proses')
+            ->where('updated_at', '<', now()->subMinutes(self::STALE_AFTER_MINUTES));
+
+        if ($userId !== null) {
+            $query->where('user_id', $userId);
+        }
+
+        $query->eachById(function (self $log): void {
+            $detail = is_array($log->detail) ? $log->detail : [];
+            $detail['fatal'] = 'Proses import terhenti (pekerja tidak ditemukan atau melewati batas waktu). Silakan ulangi import.';
+
+            $log->update([
+                'status' => 'gagal',
+                'detail' => $detail,
+            ]);
+        });
     }
 
     public function getStatusLabelAttribute(): string
