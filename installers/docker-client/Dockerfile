@@ -37,8 +37,10 @@ COPY artisan composer.json composer.lock package.json package-lock.json vite.con
 # Commit aktual tidak tersedia di context (folder .git sengaja di-exclude).
 # Installer host mengirimkannya lewat --build-arg agar "Cek Update" di client
 # tidak melaporkan ratusan commit basi dari version.json bawaan repo.
-ARG VERSION_COMMIT=dev
-RUN sed -i "s/\"commit\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/\"commit\": \"${VERSION_COMMIT}\"/" version.json
+ARG VERSION_COMMIT=
+RUN if [ -n "${VERSION_COMMIT}" ]; then \
+      sed -i "s/\"commit\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/\"commit\": \"${VERSION_COMMIT}\"/" version.json; \
+    fi
 
 COPY app ./app
 COPY bootstrap ./bootstrap
