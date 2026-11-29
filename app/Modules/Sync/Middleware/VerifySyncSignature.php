@@ -3,6 +3,7 @@
 namespace App\Modules\Sync\Middleware;
 
 use App\Modules\Sync\Providers\SyncServiceProvider;
+use App\Modules\Sync\Services\SyncClientMonitorService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -78,6 +79,8 @@ class VerifySyncSignature
                 ], 401);
             }
 
+            $this->catatKehadiran($request, (string) $node);
+
             return $next($request);
         }
 
@@ -113,6 +116,36 @@ class VerifySyncSignature
             ], 401);
         }
 
+        $this->catatKehadiran($request, (string) $node);
+
         return $next($request);
+    }
+
+    /** Catat node yang baru saja terverifikasi agar cloud bisa menampilkan client online. */
+    private function catatKehadiran(Request $request, string $node): void
+    {
+        try {
+            $kind = 'sync';
+            foreach (['health', 'push-batch', 'push', 'pull', 'ack', 'bootstrap'] as $candidate) {
+                if ($request->is('api/internal/sync/'.$candidate)) {
+                    $kind = $candidate;
+
+                    break;
+                }
+            }
+
+            $events = $request->input('events');
+            $eventType = '';
+            if (is_array($events) && is_array($events[0] ?? null)) {
+                $eventType = (string) ($events[0]['event_type'] ?? '');
+            }
+            if ($eventType === '') {
+                $eventType = (string) ($request->input('event_type') ?? '');
+            }
+
+            app(SyncClientMonitorService::class)->touch($node, $kind, $eventType, $request->ip());
+        } catch (\Throwable) {
+            // Monitoring tidak boleh menggagalkan request sinkronisasi.
+        }
     }
 }
