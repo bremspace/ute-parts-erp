@@ -24,6 +24,7 @@ use App\Modules\Servis\Models\JenisServis;
 use App\Modules\Servis\Models\TiketServis;
 use App\Modules\Sync\BackofficeSyncRegistry;
 use App\Modules\Sync\Models\HybridSyncInbox;
+use App\Modules\Sync\Services\OnlineOrderStatusSyncService;
 use App\Modules\Wms\Models\Brand;
 use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\KategoriProduk;
@@ -225,8 +226,11 @@ class HybridSyncProcessorService
     }
 
     /**
-     * Status order online yang diproses di kasir lokal dikirim balik ke cloud.
-     * Hanya mengubah status/catatan — stok & jurnal sudah dibuat di lokal.
+     * Status order online dari node lawan (dua arah).
+     *
+     * Hanya mengubah status/catatan/metode bayar — stok & jurnal sudah dibuat
+     * di node yang memproses transaksi. Prioritas status dipakai supaya
+     * kadaluarsa cloud tidak menimpa order yang sudah dibayar/diproses lokal.
      */
     protected function handleOrderOnlineStatus(array $payload): void
     {
@@ -237,7 +241,11 @@ class HybridSyncProcessorService
         }
 
         $transaksi = Transaksi::where('no_transaksi', $noTransaksi)->first();
-        if (! $transaksi || $transaksi->status === $status) {
+        if (! $transaksi) {
+            return;
+        }
+
+        if (! OnlineOrderStatusSyncService::bolehTimpa((string) $transaksi->status, $status)) {
             return;
         }
 
@@ -247,6 +255,9 @@ class HybridSyncProcessorService
         }
         if (! empty($payload['paid_at'])) {
             $transaksi->paid_at = Carbon::parse((string) $payload['paid_at']);
+        }
+        if (array_key_exists('metode_bayar', $payload) && (string) $payload['metode_bayar'] !== '') {
+            $transaksi->metode_bayar = (string) $payload['metode_bayar'];
         }
         $transaksi->saveQuietly();
     }
@@ -259,6 +270,7 @@ class HybridSyncProcessorService
         match ($eventType) {
             'order.online_paid' => $this->handleOrderOnlinePaid($payload),
             'order.online_new' => $this->handleOrderOnlineNew($payload),
+            'order.online_status' => $this->handleOrderOnlineStatus($payload),
             'transaksi.pos_cloud' => $this->upsertSyncedPosTransaction($payload, empty($payload['seed_mode'])),
             'user.upsert' => $this->handleUserUpsert($payload),
             'transaksi.void' => $this->handleTransaksiVoid($payload),
