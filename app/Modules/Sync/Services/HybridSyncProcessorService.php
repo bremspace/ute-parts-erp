@@ -590,6 +590,18 @@ class HybridSyncProcessorService
             }
         }
 
+        // Cloud punya varian, tapi ID/SKU-nya tidak sama di lokal. Pakai varian
+        // pertama milik produk itu supaya baris stok tidak hilang atau jadi 0.
+        $adaRefVarian = ! empty($payload['sku_variant_sync_uuid'])
+            || ! empty($payload['sku_variant_sku'])
+            || ! empty($payload['sku_variant_id']);
+        if ($adaRefVarian && $produkId) {
+            $fallback = SkuVariant::where('produk_id', $produkId)->orderBy('id')->value('id');
+            if ($fallback) {
+                return (int) $fallback;
+            }
+        }
+
         return null;
     }
 
@@ -1421,7 +1433,9 @@ class HybridSyncProcessorService
             }
         }
 
-        $attributes = ['jumlah' => max(0, (int) ($payload['jumlah'] ?? 0))];
+        // Stok cloud adalah angka kanonik — termasuk nilai negatif hasil
+        // koreksi/opname. Jangan dipaksa 0 atau total lokal akan beda.
+        $attributes = ['jumlah' => (int) ($payload['jumlah'] ?? 0)];
         if ($rakId) {
             $attributes['rak_id'] = (int) $rakId;
         }
@@ -1602,8 +1616,11 @@ class HybridSyncProcessorService
         $status = strtolower((string) ($payload['status'] ?? 'selesai'));
         $sumber = strtolower((string) ($payload['sumber'] ?? ($deductPhysicalStock ? 'pos_cloud' : 'pos')));
 
-        // Safety: abaikan transaksi draft/hold/batal agar tidak membentuk piutang atau jurnal premature.
-        if (in_array($status, ['ditahan', 'dibatalkan', 'menunggu_pembayaran', 'gagal', 'kadaluarsa'], true)) {
+        // Saat seed, status terminal tetap diimpor sebagai data agar jumlah
+        // transaksi lokal sama dengan cloud. Efek (stok/jurnal) sudah dinonaktifkan
+        // lewat seed_mode / deductPhysicalStock di bawah.
+        if (in_array($status, ['ditahan', 'dibatalkan', 'menunggu_pembayaran', 'gagal', 'kadaluarsa'], true)
+            && empty($payload['seed_mode'])) {
             return;
         }
 
@@ -1688,6 +1705,24 @@ class HybridSyncProcessorService
         $isNew = ! $existingTx;
         $transaksi = $existingTx ?? new Transaksi;
         $transaksi->fill($txData);
+
+        // Pertahankan waktu transaksi asli dari cloud. Tanpa ini semua transaksi
+        // hasil seed ber-tanggal hari bootstrap dan "Omzet Hari Ini" jadi melonjak.
+        if (! empty($payload['created_at'])) {
+            try {
+                $transaksi->setCreatedAt(Carbon::parse((string) $payload['created_at']));
+            } catch (\Throwable) {
+                // Biarkan timestamp bawaan bila format tidak dikenal.
+            }
+        }
+        if (! empty($payload['updated_at'])) {
+            try {
+                $transaksi->setUpdatedAt(Carbon::parse((string) $payload['updated_at']));
+            } catch (\Throwable) {
+                // Biarkan timestamp bawaan bila format tidak dikenal.
+            }
+        }
+
         $transaksi->save();
 
         $totalHpp = 0.0;

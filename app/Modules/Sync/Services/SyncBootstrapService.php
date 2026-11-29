@@ -397,6 +397,7 @@ class SyncBootstrapService
                     'catatan' => $trx->catatan,
                     'paid_at' => $trx->paid_at?->toIso8601String(),
                     'created_at' => $trx->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                    'updated_at' => $trx->updated_at?->toIso8601String() ?? now()->toIso8601String(),
                     'items' => $items,
                     'poin_handled_at_source' => true,
                     'seed_mode' => true,
