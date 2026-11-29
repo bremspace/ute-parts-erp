@@ -14,6 +14,11 @@ return [
     |
     */
 
+    'git_deploy' => [
+        'secret' => env('GIT_DEPLOY_SECRET'),
+        'branch' => env('GIT_DEPLOY_BRANCH', 'main'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
