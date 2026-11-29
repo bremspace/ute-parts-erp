@@ -33,12 +33,21 @@ class ClientBootstrap extends Component
     public function mount(): void
     {
         $saved = app(KonfigurasiService::class)->get('hybrid_sync_config');
+        $punyaSecret = false;
         if (is_array($saved)) {
             $this->remoteUrl = (string) ($saved['remote_url'] ?? config('sync.remote_url', ''));
             $this->nodeId = (string) ($saved['node_id'] ?? config('sync.node_id', 'STORE-01'));
+            $punyaSecret = filled($saved['api_secret'] ?? null);
         }
 
         $this->refreshProgress();
+
+        // Setelah secret tersimpan atau proses pernah dimulai, reload halaman
+        // harus melanjutkan progres — bukan menampilkan form lagi.
+        if ($punyaSecret || $this->progress !== null) {
+            $this->started = true;
+        }
+
         if ($this->syncDone) {
             $this->redirectRoute('setup.wizard');
         }
@@ -83,6 +92,19 @@ class ClientBootstrap extends Component
         $remoteUrl = rtrim(trim($this->remoteUrl), '/');
         $nodeId = trim($this->nodeId);
         $secret = trim($this->secret);
+
+        // Tombol "Coba Ulang" dipakai setelah reload, saat input secret kosong.
+        // Ambil secret tersimpan dari DB supaya user tidak perlu mengetik ulang.
+        if ($secret === '') {
+            $saved = app(KonfigurasiService::class)->get('hybrid_sync_config');
+            if (is_array($saved)) {
+                try {
+                    $secret = Crypt::decryptString((string) ($saved['api_secret'] ?? ''));
+                } catch (DecryptException) {
+                    $secret = (string) ($saved['api_secret'] ?? '');
+                }
+            }
+        }
 
         if ($remoteUrl === '' || $nodeId === '' || $secret === '') {
             $this->errorMessage = 'Remote URL, Node ID, dan Shared Secret wajib diisi.';
