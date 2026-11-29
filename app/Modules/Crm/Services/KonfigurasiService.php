@@ -23,6 +23,9 @@ class KonfigurasiService
      *
      * @var list<string>
      */
+    /** Kunci tunggal yang aman disalin (bukan kredensial). */
+    public const SYNCABLE_EXACT_KEYS = ['app_logo', 'app_favicon'];
+
     public const SYNCABLE_KEY_PREFIXES = [
         'pajak_',
         'ppn_',
@@ -40,6 +43,10 @@ class KonfigurasiService
 
     public static function isSyncAllowedKey(string $kunci): bool
     {
+        if (in_array($kunci, self::SYNCABLE_EXACT_KEYS, true)) {
+            return true;
+        }
+
         foreach (self::SYNCABLE_KEY_PREFIXES as $prefix) {
             if (str_starts_with($kunci, $prefix)) {
                 return true;

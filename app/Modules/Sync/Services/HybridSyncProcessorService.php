@@ -762,6 +762,13 @@ class HybridSyncProcessorService
         }
 
         $pelanggan->save();
+
+        // Tulis hash langsung via query: cast 'hashed' pada model akan meng-hash
+        // ulang bila di-assign lewat Eloquent (password cloud sudah ber-hash).
+        if (! empty($payload['password'])) {
+            DB::table('pelanggan')->where('id', $pelanggan->id)
+                ->update(['password' => (string) $payload['password']]);
+        }
     }
 
     protected function handleKategoriProdukUpsert(array $payload): void
