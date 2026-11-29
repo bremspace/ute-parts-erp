@@ -352,6 +352,24 @@ class SettingsRbac extends Component
     /** Hasil pemeriksaan API key/sesi OpenWA (tanpa kredensial). */
     public string $waKeyCheckMessage = '';
 
+    /** Mode pemilihan target WA: primary | round_robin | failover. */
+    public string $waMode = WhatsAppGatewayService::MODE_PRIMARY;
+
+    /** @var array<int, array<string, mixed>> Daftar server gateway (boleh lintas VPS). */
+    public array $waServers = [];
+
+    /** @var array<string, array<int, array<string, mixed>>> Sesihasil discovery per server. */
+    public array $waDiscoveredSessions = [];
+
+    /** @var array<string, array<string, mixed>> Health server/sesi. */
+    public array $waServerStatus = [];
+
+    public ?int $waServerRevealIndex = null;
+
+    public string $waServerRevealPassword = '';
+
+    public string $waGatewayMessage = '';
+
     /** Indikator aman untuk frontend bahwa Shared Secret Hybrid Sync sudah tersimpan. */
     public bool $syncSecretConfigured = false;
 
@@ -1291,6 +1309,8 @@ class SettingsRbac extends Component
             $this->integrasiForm['wa_session'] = $savedWa['session'] ?? '';
             $this->integrasiForm['wa_auto_notif_transaksi'] = (bool) ($savedWa['auto_notif_transaksi'] ?? true);
             $this->integrasiForm['wa_auto_notif_servis'] = (bool) ($savedWa['auto_notif_servis'] ?? true);
+            $this->waMode = (string) ($savedWa['mode'] ?? WhatsAppGatewayService::MODE_PRIMARY);
+            $this->waServers = is_array($savedWa['servers'] ?? null) ? $savedWa['servers'] : [];
 
             // Jangan pernah kirim token asli ke state publik Livewire.
             $rawToken = (string) ($savedWa['token'] ?? '');
@@ -1320,6 +1340,27 @@ class SettingsRbac extends Component
                 $this->waTokenConfigured = filled($envWa['token'] ?? null);
             }
             $this->integrasiForm['wa_token'] = '';
+        }
+
+        // Migrasi config lama (satu server/sesi) jadi satu entri daftar server.
+        if ($this->waServers === []
+            && ($this->integrasiForm['wa_provider'] ?? '') === WhatsAppGatewayService::PROVIDER_OPENWA
+            && filled($this->integrasiForm['wa_url'] ?? null)) {
+            $this->waServers = [[
+                'id' => 'server-utama',
+                'label' => 'OpenWA Utama',
+                'url' => (string) $this->integrasiForm['wa_url'],
+                'token' => '',
+                'token_tersimpan' => $this->waTokenConfigured,
+                'enabled' => true,
+                'priority' => 1,
+                'sessions' => filled($this->integrasiForm['wa_session'] ?? null) ? [[
+                    'id' => (string) $this->integrasiForm['wa_session'],
+                    'label' => (string) $this->integrasiForm['wa_session'],
+                    'enabled' => true,
+                    'status' => '',
+                ]] : [],
+            ]];
         }
 
         $envOpenWa = config('services.openwa', []);
@@ -2158,12 +2199,268 @@ class SettingsRbac extends Component
             'session' => $this->integrasiForm['wa_session'],
             'auto_notif_transaksi' => $autoTransaksi,
             'auto_notif_servis' => $autoServis,
+            'mode' => $this->waMode,
+            'servers' => $this->normalizeWaServersForSave(),
         ], 'Konfigurasi WhatsApp Gateway');
 
         $this->integrasiForm['wa_token'] = '';
         $this->waTokenConfigured = $token !== '';
         $this->waTokenRevealed = false;
         $this->waRevealPassword = '';
+        $this->waServerRevealIndex = null;
+        $this->waServerRevealPassword = '';
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function normalizeWaServersForSave(): array
+    {
+        $existing = app(KonfigurasiService::class)->get('wa_gateway_config');
+        $oldServers = is_array($existing) && is_array($existing['servers'] ?? null)
+            ? collect($existing['servers'])->keyBy('id')
+            : collect();
+
+        $servers = [];
+        foreach ($this->waServers as $index => $server) {
+            if (! is_array($server)) {
+                continue;
+            }
+            $id = trim((string) ($server['id'] ?? '')) ?: ('server-'.($index + 1));
+            $token = trim((string) ($server['token'] ?? ''));
+            if ($token === '' && ($server['token_tersimpan'] ?? false)) {
+                $token = (string) ($oldServers->get($id)['token'] ?? '');
+            }
+            if ($token !== '') {
+                try {
+                    Crypt::decryptString($token);
+                } catch (DecryptException) {
+                    $token = Crypt::encryptString($token);
+                }
+            }
+
+            $sessions = [];
+            foreach (($server['sessions'] ?? []) as $session) {
+                if (! is_array($session)) {
+                    continue;
+                }
+                $sessionId = trim((string) ($session['id'] ?? ''));
+                if ($sessionId === '') {
+                    continue;
+                }
+                $sessions[] = [
+                    'id' => $sessionId,
+                    'label' => (string) ($session['label'] ?? $sessionId),
+                    'enabled' => (bool) ($session['enabled'] ?? false),
+                    'status' => (string) ($session['status'] ?? ''),
+                    'phone' => (string) ($session['phone'] ?? ''),
+                    'priority' => (int) ($session['priority'] ?? 1),
+                ];
+            }
+
+            $servers[] = [
+                'id' => $id,
+                'label' => trim((string) ($server['label'] ?? '')) ?: ('Server '.($index + 1)),
+                'url' => WhatsAppGatewayService::normalizeOpenWaUrl((string) ($server['url'] ?? '')),
+                'token' => $token,
+                'enabled' => (bool) ($server['enabled'] ?? true),
+                'priority' => (int) ($server['priority'] ?? 1),
+                'sessions' => $sessions,
+            ];
+        }
+
+        return $servers;
+    }
+
+    public function tambahWaServer(): void
+    {
+        if (! $this->boleh('pengaturan.manage')) {
+            return;
+        }
+        $this->waServers[] = [
+            'id' => 'server-'.(count($this->waServers) + 1),
+            'label' => '',
+            'url' => 'http://127.0.0.1:2785/api',
+            'token' => '',
+            'enabled' => true,
+            'priority' => count($this->waServers) + 1,
+            'sessions' => [],
+        ];
+    }
+
+    public function hapusWaServer(int $index): void
+    {
+        if (! $this->boleh('pengaturan.manage')) {
+            return;
+        }
+        unset($this->waServers[$index]);
+        $this->waServers = array_values($this->waServers);
+        if ($this->waServerRevealIndex === $index) {
+            $this->hideWaServerKey();
+        } elseif ($this->waServerRevealIndex !== null && $this->waServerRevealIndex > $index) {
+            $this->waServerRevealIndex--;
+        }
+    }
+
+    /** Ambil daftar sesi dari server OpenWA tersebut (boleh VPS lain). */
+    public function muatSesiWaServer(int $index): void
+    {
+        if (! $this->boleh('pengaturan.manage') || ! isset($this->waServers[$index])) {
+            return;
+        }
+
+        $url = (string) ($this->waServers[$index]['url'] ?? '');
+        $token = $this->waServerToken($index);
+        if ($url === '' || $token === '') {
+            $this->waGatewayMessage = 'URL dan API key server wajib diisi sebelum memuat sesi.';
+
+            return;
+        }
+
+        $result = app(OpenWaManagerService::class)->listSessions($url, $token);
+        if (! $result['ok']) {
+            $this->waGatewayMessage = 'Gagal memuat sesi: '.(string) $result['error'];
+
+            return;
+        }
+
+        $id = (string) ($this->waServers[$index]['id'] ?? 'server-'.($index + 1));
+        $existing = collect($this->waServers[$index]['sessions'] ?? [])->keyBy('id');
+        $sessions = [];
+        foreach ($result['data'] as $session) {
+            $sid = (string) ($session['id'] ?? '');
+            if ($sid === '') {
+                continue;
+            }
+            $old = $existing->get($sid) ?? [];
+            $sessions[] = [
+                'id' => $sid,
+                'label' => (string) ($session['name'] ?? $sid),
+                'enabled' => (bool) ($old['enabled'] ?? false),
+                'status' => (string) ($session['status'] ?? ''),
+                'phone' => (string) ($session['phone'] ?? ''),
+                'priority' => (int) ($old['priority'] ?? 1),
+            ];
+        }
+        $this->waServers[$index]['sessions'] = $sessions;
+        $this->waDiscoveredSessions[$id] = $result['data'];
+        $this->waGatewayMessage = count($sessions).' sesi ditemukan di server ini. Centang sesi yang akan dipakai.';
+    }
+
+    public function cekWaServer(int $index): void
+    {
+        if (! $this->boleh('pengaturan.manage') || ! isset($this->waServers[$index])) {
+            return;
+        }
+        $id = (string) ($this->waServers[$index]['id'] ?? 'server-'.($index + 1));
+        $result = app(OpenWaManagerService::class)->health((string) ($this->waServers[$index]['url'] ?? ''));
+        $this->waServerStatus[$id] = [
+            'ok' => $result['ok'],
+            'error' => $result['ok'] ? '' : (string) $result['error'],
+        ];
+        $this->waGatewayMessage = $result['ok']
+            ? 'Server '.$id.' sehat.'
+            : 'Server '.$id.': '.(string) $result['error'];
+    }
+
+    public function revealWaServerKey(int $index): void
+    {
+        if (! $this->boleh('pengaturan.manage') || ! isset($this->waServers[$index])) {
+            return;
+        }
+        $password = trim($this->waServerRevealPassword);
+        if ($password === '') {
+            $this->addError('waServerRevealPassword', 'Password akun wajib diisi.');
+
+            return;
+        }
+        $user = Auth::user();
+        if (! $user || ! Hash::check($password, (string) $user->password)) {
+            $this->addError('waServerRevealPassword', 'Password salah.');
+
+            return;
+        }
+        $token = $this->waServerToken($index);
+        if ($token === '') {
+            $this->addError('waServerRevealPassword', 'API key server belum tersimpan.');
+
+            return;
+        }
+        $this->waServers[$index]['token'] = $token;
+        $this->waServers[$index]['token_tersimpan'] = true;
+        $this->waServerRevealIndex = $index;
+        $this->waServerRevealPassword = '';
+        $this->resetErrorBag('waServerRevealPassword');
+        app(AuditService::class)->catat('Integrasi', 'view', null, 'API key server WhatsApp ditampilkan setelah verifikasi password');
+    }
+
+    public function hideWaServerKey(): void
+    {
+        if ($this->waServerRevealIndex !== null && isset($this->waServers[$this->waServerRevealIndex])) {
+            $this->waServers[$this->waServerRevealIndex]['token'] = '';
+            $this->waServers[$this->waServerRevealIndex]['token_tersimpan'] = true;
+        }
+        $this->waServerRevealIndex = null;
+        $this->waServerRevealPassword = '';
+        $this->resetErrorBag('waServerRevealPassword');
+    }
+
+    private function waServerToken(int $index): string
+    {
+        $raw = trim((string) ($this->waServers[$index]['token'] ?? ''));
+        if ($raw !== '') {
+            try {
+                return Crypt::decryptString($raw);
+            } catch (DecryptException) {
+                return $raw;
+            }
+        }
+        if ($this->waServers[$index]['token_tersimpan'] ?? false) {
+            $id = (string) ($this->waServers[$index]['id'] ?? '');
+            $saved = app(KonfigurasiService::class)->get('wa_gateway_config');
+            foreach (is_array($saved['servers'] ?? null) ? $saved['servers'] : [] as $server) {
+                if (is_array($server) && (string) ($server['id'] ?? '') === $id) {
+                    try {
+                        return Crypt::decryptString((string) ($server['token'] ?? ''));
+                    } catch (DecryptException) {
+                        return (string) ($server['token'] ?? '');
+                    }
+                }
+            }
+        }
+
+        return '';
+    }
+
+    public function ujiWaServer(int $index): void
+    {
+        if (! $this->boleh('pengaturan.manage') || ! isset($this->waServers[$index])) {
+            return;
+        }
+        $token = $this->waServerToken($index);
+        $sessions = $this->waServers[$index]['sessions'] ?? [];
+        $session = collect($sessions)->first(fn ($s) => is_array($s) && ($s['enabled'] ?? false));
+        $sessionId = (string) ($session['id'] ?? '');
+        if ($token === '' || $sessionId === '') {
+            $this->waGatewayMessage = 'API key dan minimal satu sesi aktif wajib diisi untuk uji kirim.';
+
+            return;
+        }
+        $tujuan = WhatsAppGatewayService::nomorInternasional($this->integrasiForm['wa_test_number'] ?? null);
+        if ($tujuan === null) {
+            $this->waGatewayMessage = 'Nomor WhatsApp tujuan tes tidak valid.';
+
+            return;
+        }
+        $hasil = app(WhatsAppGatewayService::class)->kirimDenganConfig([
+            'provider' => WhatsAppGatewayService::PROVIDER_OPENWA,
+            'url' => (string) $this->waServers[$index]['url'],
+            'token' => $token,
+            'session' => $sessionId,
+        ], $tujuan, '🔔 Uji gateway '.config('app.name').' — '.(string) ($this->waServers[$index]['label'] ?? 'server'));
+        $this->waGatewayMessage = $hasil['ok']
+            ? 'Uji kirim berhasil lewat '.(string) ($this->waServers[$index]['label'] ?? 'server').'.'
+            : 'Uji kirim gagal: '.(string) $hasil['error'];
     }
 
     // ── OpenWA Management Methods ───────────────────────────────────────

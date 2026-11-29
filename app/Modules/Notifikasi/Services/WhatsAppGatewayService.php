@@ -5,9 +5,11 @@ namespace App\Modules\Notifikasi\Services;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Crm\Services\PelangganService;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Satu pintu untuk pengiriman WhatsApp keluar (Fonnte/Wablas/Custom/OpenWA).
@@ -22,6 +24,16 @@ class WhatsAppGatewayService
 {
     public const PROVIDER_OPENWA = 'openwa';
 
+    public const MODE_PRIMARY = 'primary';
+
+    public const MODE_ROUND_ROBIN = 'round_robin';
+
+    public const MODE_FAILOVER = 'failover';
+
+    private const HEALTH_CACHE_KEY = 'wa_gateway_target_health';
+
+    private const CURSOR_CACHE_KEY = 'wa_gateway_rr_cursor';
+
     public function __construct(
         private readonly KonfigurasiService $konfigurasi,
     ) {}
@@ -31,7 +43,179 @@ class WhatsAppGatewayService
      */
     public function kirim(?string $tujuan, string $pesan): array
     {
-        return $this->kirimDenganConfig($this->config(), $tujuan, $pesan);
+        $config = $this->config();
+        $targets = $this->targets($config);
+        if ($targets === []) {
+            return $this->kirimDenganConfig($config, $tujuan, $pesan);
+        }
+
+        return $this->kirimKeTarget($targets, $config['mode'] ?? self::MODE_PRIMARY, $tujuan, $pesan);
+    }
+
+    /**
+     * Daftar target aktif: satu target per sesi terpilih dari tiap server.
+     * Server OpenWA boleh berada di VPS yang berbeda-beda.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<int, array<string, mixed>>
+     */
+    public function targets(array $config): array
+    {
+        $servers = $config['servers'] ?? [];
+        if (! is_array($servers) || $servers === []) {
+            // Kompatibilitas: config lama satu server/satu sesi.
+            if (blank($config['url'] ?? null) || blank($config['token'] ?? null)) {
+                return [];
+            }
+
+            return [[
+                'key' => 'legacy',
+                'label' => 'Gateway utama',
+                'provider' => (string) ($config['provider'] ?? self::PROVIDER_OPENWA),
+                'url' => (string) $config['url'],
+                'token' => (string) $config['token'],
+                'session' => (string) ($config['session'] ?? ''),
+                'priority' => 1,
+            ]];
+        }
+
+        $targets = [];
+        foreach ($servers as $server) {
+            if (! is_array($server) || ($server['enabled'] ?? true) === false) {
+                continue;
+            }
+            $url = (string) ($server['url'] ?? '');
+            $token = $this->dekripToken((string) ($server['token'] ?? ''));
+            if ($url === '' || $token === '') {
+                continue;
+            }
+
+            $serverId = (string) ($server['id'] ?? Str::slug((string) ($server['label'] ?? $url)));
+            $serverLabel = (string) ($server['label'] ?? $url);
+            $sessions = $server['sessions'] ?? [];
+            if (! is_array($sessions) || $sessions === []) {
+                $sessions = [[
+                    'id' => (string) ($server['session'] ?? ''),
+                    'label' => $serverLabel,
+                    'enabled' => true,
+                ]];
+            }
+
+            foreach ($sessions as $session) {
+                if (! is_array($session) || ($session['enabled'] ?? true) === false) {
+                    continue;
+                }
+                $sessionId = (string) ($session['id'] ?? '');
+                if ($sessionId === '') {
+                    continue;
+                }
+                $status = strtolower((string) ($session['status'] ?? ''));
+                if (in_array($status, ['offline', 'logged_out', 'disconnected', 'qr_ready', 'connecting'], true)) {
+                    continue;
+                }
+
+                $targets[] = [
+                    'key' => $serverId.':'.$sessionId,
+                    'label' => trim($serverLabel.' / '.((string) ($session['label'] ?? $sessionId)), ' /'),
+                    'provider' => self::PROVIDER_OPENWA,
+                    'url' => $url,
+                    'token' => $token,
+                    'session' => $sessionId,
+                    'priority' => (int) ($session['priority'] ?? $server['priority'] ?? 1),
+                ];
+            }
+        }
+
+        usort($targets, fn ($a, $b) => [$a['priority'], $a['label']] <=> [$b['priority'], $b['label']]);
+
+        return $targets;
+    }
+
+    /**
+     * Kirim ke beberapa target dengan aturan primary / round-robin / failover.
+     *
+     * @param  array<int, array<string, mixed>>  $targets
+     * @return array{ok: bool, provider: string, error: ?string, chat_id: ?string, retryable: bool}
+     */
+    protected function kirimKeTarget(array $targets, string $mode, ?string $tujuan, string $pesan): array
+    {
+        $health = $this->healthMap();
+        $now = time();
+        $available = array_values(array_filter($targets, function (array $t) use ($health, $now): bool {
+            $cooldown = (int) ($health[$t['key']]['cooldown_until'] ?? 0);
+
+            return $cooldown <= $now;
+        }));
+
+        if ($available === []) {
+            return [
+                'ok' => false,
+                'provider' => self::PROVIDER_OPENWA,
+                'error' => 'Semua gateway WhatsApp sedang dalam masa tunggu. Coba lagi beberapa saat.',
+                'chat_id' => null,
+                'retryable' => true,
+            ];
+        }
+
+        $ordered = $available;
+        if ($mode === self::MODE_ROUND_ROBIN && count($ordered) > 1) {
+            $offset = ((int) Cache::get(self::CURSOR_CACHE_KEY, 0)) % count($ordered);
+            $ordered = array_merge(array_slice($available, $offset), array_slice($available, 0, $offset));
+        }
+
+        $last = null;
+        foreach ($ordered as $target) {
+            $result = $this->kirimDenganConfig($target, $tujuan, $pesan);
+            if ($result['ok']) {
+                if ($mode === self::MODE_ROUND_ROBIN) {
+                    $absolute = array_search($target['key'], array_column($available, 'key'), true);
+                    Cache::put(self::CURSOR_CACHE_KEY, ((int) $absolute) + 1, now()->addDay());
+                }
+                $result['provider'] = self::PROVIDER_OPENWA.'/'.$target['label'];
+                unset($health[$target['key']]);
+                Cache::put(self::HEALTH_CACHE_KEY, $health, now()->addDay());
+
+                return $result;
+            }
+
+            $cooldown = str_contains((string) $result['error'], 'HTTP 401') || str_contains((string) $result['error'], 'HTTP 403')
+                ? 120
+                : 30;
+            $health[$target['key']] = [
+                'cooldown_until' => $now + $cooldown,
+                'error' => (string) $result['error'],
+            ];
+            Cache::put(self::HEALTH_CACHE_KEY, $health, now()->addDay());
+            $last = $result;
+        }
+
+        return [
+            'ok' => false,
+            'provider' => self::PROVIDER_OPENWA,
+            'error' => 'Semua target gagal: '.((string) ($last['error'] ?? 'tidak diketahui')),
+            'chat_id' => null,
+            'retryable' => true,
+        ];
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    public function healthMap(): array
+    {
+        $health = Cache::get(self::HEALTH_CACHE_KEY, []);
+
+        return is_array($health) ? $health : [];
+    }
+
+    private function dekripToken(string $token): string
+    {
+        if ($token === '') {
+            return '';
+        }
+        try {
+            return Crypt::decryptString($token);
+        } catch (DecryptException) {
+            return $token;
+        }
     }
 
     /**
@@ -70,7 +254,8 @@ class WhatsAppGatewayService
     {
         $saved = $this->konfigurasi->get('wa_gateway_config');
 
-        if (is_array($saved) && filled($saved['url'] ?? null) && filled($saved['token'] ?? null)) {
+        $punyaServer = is_array($saved) && is_array($saved['servers'] ?? null) && ($saved['servers'] ?? []) !== [];
+        if (is_array($saved) && ((filled($saved['url'] ?? null) && filled($saved['token'] ?? null)) || $punyaServer)) {
             // Decrypt token if encrypted
             if (filled($saved['token'])) {
                 try {
