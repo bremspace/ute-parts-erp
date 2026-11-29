@@ -3991,6 +3991,7 @@
                                             @endif
                                         </div>
                                         <div class="flex flex-wrap gap-1.5">
+                                            <button type="button" wire:click="simpanWaServer({{ $i }})" wire:loading.attr="disabled" class="px-2 py-1 rounded-lg bg-up-mint/15 hover:bg-up-mint/25 border border-up-mint/25 text-[10px] font-bold text-up-mint cursor-pointer">Simpan Server</button>
                                             <button type="button" wire:click="cekWaServer({{ $i }})" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-ink-200 cursor-pointer">Cek</button>
                                             <button type="button" wire:click="muatSesiWaServer({{ $i }})" wire:loading.attr="disabled" class="px-2 py-1 rounded-lg bg-up-primary/15 hover:bg-up-primary/25 border border-up-primary/25 text-[10px] font-bold text-up-primary cursor-pointer">Muat Sesi</button>
                                             <button type="button" wire:click="ujiWaServer({{ $i }})" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-ink-200 cursor-pointer">Uji Kirim</button>
@@ -4002,6 +4003,7 @@
                                         <div class="md:col-span-2">
                                             <label class="block text-[10px] font-semibold text-ink-400 mb-1">API Base URL OpenWA</label>
                                             <input type="url" wire:model="waServers.{{ $i }}.url" class="w-full px-2.5 py-1.5 rounded-lg glass-input text-xs font-mono" placeholder="http://10.0.0.5:2785/api" />
+                                            @error('waServerUrl.'.$i) <p class="mt-1 text-[10px] text-up-red">{{ $message }}</p> @enderror
                                         </div>
                                         <div>
                                             <label class="block text-[10px] font-semibold text-ink-400 mb-1">Prioritas</label>
@@ -4023,6 +4025,7 @@
                                             class="w-full px-2.5 py-1.5 rounded-lg glass-input text-xs font-mono"
                                             placeholder="{{ ($server['token_tersimpan'] ?? false) ? 'Kosongkan jika tidak mengganti' : 'API key operator server ini' }}"
                                         />
+                                        @error('waServerToken.'.$i) <p class="mt-1 text-[10px] text-up-red">{{ $message }}</p> @enderror
                                         @if(($server['token_tersimpan'] ?? false) && $waServerRevealIndex !== $i)
                                             <div class="mt-1.5 flex flex-col sm:flex-row gap-2">
                                                 <input type="password" wire:model="waServerRevealPassword" placeholder="Password akun untuk melihat API key" class="flex-1 px-2.5 py-1.5 rounded-lg glass-input text-xs" />
@@ -4066,7 +4069,7 @@
                                 <div class="p-2.5 rounded-lg bg-white/5 border border-white/10 text-[10px] text-ink-200">{{ $waGatewayMessage }}</div>
                             @endif
 
-                            <p class="text-[10px] text-ink-400">Simpan perubahan lewat tombol <span class="font-bold">Simpan Pengaturan</span>. Token tiap server disimpan terenkripsi.</p>
+                            <p class="text-[10px] text-ink-400">Klik <span class="font-bold">Simpan Server</span> pada tiap kartu — cukup itu, tidak perlu menekan Simpan Pengaturan global. Token disimpan terenkripsi dan langsung dipakai pengiriman.</p>
                         </div>
                     </x-prism.glass-card>
 
