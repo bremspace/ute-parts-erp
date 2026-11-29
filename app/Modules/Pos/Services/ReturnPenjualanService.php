@@ -20,6 +20,7 @@ use App\Modules\Wms\Models\StockMutationLog;
 use App\Modules\Wms\Models\StokItem;
 use App\Modules\Wms\Models\Supplier;
 use App\Modules\Wms\Services\NomorSeriService;
+use App\Modules\Wms\Services\ProdukService;
 use App\Modules\Wms\Services\StokDeductionService;
 use App\Modules\Workflow\Services\ApprovalService;
 use Carbon\Carbon;
@@ -545,7 +546,9 @@ class ReturnPenjualanService
 
         foreach ($preparedTukar as $p) {
             $pProduk = Produk::find($p['produk_id']);
-            $hppItem = (float) ($pProduk?->harga_beli ?? 0);
+            $hppItem = $pProduk
+                ? app(ProdukService::class)->hppCabang((int) $pProduk->id, $cabangId, (float) $pProduk->harga_beli)
+                : 0.0;
 
             TransaksiItem::create([
                 'transaksi_id' => $transaksiTukar->id,

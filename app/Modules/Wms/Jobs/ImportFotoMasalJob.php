@@ -223,7 +223,7 @@ class ImportFotoMasalJob implements ShouldQueue
                                 'time' => date('H:i:s'),
                             ];
                         }
-                    } catch (\Throwable $e) {
+                    } catch (Throwable $e) {
                         $gagal++;
                         $errMsg = $e->getMessage();
                         $detailItem = [
@@ -309,7 +309,7 @@ class ImportFotoMasalJob implements ShouldQueue
 
             // Bersihkan direktori temp jika ada
             $this->cleanTempDir();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $log->update([
                 'status' => 'gagal',
                 'detail' => ['fatal' => $e->getMessage()],

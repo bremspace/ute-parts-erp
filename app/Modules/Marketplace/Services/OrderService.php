@@ -12,12 +12,15 @@ use App\Modules\Pos\Models\TransaksiItem;
 use App\Modules\Pos\Services\PricingService;
 use App\Modules\Pos\Services\TransaksiSequenceService;
 use App\Modules\Rbac\Models\Cabang;
+use App\Modules\Sync\Observers\OrderOnlinePaidSyncObserver;
 use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\SkuVariant;
+use App\Modules\Wms\Services\ProdukService;
 use App\Modules\Wms\Services\StockReservationService;
 use App\Support\NomorTeleponIndonesia;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * OrderService — checkout marketplace.
@@ -101,7 +104,12 @@ class OrderService
                 $satuanLabel = $satuanInfo['satuan'];
                 $baseSatuan = $produk->satuan ?: 'pcs';
                 $isSatuanKonversi = $konversi > 1 && strcasecmp($satuanLabel, $baseSatuan) !== 0;
-                $hppBase = (float) $produk->harga_beli;
+                // [H9] HPP average per cabang; master hanya fallback.
+                $hppBase = app(ProdukService::class)->hppCabang(
+                    (int) $produk->id,
+                    $cabangId,
+                    (float) $produk->harga_beli
+                );
                 $catatan = $item['catatan'] ?? null;
 
                 $diskonItem = round($diskonPerUnit * $qtyDasar, 2);
@@ -336,10 +344,10 @@ class OrderService
 
             // 0. Kirim order baru ke client agar kasir offline melihat & menyiapkannya.
             try {
-                app(\App\Modules\Sync\Observers\OrderOnlinePaidSyncObserver::class)
+                app(OrderOnlinePaidSyncObserver::class)
                     ->enqueueOrderNew($transaksi);
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Gagal mengantrekan order online baru ke sync: '.$e->getMessage());
+                Log::warning('Gagal mengantrekan order online baru ke sync: '.$e->getMessage());
             }
 
             // 1. Notifikasi ke Backoffice (kasir & admin-toko)

@@ -1666,7 +1666,7 @@ class ImportProdukService
         // xlsx/xls → Fast streaming XMLReader dahulu, fallback ke PhpSpreadsheet jika format tidak standar.
         $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
         if (in_array($ext, ['csv', 'txt'], true)) {
-            return $this->parseRowsCsv($filePath, $columnMapping);
+            return iterator_to_array($this->parseRowsCsv($filePath, $columnMapping), false);
         }
 
         try {
@@ -1987,11 +1987,15 @@ class ImportProdukService
      *
      * @return array<int, array<string, string>>
      */
-    protected function parseRowsCsv(string $filePath, array $columnMapping = []): array
+    /**
+     * CSV dibaca sebagai generator: baris tidak pernah ditumpuk di memory.
+     * Pemaksaan memory_limit 512M sengaja dihapus untuk CSV — streaming tidak
+     * butuh itu dan 512M per request berisiko pada VPS 2GB.
+     *
+     * @return \Generator<int, array<string, mixed>>
+     */
+    protected function parseRowsCsv(string $filePath, array $columnMapping = []): \Generator
     {
-        if ((int) ini_get('memory_limit') < 512 && ini_get('memory_limit') !== '-1') {
-            @ini_set('memory_limit', '512M');
-        }
         @set_time_limit(300);
 
         $handle = fopen($filePath, 'r');
@@ -2025,7 +2029,7 @@ class ImportProdukService
         rewind($handle);
 
         $hasCustomMapping = ! empty(array_filter($columnMapping, fn ($v) => $v !== '' && $v !== null && $v !== 'abaikan'));
-        $rows = [];
+        $jumlahBaris = 0;
         $activeMap = [];
         $isHeading = true;
 
@@ -2091,15 +2095,57 @@ class ImportProdukService
                 $normalized['sku'] = $this->generateFallbackSku($normalized['nama'], $dummy);
             }
 
-            $rows[] = $normalized;
+            $jumlahBaris++;
+            if ($jumlahBaris > self::MAKS_BARIS) {
+                fclose($handle);
+                throw new \Exception('File terlalu besar: maksimal '.self::MAKS_BARIS.' baris per import (RAM 1GB).');
+            }
+
+            yield $normalized;
         }
         fclose($handle);
+    }
 
-        if (count($rows) > self::MAKS_BARIS) {
-            throw new \Exception('File terlalu besar: maksimal '.self::MAKS_BARIS.' baris per import (RAM 1GB).');
+    /**
+     * Sumber baris untuk commit(): CSV streaming (generator), XLSX tetap array
+     * karena parser XML-nya membaca sheet utuh.
+     *
+     * @return \Generator<int, array<string, mixed>>
+     */
+    public function streamRows(string $filePath, array $columnMapping = []): \Generator
+    {
+        $resolved = $this->resolveFilePath($filePath);
+        $ext = strtolower(pathinfo($resolved, PATHINFO_EXTENSION));
+
+        if (in_array($ext, ['csv', 'txt'], true)) {
+            yield from $this->parseRowsCsv($resolved, $columnMapping);
+
+            return;
         }
 
-        return $rows;
+        foreach ($this->parseRows($resolved, $columnMapping) as $row) {
+            yield $row;
+        }
+    }
+
+    /**
+     * @param  iterable<int, array<string, mixed>>  $rows
+     * @return \Generator<int, array<int, array<string, mixed>>>
+     */
+    public function chunkRows(iterable $rows, int $size): \Generator
+    {
+        $chunk = [];
+        foreach ($rows as $row) {
+            $chunk[] = $row;
+            if (count($chunk) >= $size) {
+                yield $chunk;
+                $chunk = [];
+            }
+        }
+
+        if ($chunk !== []) {
+            yield $chunk;
+        }
     }
 
     /**
@@ -2376,7 +2422,7 @@ class ImportProdukService
     /**
      * Preload SKU dan Barcode dari database sekaligus untuk mencegah N-queries per baris.
      */
-    public function preloadExistingDb(array $rows): array
+    public function preloadExistingDb(iterable $rows): array
     {
         $fileSkus = [];
         $fileBarcodes = [];
@@ -2816,8 +2862,21 @@ class ImportProdukService
      */
     public function commit(string $filePath, int $importLogId, ?int $userId = null, array $aksiKemiripan = [], array $resolusiDuplikat = [], int $threshold = self::THRESHOLD_PENCOCOKAN, array $resolusiBarcode = [], array $resolusiErrorBaris = [], ?int $cabangId = null, array $columnMapping = [], ?int $defaultGudangId = null, array $importOverwriteColumns = []): array
     {
-        $rows = $this->parseRows($filePath, $columnMapping);
-        $totalBaris = count($rows);
+        $resolvedPath = $this->resolveFilePath($filePath);
+        $isCsv = in_array(strtolower(pathinfo($resolvedPath, PATHINFO_EXTENSION)), ['csv', 'txt'], true);
+
+        if ($isCsv) {
+            // CSV: tiga pass generator — hitung, meta, lalu eksekusi per chunk.
+            // Tidak ada array penuh file yang ditumpuk di memory.
+            $totalBaris = iterator_count($this->streamRows($resolvedPath, $columnMapping));
+            $metaRows = $this->streamRows($resolvedPath, $columnMapping);
+            $rowsForCommit = $this->streamRows($resolvedPath, $columnMapping);
+        } else {
+            // XLSX parser tetap membaca sheet utuh (XMLReader dari zip in-memory).
+            $rowsForCommit = $this->parseRows($resolvedPath, $columnMapping);
+            $totalBaris = count($rowsForCommit);
+            $metaRows = $rowsForCommit;
+        }
 
         ImportLog::where('id', $importLogId)->update([
             'total_baris' => $totalBaris,
@@ -2827,9 +2886,10 @@ class ImportProdukService
         ]);
 
         // [B-10f] Validasi lintas cabang (fail fast, SEBELUM ada mutasi apa pun)
-        $detectedCabangId = $this->cabangTunggalDariRows($rows, $cabangId);
-        $cabangId = $cabangId ?? $detectedCabangId ?? session('cabang_id') ?? auth()->user()?->cabang_id ?? $this->resolveCabangDefault();
-        [$existingSkuDb, $existingBarcodeDb] = $this->preloadExistingDb($rows);
+        $detectedCabangId = $this->cabangTunggalDariRows($metaRows, $cabangId);
+        // Queue worker tidak punya session — context job lebih dipercaya.
+        $cabangId = $cabangId ?? $detectedCabangId ?? currentCabangId() ?? session('cabang_id') ?? auth()->user()?->cabang_id ?? $this->resolveCabangDefault();
+        [$existingSkuDb, $existingBarcodeDb] = $this->preloadExistingDb($metaRows);
         $konteks = [
             'skuDalamFile' => [],
             'barcodeDalamFile' => [],
@@ -2838,7 +2898,7 @@ class ImportProdukService
             'barcodeBarisMap' => [],
             'existingSkuDb' => $existingSkuDb,
             'existingBarcodeDb' => $existingBarcodeDb,
-            'skipFuzzy' => count($rows) > 300,
+            'skipFuzzy' => $totalBaris > 300,
         ];
 
         $sukses = 0;
@@ -2849,7 +2909,7 @@ class ImportProdukService
         $importedSkuToId = [];
 
         $chunkSize = 50;
-        foreach (array_chunk($rows, $chunkSize) as $indexChunk => $chunk) {
+        foreach ($this->chunkRows($rowsForCommit, $chunkSize) as $indexChunk => $chunk) {
             $lastItemChunk = ['sku' => null, 'nama' => null, 'baris' => null];
 
             DB::transaction(function () use ($chunk, &$konteks, $importLogId, &$sukses, &$gagal, &$totalPeringatan, &$detail, &$totalStokNilai, $cabangId, $userId, $indexChunk, &$importedSkuToId, $aksiKemiripan, $resolusiDuplikat, $threshold, $chunkSize, &$lastItemChunk, $resolusiBarcode, $resolusiErrorBaris, $defaultGudangId, $importOverwriteColumns) {
@@ -3050,15 +3110,22 @@ class ImportProdukService
             ]);
         }
 
-        // Pass 2: Resolusi kompatibilitas antar produk (substitusi) via SKU
-        $this->resolveProdukKompatibelAntarSku($rows, $importedSkuToId);
-
-        // Baris number di detail dipertahankan sesuai nomor baris asli spreadsheet
-        foreach ($detail as $d => $item) {
-            if (! isset($detail[$d]['baris'])) {
-                $detail[$d]['baris'] = $d + 2;
+        // Pass 2: Resolusi kompatibilitas antar produk (substitusi) via SKU.
+        // Untuk CSV cukup simpan dua field yang dipakai (bukan array penuh).
+        if ($isCsv) {
+            $rowsForCompat = [];
+            foreach ($this->streamRows($resolvedPath, $columnMapping) as $rowCompat) {
+                $rowsForCompat[] = [
+                    'sku' => $rowCompat['sku'] ?? '',
+                    'produk_kompatibel_sku' => $rowCompat['produk_kompatibel_sku'] ?? '',
+                ];
             }
+        } else {
+            $rowsForCompat = $rowsForCommit;
         }
+        $this->resolveProdukKompatibelAntarSku($rowsForCompat, $importedSkuToId);
+
+        // Setiap entri detail sudah membawa nomor baris asli spreadsheet.
 
         ImportLog::where('id', $importLogId)->update([
             'detail' => $detail,
@@ -3072,7 +3139,7 @@ class ImportProdukService
         };
 
         return [
-            'total_baris' => count($rows),
+            'total_baris' => $totalBaris,
             'sukses' => $sukses,
             'gagal' => $gagal,
             'total_peringatan' => $totalPeringatan,
@@ -3131,7 +3198,7 @@ class ImportProdukService
      *
      * @throws \Exception pesan Indonesia bila file lintas cabang
      */
-    protected function cabangTunggalDariRows(array $rows, ?int $defaultCabangId = null): ?int
+    protected function cabangTunggalDariRows(iterable $rows, ?int $defaultCabangId = null): ?int
     {
         $gudangIds = [];
         $cabangIdsDariRow = [];

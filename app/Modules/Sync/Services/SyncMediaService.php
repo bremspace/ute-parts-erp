@@ -44,12 +44,14 @@ class SyncMediaService
                 $cacheKey = self::CACHE_PREFIX.md5($path);
                 if (Cache::has($cacheKey)) {
                     $skipped++;
+
                     continue;
                 }
 
                 $bytes = Storage::disk('public')->get($path);
                 if ($bytes === '' || strlen($bytes) > 3 * 1024 * 1024) {
                     $skipped++;
+
                     continue;
                 }
 

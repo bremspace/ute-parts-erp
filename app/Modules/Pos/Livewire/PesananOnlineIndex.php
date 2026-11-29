@@ -13,6 +13,7 @@ use App\Modules\Pos\Services\PembayaranPesananOnlineService;
 use App\Modules\Pos\Services\StrukTransaksiService;
 use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Rbac\Traits\PunyaRiwayatAktivitas;
+use App\Modules\Sync\Services\OnlineOrderStatusSyncService;
 use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\StokItem;
 use App\Modules\Wms\Services\LokasiBarangService;
@@ -207,110 +208,110 @@ class PesananOnlineIndex extends Component
             DB::transaction(function () use ($transaksi) {
                 $transaksi->update([
                     'status' => 'lunas',
-                'metode_bayar' => 'transfer_manual',
-                'jumlah_bayar' => (float) $transaksi->total_akhir,
-                'paid_at' => now(),
-            ]);
+                    'metode_bayar' => 'transfer_manual',
+                    'jumlah_bayar' => (float) $transaksi->total_akhir,
+                    'paid_at' => now(),
+                ]);
 
-            // Potong stok produk
-            $stokDeduction = app(StokDeductionService::class);
-            $cabangId = $transaksi->cabang_id ?: Cabang::firstOrFail()->id;
+                // Potong stok produk
+                $stokDeduction = app(StokDeductionService::class);
+                $cabangId = $transaksi->cabang_id ?: Cabang::firstOrFail()->id;
 
-            foreach ($transaksi->items as $item) {
-                $qtyDasar = (int) round($item->jumlah * ($item->konversi ?? 1));
-                $stokDeduction->kurangiDariGudangTersedia(
-                    $item->produk_id,
-                    $item->sku_variant_id,
-                    $qtyDasar,
+                foreach ($transaksi->items as $item) {
+                    $qtyDasar = (int) round($item->jumlah * ($item->konversi ?? 1));
+                    $stokDeduction->kurangiDariGudangTersedia(
+                        $item->produk_id,
+                        $item->sku_variant_id,
+                        $qtyDasar,
+                        $cabangId,
+                        'penjualan',
+                        Transaksi::class,
+                        $transaksi->id,
+                        null,
+                        "Order online manual {$transaksi->no_transaksi}"
+                    );
+                }
+
+                // Jurnal akuntansi terintegrasi COA standar
+                $jurnalService = app(JurnalService::class);
+                $pajakService = app(PajakService::class);
+
+                $totalAkhir = (float) $transaksi->total_akhir;
+                $ppnNominal = max(0.0, (float) ($transaksi->ppn_nominal ?? 0));
+                $dpp = $ppnNominal > 0 ? round($totalAkhir - $ppnNominal, 2) : $totalAkhir;
+                $noJurnal = $jurnalService->generateNoJurnal('pos', $cabangId);
+
+                // Debit Kliring Gateway 120-02 (atau Kas 110-01) / Kredit Pendapatan Web 410-03
+                $lines = [
+                    ['akun_kode' => '120-02', 'debit' => $totalAkhir, 'kredit' => 0],
+                    ['akun_kode' => '410-03', 'debit' => 0, 'kredit' => $dpp],
+                ];
+                foreach ($pajakService->jurnalLines($ppnNominal, $noJurnal, (int) $cabangId, 0) as $ppnLine) {
+                    $lines[] = $ppnLine;
+                }
+
+                $totalHpp = (float) $transaksi->items->sum(fn ($i) => (float) $i->hpp * (int) $i->jumlah);
+                if ($totalHpp > 0) {
+                    $lines[] = ['akun_kode' => '510-02', 'debit' => $totalHpp, 'kredit' => 0];
+                    $lines[] = ['akun_kode' => '130-01', 'debit' => 0, 'kredit' => $totalHpp];
+                }
+
+                $jurnalService->post(
+                    $noJurnal,
+                    now(),
+                    'pos',
+                    $lines,
+                    "Jurnal order online {$transaksi->no_transaksi} (lunas verifikasi)",
                     $cabangId,
-                    'penjualan',
-                    Transaksi::class,
-                    $transaksi->id,
                     null,
-                    "Order online manual {$transaksi->no_transaksi}"
+                    Transaksi::class,
+                    $transaksi->id
                 );
-            }
 
-            // Jurnal akuntansi terintegrasi COA standar
-            $jurnalService = app(JurnalService::class);
-            $pajakService = app(PajakService::class);
+                // Integrasi CRM
+                if ($transaksi->pelanggan_id) {
+                    app(PelangganService::class)->tambahBelanjaDanPoin($transaksi->pelanggan_id, $totalAkhir);
+                }
 
-            $totalAkhir = (float) $transaksi->total_akhir;
-            $ppnNominal = max(0.0, (float) ($transaksi->ppn_nominal ?? 0));
-            $dpp = $ppnNominal > 0 ? round($totalAkhir - $ppnNominal, 2) : $totalAkhir;
-            $noJurnal = $jurnalService->generateNoJurnal('pos', $cabangId);
-
-            // Debit Kliring Gateway 120-02 (atau Kas 110-01) / Kredit Pendapatan Web 410-03
-            $lines = [
-                ['akun_kode' => '120-02', 'debit' => $totalAkhir, 'kredit' => 0],
-                ['akun_kode' => '410-03', 'debit' => 0, 'kredit' => $dpp],
-            ];
-            foreach ($pajakService->jurnalLines($ppnNominal, $noJurnal, (int) $cabangId, 0) as $ppnLine) {
-                $lines[] = $ppnLine;
-            }
-
-            $totalHpp = (float) $transaksi->items->sum(fn ($i) => (float) $i->hpp * (int) $i->jumlah);
-            if ($totalHpp > 0) {
-                $lines[] = ['akun_kode' => '510-02', 'debit' => $totalHpp, 'kredit' => 0];
-                $lines[] = ['akun_kode' => '130-01', 'debit' => 0, 'kredit' => $totalHpp];
-            }
-
-            $jurnalService->post(
-                $noJurnal,
-                now(),
-                'pos',
-                $lines,
-                "Jurnal order online {$transaksi->no_transaksi} (lunas verifikasi)",
-                $cabangId,
-                null,
-                Transaksi::class,
-                $transaksi->id
-            );
-
-            // Integrasi CRM
-            if ($transaksi->pelanggan_id) {
-                app(PelangganService::class)->tambahBelanjaDanPoin($transaksi->pelanggan_id, $totalAkhir);
-            }
-
-            // Notifikasi ke Pelanggan
-            $notif = app(NotificationService::class);
-            $notif->kirim(
-                'inapp',
-                $transaksi->pelanggan?->email,
-                'Pembayaran Terkonfirmasi',
-                "Pembayaran untuk pesanan {$transaksi->no_transaksi} telah diverifikasi kasir. Pesanan Anda segera disiapkan.",
-                [
-                    'transaksi_id' => $transaksi->id,
-                    'pelanggan_id' => $transaksi->pelanggan_id,
-                    'kategori' => 'transaksi',
-                    'action_url' => '/account',
-                    'audience' => 'pelanggan',
-                ]
-            );
-
-            if (! empty($transaksi->pelanggan?->telepon)) {
+                // Notifikasi ke Pelanggan
+                $notif = app(NotificationService::class);
                 $notif->kirim(
-                    'wa',
-                    $transaksi->pelanggan->telepon,
-                    'Pembayaran Diterima',
-                    '',
+                    'inapp',
+                    $transaksi->pelanggan?->email,
+                    'Pembayaran Terkonfirmasi',
+                    "Pembayaran untuk pesanan {$transaksi->no_transaksi} telah diverifikasi kasir. Pesanan Anda segera disiapkan.",
                     [
                         'transaksi_id' => $transaksi->id,
                         'pelanggan_id' => $transaksi->pelanggan_id,
-                        'audience' => 'pelanggan',
                         'kategori' => 'transaksi',
-                        'cabang_id' => $transaksi->cabang_id,
-                        'wa_template' => 'pembayaran_kasir_diterima',
-                        'wa_judul' => 'Pembayaran Diterima',
-                        'wa_vars' => [
-                            'nama' => $transaksi->pelanggan->nama,
-                            'no_transaksi' => $transaksi->no_transaksi,
-                            'total' => number_format($totalAkhir, 0, ',', '.'),
-                            'metode' => 'kasir',
-                        ],
+                        'action_url' => '/account',
+                        'audience' => 'pelanggan',
                     ]
                 );
-            }
+
+                if (! empty($transaksi->pelanggan?->telepon)) {
+                    $notif->kirim(
+                        'wa',
+                        $transaksi->pelanggan->telepon,
+                        'Pembayaran Diterima',
+                        '',
+                        [
+                            'transaksi_id' => $transaksi->id,
+                            'pelanggan_id' => $transaksi->pelanggan_id,
+                            'audience' => 'pelanggan',
+                            'kategori' => 'transaksi',
+                            'cabang_id' => $transaksi->cabang_id,
+                            'wa_template' => 'pembayaran_kasir_diterima',
+                            'wa_judul' => 'Pembayaran Diterima',
+                            'wa_vars' => [
+                                'nama' => $transaksi->pelanggan->nama,
+                                'no_transaksi' => $transaksi->no_transaksi,
+                                'total' => number_format($totalAkhir, 0, ',', '.'),
+                                'metode' => 'kasir',
+                            ],
+                        ]
+                    );
+                }
 
                 $notif->sinkronkanStatusTransaksi($transaksi, 'lunas');
             });
@@ -323,7 +324,7 @@ class PesananOnlineIndex extends Component
             return;
         }
 
-        app(\App\Modules\Sync\Services\OnlineOrderStatusSyncService::class)->kirim($transaksi);
+        app(OnlineOrderStatusSyncService::class)->kirim($transaksi);
 
         $this->dispatch('alert', ['type' => 'success', 'message' => "Pesanan {$transaksi->no_transaksi} berhasil dikonfirmasi lunas."]);
     }
@@ -429,7 +430,7 @@ class PesananOnlineIndex extends Component
         );
 
         $notif->sinkronkanStatusTransaksi($transaksi, 'diproses');
-        app(\App\Modules\Sync\Services\OnlineOrderStatusSyncService::class)->kirim($transaksi);
+        app(OnlineOrderStatusSyncService::class)->kirim($transaksi);
 
         $this->dispatch('alert', ['type' => 'success', 'message' => "Pesanan {$transaksi->no_transaksi} dalam proses pengemasan."]);
     }
@@ -535,7 +536,7 @@ class PesananOnlineIndex extends Component
             }
 
             $notif->sinkronkanStatusTransaksi($transaksi, $newStatus);
-            app(\App\Modules\Sync\Services\OnlineOrderStatusSyncService::class)->kirim($transaksi);
+            app(OnlineOrderStatusSyncService::class)->kirim($transaksi);
         });
 
         $this->showKirimModal = false;
@@ -575,7 +576,7 @@ class PesananOnlineIndex extends Component
         );
 
         $notif->sinkronkanStatusTransaksi($transaksi, 'selesai');
-        app(\App\Modules\Sync\Services\OnlineOrderStatusSyncService::class)->kirim($transaksi);
+        app(OnlineOrderStatusSyncService::class)->kirim($transaksi);
 
         $this->dispatch('alert', ['type' => 'success', 'message' => "Pesanan {$transaksi->no_transaksi} selesai."]);
     }
@@ -656,7 +657,7 @@ class PesananOnlineIndex extends Component
             );
 
             $notif->sinkronkanStatusTransaksi($transaksi, 'batal');
-            app(\App\Modules\Sync\Services\OnlineOrderStatusSyncService::class)->kirim($transaksi);
+            app(OnlineOrderStatusSyncService::class)->kirim($transaksi);
         });
 
         $this->showBatalModal = false;

@@ -12,6 +12,7 @@ use App\Modules\Pos\Models\TransaksiItem;
 use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\SkuVariant;
+use App\Modules\Wms\Services\ProdukService;
 use App\Modules\Wms\Services\StokDeductionService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -204,7 +205,12 @@ class PosOfflineSyncService
                     'diskon_nominal' => $diskonItem,
                     'subtotal_server' => $lineSubtotalServer,
                     'subtotal_client' => $lineSubtotalClient,
-                    'hpp' => (float) $produk->harga_beli,
+                    // [H9] HPP average per cabang; master hanya fallback.
+                    'hpp' => app(ProdukService::class)->hppCabang(
+                        (int) $produk->id,
+                        $cabangId,
+                        (float) $produk->harga_beli
+                    ),
                 ];
             }
 

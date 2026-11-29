@@ -2,6 +2,7 @@
 
 namespace App\Modules\Akunting\Jobs;
 
+use App\Jobs\Concerns\RunsInBranchContext;
 use App\Modules\Akunting\Services\DepresiasiService;
 use App\Modules\Notifikasi\Services\NotificationService;
 use App\Modules\Notifikasi\Services\WaTemplateService;
@@ -25,7 +26,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class DepresiasiAsetJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RunsInBranchContext, SerializesModels;
 
     public int $tries = 2;
 

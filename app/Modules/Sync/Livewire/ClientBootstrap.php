@@ -5,6 +5,7 @@ namespace App\Modules\Sync\Livewire;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Sync\Jobs\BootstrapFromCloudJob;
 use App\Modules\Sync\Providers\SyncServiceProvider;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -64,7 +65,7 @@ class ClientBootstrap extends Component
         if (($this->progress['status'] ?? null) === 'running') {
             $updated = $this->progress['updated_at'] ?? null;
             try {
-                if ($updated === null || \Carbon\Carbon::parse((string) $updated)->lt(now()->subMinutes(10))) {
+                if ($updated === null || Carbon::parse((string) $updated)->lt(now()->subMinutes(10))) {
                     $this->progress['status'] = 'failed';
                     $this->progress['message'] = 'Proses bootstrap terhenti. Silakan coba ulang.';
                 }
@@ -83,6 +84,7 @@ class ClientBootstrap extends Component
         $user = auth()->user();
         if (! $user || (! $user->hasRole(['super-admin', 'owner']) && ! $user->can('pengaturan.manage'))) {
             $this->errorMessage = 'Akun ini tidak memiliki izin untuk inisialisasi client.';
+
             return;
         }
 
@@ -108,6 +110,7 @@ class ClientBootstrap extends Component
 
         if ($remoteUrl === '' || $nodeId === '' || $secret === '') {
             $this->errorMessage = 'Remote URL, Node ID, dan Shared Secret wajib diisi.';
+
             return;
         }
 
@@ -124,6 +127,7 @@ class ClientBootstrap extends Component
             ])->get($remoteUrl.'/api/internal/sync/health');
         } catch (\Throwable $e) {
             $this->errorMessage = 'Cloud tidak dapat dihubungi: '.$e->getMessage();
+
             return;
         }
 
@@ -131,12 +135,14 @@ class ClientBootstrap extends Component
             $this->errorMessage = $response->status() === 401
                 ? 'Shared Secret tidak cocok dengan cloud. Minta secret yang persis sama dari server cloud, lalu coba lagi.'
                 : 'Cloud menolak koneksi (HTTP '.$response->status().').';
+
             return;
         }
 
         $cloud = $response->json('data', []);
         if (($cloud['node_role'] ?? null) !== 'cloud_storefront') {
             $this->errorMessage = 'Node tujuan bukan cloud_storefront. Periksa kembali Remote URL.';
+
             return;
         }
 

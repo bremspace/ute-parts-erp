@@ -2,6 +2,7 @@
 
 namespace App\Modules\Wms\Jobs;
 
+use App\Jobs\Concerns\RunsInBranchContext;
 use App\Modules\Wms\Services\SupplierScoringService;
 use App\Services\BranchContextManager;
 use Illuminate\Bus\Queueable;
@@ -15,7 +16,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class SupplierScoreJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RunsInBranchContext, SerializesModels;
 
     public int $tries = 3;
 

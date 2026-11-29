@@ -2,6 +2,7 @@
 
 namespace App\Modules\Omnichannel\Jobs;
 
+use App\Jobs\Concerns\RunsInBranchContext;
 use App\Modules\Omnichannel\Models\Channel;
 use App\Modules\Omnichannel\Models\ChannelOrder;
 use App\Modules\Omnichannel\Models\ChannelWebhookInbound;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Log;
  */
 class ProcessChannelOrderJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RunsInBranchContext, SerializesModels;
 
     public int $tries = 3;
 

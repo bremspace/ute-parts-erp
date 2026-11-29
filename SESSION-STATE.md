@@ -3,7 +3,7 @@
 Dokumen ini berisi semua keputusan, status, dan issue yang perlu diketahui saat melanjutkan dari posisi terakhir.
 **Baca file ini SEBELUM mulai coding di VPS Linux.**
 
-**Terakhir diperbarui:** 2026-10-07
+**Terakhir diperbarui:** 2026-10-07 (arsip — cek kode untuk versi terkini, lihat `composer.json`, `version.json`, dan `git log`)
 **Branch:** `main`
 
 ---

@@ -14,6 +14,7 @@ use App\Modules\Reseller\Models\Komisi;
 use App\Modules\Reseller\Services\KomisiService;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Services\NomorSeriService;
+use App\Modules\Wms\Services\ProdukService;
 use App\Modules\Wms\Services\StokDeductionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -152,7 +153,11 @@ class PosCheckoutService
                 $konversi = max(0.0001, (float) ($item['konversi'] ?? 1));
                 $qty = (float) $item['jumlah'];
                 $qtyDasar = (int) round($qty * $konversi);
-                $hppPerSatuan = isset($item['hpp']) ? (float) $item['hpp'] : ($produk ? (float) $produk->harga_beli * $konversi : 0);
+                // [H9] HPP dari biaya average per cabang, bukan snapshot harga master global.
+                $hppDasar = $produk
+                    ? app(ProdukService::class)->hppCabang((int) $produk->id, $cabangId, (float) $produk->harga_beli)
+                    : 0.0;
+                $hppPerSatuan = isset($item['hpp']) ? (float) $item['hpp'] : $hppDasar * $konversi;
 
                 $transaksiItem = TransaksiItem::create([
                     'transaksi_id' => $transaksi->id,
@@ -198,8 +203,7 @@ class PosCheckoutService
                     );
                 }
 
-                $hppSatuanDasar = $produk ? (float) $produk->harga_beli : 0;
-                $totalHpp += $hppSatuanDasar * $qtyDasar;
+                $totalHpp += $hppDasar * $qtyDasar;
             }
 
             // Customer Loyalty & CRM Points
