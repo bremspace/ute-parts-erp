@@ -69,7 +69,7 @@ class GitDeployWebhookController extends Controller
         Log::info('Git Deploy webhook diterima: Memulai deployment branch '.$branch);
 
         $cmd = sprintf(
-            'cd %s && git pull origin %s 2>&1 && php artisan migrate --force 2>&1 && php artisan optimize 2>&1',
+            'cd %s && git pull origin %s 2>&1 && php artisan migrate --force 2>&1 && php artisan optimize:clear 2>&1',
             escapeshellarg($baseDir),
             escapeshellarg($branch)
         );
@@ -85,7 +85,16 @@ class GitDeployWebhookController extends Controller
             ], 500);
         }
 
-        Log::info('Git Deploy sukses dijalankan:', ['output' => $result->output()]);
+        // Jalankan di request FPM (bukan di subprocess CLI) agar OPcache shared
+        // ikut ter-reset. Tanpa ini kode lama masih dipakai walau git pull sukses.
+        $opcacheReset = false;
+        if (function_exists('opcache_reset')) {
+            $opcacheReset = (bool) @opcache_reset();
+        }
+        Log::info('Git Deploy sukses dijalankan:', [
+            'output' => $result->output(),
+            'opcache_reset' => $opcacheReset,
+        ]);
 
         return response()->json([
             'success' => true,

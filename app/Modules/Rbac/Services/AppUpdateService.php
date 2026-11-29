@@ -596,7 +596,8 @@ class AppUpdateService
             Artisan::call('cache:clear');
             Artisan::call('view:clear');
             Artisan::call('ute:fix-permissions', ['--force' => true]);
-            $logs[] = '[4/4] Bersihkan Cache Aplikasi & Konfigurasi: Sukses.';
+            $opcacheReset = $this->resetPhpOpCache();
+            $logs[] = '[4/4] Bersihkan Cache Aplikasi & Konfigurasi: Sukses.'.($opcacheReset ? ' OPcache PHP-FPM di-reset.' : '');
         } catch (Throwable $e) {
             $logs[] = '[4/4] Bersihkan Cache: '.$e->getMessage();
         }
@@ -629,7 +630,8 @@ class AppUpdateService
             Artisan::call('cache:clear');
             Artisan::call('view:clear');
             Artisan::call('ute:fix-permissions', ['--force' => true]);
-            $logs[] = '[2/2] Optimasi & Bersihkan Cache Server: Sukses.';
+            $opcacheReset = $this->resetPhpOpCache();
+            $logs[] = '[2/2] Optimasi & Bersihkan Cache Server: Sukses.'.($opcacheReset ? ' OPcache PHP-FPM di-reset.' : '');
         } catch (Throwable $e) {
             $logs[] = '[2/2] Bersihkan Cache: '.$e->getMessage();
         }
@@ -640,6 +642,21 @@ class AppUpdateService
             'logs' => $logs,
             'current' => $this->getCurrentVersionInfo(),
         ];
+    }
+
+    /**
+     * Reset OPcache shared PHP-FPM dari dalam request.
+     * optimize:clear hanya menghapus cache Laravel — tidak menyentuh bytecode
+     * PHP yang masih disimpan OPcache, sehingga kode lama tetap dipakai
+     * sampai FPM di-restart. opcache_reset() tidak butuh root.
+     */
+    protected function resetPhpOpCache(): bool
+    {
+        if (! function_exists('opcache_reset')) {
+            return false;
+        }
+
+        return (bool) @opcache_reset();
     }
 
     /**
