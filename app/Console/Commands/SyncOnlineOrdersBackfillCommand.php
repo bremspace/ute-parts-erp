@@ -7,6 +7,9 @@ use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Sync\Observers\OrderOnlinePaidSyncObserver;
 use App\Modules\Sync\Observers\PelangganSyncObserver;
+use App\Modules\Sync\Services\HybridSyncOutboxService;
+use App\Modules\Sync\Services\SyncBootstrapService;
+use App\Modules\Wms\Models\StokItem;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -19,7 +22,8 @@ class SyncOnlineOrdersBackfillCommand extends Command
 {
     protected $signature = 'sync:online-orders-backfill
         {--force : Kirim ulang walau event sudah pernah dibuat (dipakai untuk perbaikan catatan)}
-        {--limit=200 : Maksimum order yang diproses sekali jalan}';
+        {--limit=200 : Maksimum order yang diproses sekali jalan}
+        {--stok-limit=6000 : Maksimum baris stok yang dikirim ulang (0 = lewati)}';
 
     protected $description = 'Backfill order online, logo/favicon, dan password pelanggan ke client';
 
@@ -90,7 +94,31 @@ class SyncOnlineOrdersBackfillCommand extends Command
             }
         }
 
-        $this->info("Selesai. order.baru={$jumlahBaru} order.lunas={$jumlahLunas} konfigurasi={$jumlahConfig} pelanggan={$jumlahPelanggan} gagal={$jumlahGagal}.");
+        // Stok absolut + rak: client sering punya jumlah 0 / rak kosong karena
+        // snapshot lama diambil sebelum data cloud terisi.
+        $jumlahStok = 0;
+        $stokLimit = max(0, (int) $this->option('stok-limit'));
+        if ($stokLimit > 0) {
+            $bootstrap = app(SyncBootstrapService::class);
+            $outbox = app(HybridSyncOutboxService::class);
+            for ($offset = 0; $offset < $stokLimit; $offset += 500) {
+                $events = $bootstrap->export('stok_items', min(500, $stokLimit - $offset), $offset);
+                if ($events === []) {
+                    break;
+                }
+                foreach ($events as $event) {
+                    $outbox->enqueue(
+                        'stok.snapshot',
+                        new StokItem,
+                        $event['payload'],
+                        $event['payload']['cabang_id'] ?? null
+                    );
+                    $jumlahStok++;
+                }
+            }
+        }
+
+        $this->info("Selesai. order.baru={$jumlahBaru} order.lunas={$jumlahLunas} konfigurasi={$jumlahConfig} pelanggan={$jumlahPelanggan} stok={$jumlahStok} gagal={$jumlahGagal}.");
         $this->line('Client akan menarik event ini lewat sync:pull (maks 1 menit).');
 
         return self::SUCCESS;

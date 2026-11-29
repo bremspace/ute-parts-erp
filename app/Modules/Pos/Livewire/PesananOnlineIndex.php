@@ -202,9 +202,10 @@ class PesananOnlineIndex extends Component
             return;
         }
 
-        DB::transaction(function () use ($transaksi) {
-            $transaksi->update([
-                'status' => 'lunas',
+        try {
+            DB::transaction(function () use ($transaksi) {
+                $transaksi->update([
+                    'status' => 'lunas',
                 'metode_bayar' => 'transfer_manual',
                 'jumlah_bayar' => (float) $transaksi->total_akhir,
                 'paid_at' => now(),
@@ -310,8 +311,16 @@ class PesananOnlineIndex extends Component
                 );
             }
 
-            $notif->sinkronkanStatusTransaksi($transaksi, 'lunas');
-        });
+                $notif->sinkronkanStatusTransaksi($transaksi, 'lunas');
+            });
+        } catch (\Throwable $e) {
+            $this->dispatch('alert', [
+                'type' => 'error',
+                'message' => 'Gagal mengonfirmasi pembayaran: '.$e->getMessage(),
+            ]);
+
+            return;
+        }
 
         $this->dispatch('alert', ['type' => 'success', 'message' => "Pesanan {$transaksi->no_transaksi} berhasil dikonfirmasi lunas."]);
     }
@@ -372,7 +381,7 @@ class PesananOnlineIndex extends Component
                     $service->serahkanDiToko($transaksi);
                 }
             });
-        } catch (\RuntimeException $e) {
+        } catch (\Throwable $e) {
             $this->dispatch('alert', ['type' => 'error', 'message' => $e->getMessage()]);
 
             return; // modal pickup tetap terbuka
