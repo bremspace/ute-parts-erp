@@ -127,9 +127,11 @@ class ClientBootstrap extends Component
             'pull_interval_seconds' => 30,
         ], 'Konfigurasi Asymmetric Hybrid Sync');
 
+        // optimize:clear juga menghapus cache versi konfigurasi. Lakukan dulu,
+        // baru tandai versi supaya worker tahu harus memuat config dari DB.
+        Artisan::call('optimize:clear');
         SyncServiceProvider::markRuntimeConfigUpdated();
         Cache::forget('hybrid_sync:remote_reachable');
-        Artisan::call('optimize:clear');
 
         $this->secret = '';
         $this->started = true;

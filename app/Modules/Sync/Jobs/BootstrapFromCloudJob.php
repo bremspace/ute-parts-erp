@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sync\Jobs;
 
+use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Sync\Providers\SyncServiceProvider;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -25,7 +26,10 @@ class BootstrapFromCloudJob implements ShouldQueue
 
     public function handle(): void
     {
-        // Pastikan worker memakai secret/config terbaru yang baru disimpan wizard.
+        // Worker adalah proses panjang: config:cache bisa berisi secret lama.
+        // Paksa versi baru sebelum forceRefresh supaya config DB selalu dipakai.
+        app(KonfigurasiService::class)->flushMemoryCache();
+        SyncServiceProvider::markRuntimeConfigUpdated();
         SyncServiceProvider::forceRefreshRuntimeConfig();
         Artisan::call('sync:bootstrap', ['--force' => true]);
     }
