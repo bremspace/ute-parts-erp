@@ -73,7 +73,7 @@ final class HargaTampilan
             'akhir_total' => $akhirTotal,
             'potongan_total' => $potonganTotal,
             'label' => $potonganTotal > 0
-                ? ($isKemasan ? 'Potongan Kemasan' : 'Potongan Member (Tier)')
+                ? ($isKemasan ? 'Diskon Kemasan' : 'Diskon Member')
                 : '',
         ];
     }
@@ -118,7 +118,7 @@ final class HargaTampilan
             'akhir_total' => $akhirTotal,
             'potongan_total' => $potonganTotal,
             'label' => $potonganTotal > 0
-                ? ($isKemasan ? 'Potongan Kemasan' : 'Potongan Member (Tier)')
+                ? ($isKemasan ? 'Diskon Kemasan' : 'Diskon Member')
                 : '',
         ];
     }

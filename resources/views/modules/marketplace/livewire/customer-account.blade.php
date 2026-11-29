@@ -1132,7 +1132,7 @@
                                 @endif
                                 @if((float) $selectedOrder->diskon_nominal > 0)
                                     <div class="flex justify-between text-up-mint">
-                                        <span>Potongan Member</span>
+                                        <span>Diskon Member</span>
                                         <span class="font-mono tabular-nums">-Rp {{ number_format($selectedOrder->diskon_nominal, 0, ',', '.') }}</span>
                                     </div>
                                 @endif

@@ -2050,7 +2050,7 @@
                                             Rp {{ number_format(($item['qty'] ?? 0) * ($item['harga_pcs'] ?? $item['harga'] ?? 0), 0, ',', '.') }}
                                         </span>
                                         <span class="text-[9px] text-emerald-500 font-semibold tabular-nums">
-                                            Potongan Kemasan -Rp {{ number_format($item['potongan_kemasan'], 0, ',', '.') }}
+                                            Diskon Kemasan -Rp {{ number_format($item['potongan_kemasan'], 0, ',', '.') }}
                                         </span>
                                     @endif
                                     <span class="text-xs sm:text-sm font-bold text-up-mint tabular-nums">
@@ -2230,13 +2230,13 @@
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                         @if($this->diskonTierTotal > 0)
                             <div class="text-sky-500 font-semibold">
-                                <span>Potongan Tier:</span>
+                                <span>Diskon Member:</span>
                                 <span class="tabular-nums">-Rp {{ number_format($this->diskonTierTotal, 0, ',', '.') }}</span>
                             </div>
                         @endif
                         @if($this->potonganKemasan > 0)
                             <div class="text-up-mint font-semibold">
-                                <span>Potongan Kemasan:</span>
+                                <span>Diskon Kemasan:</span>
                                 <span class="tabular-nums">-Rp {{ number_format($this->potonganKemasan, 0, ',', '.') }}</span>
                             </div>
                         @endif
