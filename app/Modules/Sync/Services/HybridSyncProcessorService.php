@@ -317,7 +317,7 @@ class HybridSyncProcessorService
     protected function processForPrimaryStore(string $eventType, array $payload): void
     {
         match ($eventType) {
-            'order.online_paid' => $this->handleOrderOnlinePaid($payload),
+            'order.online_paid' => $this->handleOrderOnlinePaid($payload, empty($payload['seed_mode'])),
             'order.online_new' => $this->handleOrderOnlineNew($payload),
             'order.online_status' => $this->handleOrderOnlineStatus($payload),
             'transaksi.pos_cloud' => $this->upsertSyncedPosTransaction($payload, empty($payload['seed_mode'])),
@@ -1805,6 +1805,13 @@ class HybridSyncProcessorService
             Pelanggan::where('id', $pelangganId)->increment('saldo_piutang', $totalAkhir);
         }
 
+        // Saat bootstrap, jurnal cloud sudah kanonik dan di-seed terpisah.
+        // Membuat ulang di sini hanya memicu guard idempotensi dan menggagalkan
+        // impor transaksi.
+        if (! empty($payload['seed_mode'])) {
+            return;
+        }
+
         // Pembayaran servis sudah dijurnal oleh ServisService::bayar() (servis-bayar); jangan posting penjualan POS ganda.
         if ($sumber === 'servis' || $totalAkhir <= 0 || ! class_exists(JurnalService::class)) {
             return;
@@ -2481,7 +2488,7 @@ class HybridSyncProcessorService
      *   Cr 210-04 Titipan Ongkir) DAN baris HPP Dr 510-02 / Cr 130-01;
      * - semua mutasi transaksi + item + stok + jurnal berada di dalam DB::transaction process() (atomic).
      */
-    protected function handleOrderOnlinePaid(array $payload): void
+    protected function handleOrderOnlinePaid(array $payload, bool $withEffects = true): void
     {
         $nomorOrder = $payload['nomor_order'] ?? $payload['no_transaksi'] ?? ('ONLINE-'.($payload['order_id'] ?? Str::random(8)));
         $cabangId = (int) ($payload['cabang_id'] ?? 1);
@@ -2618,6 +2625,12 @@ class HybridSyncProcessorService
                 'subtotal' => $n['subtotal'],
                 'hpp' => $n['hpp'],
             ]);
+        }
+
+        // Saat bootstrap, stok & jurnal cloud sudah kanonik dan di-seed terpisah.
+        // Buat ulang efeknya hanya untuk event realtime, bukan seed.
+        if (! $withEffects) {
+            return;
         }
 
         // 4. Potong stok fisik qtyDasar — exception TIDAK ditelan (fail-closed:
