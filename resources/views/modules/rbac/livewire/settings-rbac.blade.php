@@ -3995,7 +3995,7 @@
                                         @endif
                                     </div>
                                     <input
-                                        type="password"
+                                        @if($waTokenRevealed) type="text" @else type="password" @endif
                                         wire:model="integrasiForm.wa_token"
                                         autocomplete="new-password"
                                         autocapitalize="off"
@@ -4004,6 +4004,37 @@
                                         class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium font-mono"
                                         placeholder="{{ $waTokenConfigured ? 'Kosongkan jika tidak ingin mengganti token tersimpan' : (($integrasiForm['wa_provider'] ?? '') === 'openwa' ? 'Kosongkan dulu — terisi otomatis saat Setup Otomatis di bawah' : 'Masukkan token / API key gateway WA') }}"
                                     />
+                                    @if($waTokenConfigured && ! $waTokenRevealed)
+                                        <div class="mt-2 flex flex-col sm:flex-row gap-2">
+                                            <input
+                                                type="password"
+                                                wire:model="waRevealPassword"
+                                                autocomplete="current-password"
+                                                placeholder="Password akun untuk melihat API key"
+                                                class="flex-1 px-3 py-2 rounded-lg glass-input text-xs"
+                                            />
+                                            <button
+                                                type="button"
+                                                wire:click="revealWaToken"
+                                                wire:loading.attr="disabled"
+                                                class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-white transition cursor-pointer disabled:opacity-50"
+                                            >
+                                                <span wire:loading.remove wire:target="revealWaToken">Lihat API Key</span>
+                                                <span wire:loading wire:target="revealWaToken">...</span>
+                                            </button>
+                                        </div>
+                                        @error('waRevealPassword')
+                                            <p class="mt-1 text-[10px] text-up-red">{{ $message }}</p>
+                                        @enderror
+                                    @elseif($waTokenRevealed)
+                                        <button
+                                            type="button"
+                                            wire:click="hideWaToken"
+                                            class="mt-2 px-3 py-1.5 rounded-lg bg-up-amber/15 text-up-amber text-[10px] font-bold hover:bg-up-amber/25 transition cursor-pointer"
+                                        >
+                                            Sembunyikan API Key
+                                        </button>
+                                    @endif
                                     <p class="text-[10px] text-ink-400 mt-1">
                                         {{ ($integrasiForm['wa_provider'] ?? '') === 'openwa'
                                             ? 'Kosongkan saat pertama kali setup — tombol ⚡ Setup Otomatis di bawah akan mencetak dan menyimpan Operator Key ini.'
@@ -4074,6 +4105,13 @@
                                             @endif
                                         </div>
                                     </div>
+
+                                    @if($waKeyCheckMessage !== '')
+                                        <div class="p-2.5 rounded-xl bg-up-red/10 border border-up-red/25 text-[10px] text-up-red">
+                                            ⚠ {{ $waKeyCheckMessage }}
+                                            <span class="block mt-0.5 text-ink-400">Gunakan tombol “Lihat API Key” (verifikasi password) lalu perbarui kunci operator jika perlu.</span>
+                                        </div>
+                                    @endif
 
                                     <!-- Setup Wizard 1-Klik -->
                                     <div class="p-3.5 rounded-xl bg-black/25 border border-white/10 space-y-3">

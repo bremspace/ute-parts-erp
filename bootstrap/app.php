@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\FixStoragePermissionsCommand;
+use App\Console\Commands\NotifikasiRetryWaFailedCommand;
 use App\Console\Commands\SyncMediaUploadCommand;
 use App\Console\Commands\SyncOnlineOrderStatusPushCommand;
 use App\Console\Commands\SyncOnlineOrdersBackfillCommand;
@@ -60,6 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
             FixStoragePermissionsCommand::class,
             SyncOnlineOrdersBackfillCommand::class,
             SyncOnlineOrderStatusPushCommand::class,
+            NotifikasiRetryWaFailedCommand::class,
             SyncMediaUploadCommand::class,
             SyncPushAllCommand::class,
         ],
