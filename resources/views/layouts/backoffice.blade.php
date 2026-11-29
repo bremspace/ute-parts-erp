@@ -295,7 +295,6 @@
                                 <a href="/app/wms/stok" class="{{ $subLinkClass }} {{ $wmsTab === 'stok' ? $subLinkActive : $subLinkIdle }}">Stok per Gudang</a>
                                 <a href="/app/wms/monitoring_harga" class="{{ $subLinkClass }} {{ $wmsTab === 'monitoring_harga' ? $subLinkActive : $subLinkIdle }}">Monitoring Margin &amp; Harga</a>
                                 <a href="/app/wms/import-export" class="{{ $subLinkClass }} {{ request()->is('app/wms/import-export*') ? $subLinkActive : $subLinkIdle }}">Import / Export Master</a>
-                                <a href="/app/wms/import-foto" class="{{ $subLinkClass }} {{ request()->is('app/wms/import-foto*') ? $subLinkActive : $subLinkIdle }}">Import Foto Produk</a>
                             </div>
                         </div>
 

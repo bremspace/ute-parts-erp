@@ -62,6 +62,8 @@ class ImportFotoPage extends Component
 
     public function mount(): void
     {
+        ImportLog::reconcileStale('produk_foto', auth()->id());
+
         $runningFotoLog = ImportLog::where('user_id', auth()->id())
             ->where('tipe', 'produk_foto')
             ->where('status', 'proses')
@@ -285,6 +287,8 @@ class ImportFotoPage extends Component
         if (! $this->fotoImportLogId) {
             return;
         }
+
+        ImportLog::reconcileStale('produk_foto', auth()->id());
 
         $log = ImportLog::find($this->fotoImportLogId);
         if ($log) {
