@@ -7,10 +7,10 @@ use App\Modules\Akunting\Models\AkunCOA;
 use App\Modules\Akunting\Models\AsetTetap;
 use App\Modules\Akunting\Models\JurnalAkuntansi;
 use App\Modules\Akunting\Models\JurnalHeader;
-use App\Modules\Akunting\Models\MasterKas;
 use App\Modules\Akunting\Models\KasMatching;
 use App\Modules\Akunting\Models\KasMutasiLaci;
 use App\Modules\Akunting\Models\KasSesi;
+use App\Modules\Akunting\Models\MasterKas;
 use App\Modules\Akunting\Models\PeriodeAkuntansi;
 use App\Modules\Akunting\Models\Piutang;
 use App\Modules\Akunting\Models\RekonsiliasiBank;
@@ -44,8 +44,8 @@ use App\Modules\Marketplace\Models\WebBanner;
 use App\Modules\Marketplace\Models\WebFaq;
 use App\Modules\Marketplace\Models\WebKonsumenSetting;
 use App\Modules\Marketplace\Models\WebReview;
-use App\Modules\Notifikasi\Models\NotifikasiKeluar;
 use App\Modules\Notifikasi\Models\NotificationRecord;
+use App\Modules\Notifikasi\Models\NotifikasiKeluar;
 use App\Modules\Omnichannel\Models\Channel;
 use App\Modules\Omnichannel\Models\ChannelOrder;
 use App\Modules\Omnichannel\Models\ChannelProductMapping;
@@ -82,8 +82,8 @@ use App\Modules\Wms\Models\KompatibilitasProdukTipeHp;
 use App\Modules\Wms\Models\NomorSeri;
 use App\Modules\Wms\Models\NomorSeriEvent;
 use App\Modules\Wms\Models\PembayaranSupplier;
-use App\Modules\Wms\Models\ProdukBarcode;
 use App\Modules\Wms\Models\Produk;
+use App\Modules\Wms\Models\ProdukBarcode;
 use App\Modules\Wms\Models\ProdukBiayaCabang;
 use App\Modules\Wms\Models\PurchaseOrder;
 use App\Modules\Wms\Models\PurchaseOrderItem;
@@ -496,6 +496,10 @@ final class BackofficeSyncRegistry
             'produk_barcodes' => [
                 'model' => ProdukBarcode::class,
                 'unique' => [['produk_id', 'barcode']],
+            ],
+            'sku_variants' => [
+                'model' => SkuVariant::class,
+                'unique' => [['produk_id', 'sku']],
             ],
             'komplain_pelanggan' => [
                 'model' => KomplainPelanggan::class,
