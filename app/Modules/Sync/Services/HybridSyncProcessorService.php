@@ -2640,6 +2640,9 @@ class HybridSyncProcessorService
         }
 
         $target = $existing ?? $modelInstance;
+        // Beberapa tabel pivot tidak punya kolom timestamp.
+        $target->timestamps = in_array('created_at', $schema['columns'], true)
+            && in_array('updated_at', $schema['columns'], true);
         $target->forceFill($attributes);
         $target->saveQuietly();
     }
@@ -2725,6 +2728,7 @@ class HybridSyncProcessorService
                 continue;
             }
 
+            $isGudang = $col === 'gudang_id';
             $payload[$col] = $this->resolveSingleGenericFk(
                 tableName: $tableName,
                 col: $col,
@@ -2734,9 +2738,19 @@ class HybridSyncProcessorService
                 skipRawIdFallback: (bool) ($fkDef['skip_raw_id_fallback'] ?? false),
                 ref: is_array($refs[$col] ?? null) ? $refs[$col] : null,
                 rawId: $payload[$col],
-                isNullable: (bool) ($schema['nullable'][$col] ?? true),
-                throwOnMissingRequired: $throwOnMissingRequired
+                isNullable: (bool) ($schema['nullable'][$col] ?? true) || $isGudang,
+                throwOnMissingRequired: $throwOnMissingRequired && ! $isGudang
             );
+
+            // Kode gudang cloud bisa beda dengan client (mis. "TOKO" vs "GDG-01").
+            // Kalau tidak ada yang cocok, pakai gudang default cabang lokal.
+            if ($isGudang && ! $payload[$col] && class_exists(Gudang::class)) {
+                $cabangId = isset($payload['cabang_id']) ? (int) $payload['cabang_id'] : null;
+                $gudang = Gudang::getDefault($cabangId)
+                    ?? Gudang::where('is_active', true)->first()
+                    ?? Gudang::first();
+                $payload[$col] = $gudang?->id;
+            }
 
             if ($col === 'jurnal_akuntansi_id' && $payload[$col] === null && ! empty($payload['no_jurnal_matched'])) {
                 $payload[$col] = JurnalAkuntansi::query()

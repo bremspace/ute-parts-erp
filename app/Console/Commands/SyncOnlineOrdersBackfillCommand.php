@@ -7,6 +7,8 @@ use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Sync\Observers\OrderOnlinePaidSyncObserver;
 use App\Modules\Sync\Observers\PelangganSyncObserver;
+use App\Modules\Sync\Observers\TiketServisSyncObserver;
+use App\Modules\Servis\Models\TiketServis;
 use App\Modules\Sync\Services\HybridSyncOutboxService;
 use App\Modules\Sync\Services\SyncBootstrapService;
 use App\Modules\Wms\Models\StokItem;
@@ -94,6 +96,17 @@ class SyncOnlineOrdersBackfillCommand extends Command
             }
         }
 
+        // Tiket servis (termasuk booking online) agar kasir/client melihat antrean.
+        $jumlahServis = 0;
+        foreach (TiketServis::query()->orderBy('id')->limit($limit)->get() as $tiket) {
+            try {
+                app(TiketServisSyncObserver::class)->enqueueForBackfill($tiket);
+                $jumlahServis++;
+            } catch (Throwable $e) {
+                $jumlahGagal++;
+            }
+        }
+
         // Stok absolut + rak: client sering punya jumlah 0 / rak kosong karena
         // snapshot lama diambil sebelum data cloud terisi.
         $jumlahStok = 0;
@@ -118,7 +131,7 @@ class SyncOnlineOrdersBackfillCommand extends Command
             }
         }
 
-        $this->info("Selesai. order.baru={$jumlahBaru} order.lunas={$jumlahLunas} konfigurasi={$jumlahConfig} pelanggan={$jumlahPelanggan} stok={$jumlahStok} gagal={$jumlahGagal}.");
+        $this->info("Selesai. order.baru={$jumlahBaru} order.lunas={$jumlahLunas} konfigurasi={$jumlahConfig} pelanggan={$jumlahPelanggan} servis={$jumlahServis} stok={$jumlahStok} gagal={$jumlahGagal}.");
         $this->line('Client akan menarik event ini lewat sync:pull (maks 1 menit).');
 
         return self::SUCCESS;

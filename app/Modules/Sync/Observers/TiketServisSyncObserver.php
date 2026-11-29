@@ -30,6 +30,11 @@ class TiketServisSyncObserver
         );
     }
 
+    public function enqueueForBackfill(TiketServis $tiket): void
+    {
+        $this->enqueueSync($tiket);
+    }
+
     private function enqueueSync(TiketServis $tiket): void
     {
         $this->enqueueModelEvent(
