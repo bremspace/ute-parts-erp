@@ -798,6 +798,9 @@
                     </div>
 
                     @if(config('sync.enabled'))
+                        <!-- Hybrid Sync: status realtime + akses detail, tampil di semua halaman -->
+                        <x-prism.sync-badge :compact="true" :detail-url="route('sync.dashboard')" class="shrink-0" />
+
                         <!-- Hybrid Sync Node Role Badge -->
                         <div class="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider {{ config('sync.node_role') === 'primary_store' ? 'bg-up-primary/10 text-up-primary border-up-primary/30' : 'bg-sky-500/10 text-sky-400 border-sky-500/30' }}" title="Hybrid Sync Node: {{ config('sync.node_id') }} ({{ config('sync.node_role') }})">
                             <span>{{ config('sync.node_role') === 'primary_store' ? '🏪 Toko Lokal' : '☁️ Cloud VPS' }}</span>
@@ -987,6 +990,9 @@
     </div>
 
     @livewireScripts
+
+    {{-- Komponen yang mendaftarkan Alpine.data lewat @push('scripts') --}}
+    @stack('scripts')
 
     <!-- [T-29] Modal Ganti Cabang — panggil API AUTH-02 lalu reload penuh agar semua modul re-query cabang baru -->
     <div id="branch-switcher-modal" x-cloak x-show="branchModal" x-transition.opacity

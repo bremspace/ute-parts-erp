@@ -1,5 +1,6 @@
 @props([
     'compact' => false,
+    'detailUrl' => '',
 ])
 
 @php
@@ -46,7 +47,7 @@
             ></span>
         </span>
 
-        <span x-text="labelText" class="truncate max-w-[140px]"></span>
+        <span x-text="labelText" class="truncate" :class="compact ? 'max-w-[92px]' : 'max-w-[140px]'"></span>
 
         <svg
             x-show="isSyncing"
@@ -72,11 +73,22 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
         </svg>
     </button>
+
+    @if($detailUrl !== '')
+        <a href="{{ $detailUrl }}"
+           title="Buka detail & monitoring sinkronisasi"
+           class="inline-flex items-center justify-center rounded-lg border border-white/10 bg-white/5 p-1 text-ink-400 hover:text-up-primary hover:border-up-primary/30 transition cursor-pointer">
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+            <span class="sr-only">Detail sinkronisasi</span>
+        </a>
+    @endif
 </div>
 
 @once
     @push('scripts')
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         document.addEventListener('alpine:init', () => {
             Alpine.data('hybridSyncBadge', (config) => ({
                 statusUrl: config.statusUrl,
@@ -108,7 +120,7 @@
                             if (this.isOnline && document.visibilityState === 'visible') {
                                 this.fetchStatus(false);
                             }
-                        }, 30000);
+                        }, 10000);
                     }
                 },
 
