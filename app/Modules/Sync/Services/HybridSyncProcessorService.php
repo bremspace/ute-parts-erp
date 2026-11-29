@@ -196,6 +196,7 @@ class HybridSyncProcessorService
     {
         match ($eventType) {
             'order.online_paid' => $this->handleOrderOnlinePaid($payload),
+            'order.online_new' => $this->handleOrderOnlineNew($payload),
             'transaksi.pos_cloud' => $this->upsertSyncedPosTransaction($payload, empty($payload['seed_mode'])),
             'user.upsert' => $this->handleUserUpsert($payload),
             'transaksi.void' => $this->handleTransaksiVoid($payload),
@@ -2252,6 +2253,77 @@ class HybridSyncProcessorService
     }
 
     /**
+     * Order online baru (belum lunas) dari cloud. Dibuat sebagai transaksi
+     * placeholder agar muncul di halaman Pesanan Online kasir client.
+     * Stok TIDAK dipotong dan jurnal TIDAK diposting sampai event lunas tiba.
+     */
+    protected function handleOrderOnlineNew(array $payload): void
+    {
+        $nomorOrder = $payload['nomor_order'] ?? $payload['no_transaksi'] ?? ('ONLINE-'.($payload['order_id'] ?? Str::random(8)));
+        if (Transaksi::where('no_transaksi', $nomorOrder)->exists()) {
+            Log::info("[HybridSync] Order online baru {$nomorOrder} sudah ada lokal — skip.");
+
+            return;
+        }
+
+        $cabangId = (int) ($payload['cabang_id'] ?? 1);
+        $total = (float) ($payload['total_akhir'] ?? $payload['total'] ?? 0);
+        $items = $payload['items'] ?? [];
+        if (! is_array($items) || $items === []) {
+            throw new \RuntimeException("Pesanan online {$nomorOrder} tidak memiliki item.");
+        }
+
+        $ongkir = max(0.0, (float) ($payload['ongkir'] ?? 0));
+        $totalBarang = max(0.0, round($total - $ongkir, 2));
+        [$dpp, $ppn] = $this->pisahDppPpnPayload($payload, $totalBarang, $nomorOrder);
+
+        $transaksi = Transaksi::create([
+            'no_transaksi' => $nomorOrder,
+            'cabang_id' => $cabangId,
+            'pelanggan_id' => $this->resolvePelangganId($payload),
+            'gudang_id' => $this->resolveGudangId($payload, $cabangId),
+            'subtotal' => $totalBarang,
+            'dpp' => $dpp,
+            'ppn_nominal' => $ppn,
+            'pajak_nominal' => $ppn,
+            'total_akhir' => $total,
+            'metode_bayar' => $payload['metode_bayar'] ?? 'menunggu',
+            'jumlah_bayar' => 0,
+            'status' => 'menunggu_pembayaran',
+            'sumber' => 'marketplace',
+            'catatan' => 'Pesanan Online Baru dari Cloud VPS',
+            'offline_uuid' => $payload['offline_uuid'] ?? (string) Str::uuid(),
+        ]);
+
+        foreach ($items as $it) {
+            if (! is_array($it)) {
+                continue;
+            }
+            $produkId = $this->resolveProdukId($it) ?? (int) ($it['produk_id'] ?? 0);
+            if ($produkId <= 0 || ! Produk::find($produkId)) {
+                continue;
+            }
+            $jumlah = (float) ($it['jumlah'] ?? 0);
+            if ($jumlah <= 0) {
+                continue;
+            }
+
+            TransaksiItem::create([
+                'transaksi_id' => $transaksi->id,
+                'produk_id' => $produkId,
+                'sku_variant_id' => $this->resolveSkuVariantId($it, $produkId),
+                'jumlah' => $jumlah,
+                'satuan' => (string) ($it['satuan'] ?? 'pcs'),
+                'konversi' => max(0.0001, (float) ($it['konversi'] ?? 1)),
+                'harga_satuan' => (float) ($it['harga_satuan'] ?? 0),
+                'diskon_nominal' => (float) ($it['diskon_nominal'] ?? 0),
+                'subtotal' => (float) ($it['subtotal'] ?? 0),
+                'hpp' => (float) ($it['hpp'] ?? 0),
+            ]);
+        }
+    }
+
+    /**
      * Proses pesanan online yang sudah lunas (`order.online_paid`) di store node [C4]:
      * - stok WAJIB turun sebesar qty_dasar (jumlah * konversi), fail-closed jika gudang/stok kurang;
      * - item transaksi menyimpan satuan, konversi, harga_final, dan HPP historis tervalidasi;
@@ -2273,12 +2345,18 @@ class HybridSyncProcessorService
             throw new \RuntimeException("Total pesanan online {$nomorOrder} tidak valid ({$total}) — sinkronisasi ditolak.");
         }
 
-        // Idempotensi per nomor order: transaksi sudah ada berarti event ini sudah
-        // pernah diproses utuh (atomik) — jangan potong stok / posting jurnal dobel.
-        if (Transaksi::where('no_transaksi', $nomorOrder)->exists()) {
-            Log::info("[HybridSync] Pesanan online {$nomorOrder} sudah tercatat lokal — skip (idempotent).");
+        // Idempotensi per nomor order. Placeholder dari order.online_new boleh
+        // diganti dengan transaksi lunas; yang sudah lunas tidak diproses ulang.
+        $existing = Transaksi::where('no_transaksi', $nomorOrder)->first();
+        if ($existing) {
+            if (strtolower((string) $existing->status) !== 'menunggu_pembayaran') {
+                Log::info("[HybridSync] Pesanan online {$nomorOrder} sudah tercatat lokal — skip (idempotent).");
 
-            return;
+                return;
+            }
+
+            $existing->items()->delete();
+            $existing->delete();
         }
 
         // 1. Normalisasi & validasi seluruh item SEBELUM menulis apa pun (fail-closed).

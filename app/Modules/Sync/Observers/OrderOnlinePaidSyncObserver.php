@@ -23,6 +23,15 @@ class OrderOnlinePaidSyncObserver
         }
 
         $status = strtolower((string) $transaksi->status);
+
+        // Order baru yang belum lunas tetap dikirim supaya kasir di client
+        // melihat & menyiapkannya lewat halaman Pesanan Online.
+        if ($status === 'menunggu_pembayaran') {
+            $this->enqueueOrderNew($transaksi);
+
+            return;
+        }
+
         if (! in_array($status, self::PAID_STATUSES, true)) {
             return;
         }
@@ -65,6 +74,27 @@ class OrderOnlinePaidSyncObserver
         $sumber = strtolower((string) ($transaksi->sumber ?? ''));
 
         return $sumber === 'marketplace' || str_starts_with($sumber, 'channel:');
+    }
+
+    /** Kirim order baru (belum lunas) ke client agar tampil di Pesanan Online kasir. */
+    public function enqueueOrderNew(Transaksi $transaksi): void
+    {
+        $sudahAda = HybridSyncOutbox::query()
+            ->where('event_type', 'order.online_new')
+            ->where('entity_type', Transaksi::class)
+            ->where('entity_id', $transaksi->id)
+            ->exists();
+        if ($sudahAda) {
+            return;
+        }
+
+        $this->enqueueModelEvent(
+            $transaksi,
+            'order.online_new',
+            fn (Transaksi $model): array => $this->buildTransaksiPosPayload($model, poinHandledAtSource: true),
+            cabangId: $transaksi->cabang_id,
+            logLabel: 'OrderOnlineNewSyncObserver'
+        );
     }
 
     /**
