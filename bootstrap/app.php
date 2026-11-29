@@ -1,7 +1,9 @@
 <?php
 
 use App\Console\Commands\FixStoragePermissionsCommand;
+use App\Console\Commands\SyncMediaUploadCommand;
 use App\Console\Commands\SyncOnlineOrdersBackfillCommand;
+use App\Console\Commands\SyncPushAllCommand;
 use App\Console\Commands\SidImportRaw;
 use App\Http\Middleware\EnsureCabangSelected;
 use App\Http\Middleware\EnsureLicenseValid;
@@ -56,6 +58,8 @@ return Application::configure(basePath: dirname(__DIR__))
             DuitkuRekonCommand::class,
             FixStoragePermissionsCommand::class,
             SyncOnlineOrdersBackfillCommand::class,
+            SyncMediaUploadCommand::class,
+            SyncPushAllCommand::class,
         ],
     )
     ->withMiddleware(function (Middleware $middleware): void {

@@ -48,6 +48,7 @@ use Illuminate\Database\Eloquent\Casts\AsCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -186,8 +187,40 @@ class HybridSyncProcessorService
             'servis.update' => $this->handleServisUpdate($payload),
             'jurnal.upsert' => $this->handleJurnalUpsert($payload),
             'payroll.upsert' => $this->handlePayrollUpsert($payload),
+            'media.upload' => $this->handleMediaUpload($payload),
             default => $this->processGeneric($eventType, $payload),
         };
+    }
+
+    /**
+     * Terima file media (foto produk) dari node lokal. File sudah dikompres WebP
+     * di sisi pengirim; di sini hanya divalidasi lalu disimpan di disk public.
+     */
+    protected function handleMediaUpload(array $payload): void
+    {
+        $path = trim((string) ($payload['path'] ?? ''));
+        $base64 = (string) ($payload['base64'] ?? '');
+
+        if ($path === '' || $base64 === '') {
+            throw new \RuntimeException('Payload media.upload tidak lengkap.');
+        }
+
+        // Tolak traversal & absolute path.
+        if (str_contains($path, '..') || str_starts_with($path, '/') || preg_match('/^[A-Za-z]:/', $path)) {
+            throw new \RuntimeException('Path media tidak valid.');
+        }
+
+        $bytes = base64_decode($base64, true);
+        if ($bytes === false || strlen($bytes) < 16 || strlen($bytes) > 3 * 1024 * 1024) {
+            throw new \RuntimeException('Ukuran/format media tidak valid (maks 3MB).');
+        }
+
+        $info = @getimagesizefromstring($bytes);
+        if (! $info || empty($info['mime']) || ! str_starts_with((string) $info['mime'], 'image/')) {
+            throw new \RuntimeException('Isi media bukan gambar yang valid.');
+        }
+
+        Storage::disk('public')->put($path, $bytes);
     }
 
     /**
