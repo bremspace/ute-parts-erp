@@ -626,6 +626,8 @@ final class BackofficeSyncRegistry
             'actioned_by' => ['model' => User::class, 'natural' => ['email'], 'fallback_user' => true],
             'assigned_to' => ['model' => User::class, 'natural' => ['email'], 'fallback_user' => true],
             'teknisi_id' => ['model' => User::class, 'natural' => ['email'], 'fallback_user' => true],
+            'created_by' => ['model' => User::class, 'natural' => ['email'], 'fallback_user' => true],
+            'updated_by' => ['model' => User::class, 'natural' => ['email'], 'fallback_user' => true],
         ];
     }
 
