@@ -140,6 +140,14 @@ trait SyncsModelEvents
                     return;
                 }
 
+                // Selalu sertakan updated_at agar penerima bisa menolak event
+                // basi (last-write-wins berdasarkan waktu, bukan urutan tiba).
+                if (! array_key_exists('updated_at', $payload)
+                    && array_key_exists('updated_at', $model->getAttributes())) {
+                    $payload['updated_at'] = $this->formatIso8601($model->getAttribute('updated_at'))
+                        ?? now()->toIso8601String();
+                }
+
                 app(HybridSyncOutboxService::class)->enqueue(
                     $eventType,
                     $model,

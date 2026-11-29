@@ -589,8 +589,15 @@ class Produk extends Model
         if ($relStoragePath !== null) {
             $cleanPath = ltrim(urldecode($relStoragePath), '/');
             $clientMode = (bool) config('sync.client_mode');
-            if ($checkFileExists && ! $clientMode && ! Storage::disk('public')->exists($cleanPath)) {
+            $fileLokalAda = Storage::disk('public')->exists($cleanPath);
+
+            if ($checkFileExists && ! $fileLokalAda && ! $clientMode) {
                 return null;
+            }
+
+            // Foto yang benar-benar di-upload di node ini tetap pakai file lokal.
+            if ($fileLokalAda) {
+                return '/storage/'.$cleanPath;
             }
 
             // Node client tidak punya file upload lokal — foto diambil dari cloud.
