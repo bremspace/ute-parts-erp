@@ -881,7 +881,15 @@ class WaTemplateService
     {
         $baris = [];
         $subtotal = (float) ($data['subtotal'] ?? 0);
+        $subtotalRetail = (float) ($data['subtotal_retail'] ?? 0);
         $total = (float) ($data['total'] ?? 0);
+
+        // Harga item sudah net setelah diskon kemasan. Tanpa baris ini,
+        // potongan tampak tidak mengurangi total karena subtotal == total.
+        if ($subtotalRetail > 0 && $subtotalRetail > $subtotal + 0.01) {
+            $baris[] = 'Subtotal sebelum diskon: Rp '.number_format($subtotalRetail, 0, ',', '.');
+        }
+
         if ($subtotal > 0 && abs($subtotal - $total) > 0.01) {
             $baris[] = 'Subtotal: Rp '.number_format($subtotal, 0, ',', '.');
         }
