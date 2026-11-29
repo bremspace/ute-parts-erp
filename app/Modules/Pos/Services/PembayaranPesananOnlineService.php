@@ -11,6 +11,7 @@ use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Rbac\Services\TransactionActivityLogService;
 use App\Modules\Reseller\Models\Komisi;
 use App\Modules\Reseller\Services\KomisiService;
+use App\Modules\Sync\Services\OnlineOrderStatusSyncService;
 use App\Modules\Wms\Services\StokDeductionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -116,7 +117,7 @@ class PembayaranPesananOnlineService
             $this->pastikanSesiKasAktif($transaksi);
         }
 
-        return DB::transaction(function () use ($transaksi, $metode, $diterima, $total) {
+        $hasil = DB::transaction(function () use ($transaksi, $metode, $diterima, $total) {
             $transaksi = Transaksi::with('items')->lockForUpdate()->findOrFail($transaksi->id);
             if ($transaksi->status !== 'menunggu_pembayaran') {
                 throw new \RuntimeException("Pesanan {$transaksi->no_transaksi} sudah diproses atau tidak dapat dibayar.");
@@ -267,6 +268,10 @@ class PembayaranPesananOnlineService
 
             return ['transaksi' => $transaksi, 'kembalian' => $kembalian];
         });
+
+        $this->syncStatusKeCloud($hasil['transaksi']);
+
+        return $hasil;
     }
 
     /**
@@ -307,7 +312,7 @@ class PembayaranPesananOnlineService
             );
         }
 
-        return DB::transaction(function () use ($transaksi) {
+        $hasil = DB::transaction(function () use ($transaksi) {
             // Tanpa kasir_id: handover tidak menyentuh uang laci (pola lama).
             $transaksi->update([
                 'status' => 'selesai',
@@ -318,6 +323,10 @@ class PembayaranPesananOnlineService
 
             return $transaksi;
         });
+
+        $this->syncStatusKeCloud($hasil);
+
+        return $hasil;
     }
 
     /**
@@ -419,5 +428,11 @@ class PembayaranPesananOnlineService
         }
 
         return DB::table('kas_sesi')->where('cabang_id', $cabangId)->exists();
+    }
+
+    /** Kirim status terbaru ke cloud agar pesanan tidak mandek di status lama. */
+    public function syncStatusKeCloud(Transaksi $transaksi): void
+    {
+        app(OnlineOrderStatusSyncService::class)->kirim($transaksi);
     }
 }

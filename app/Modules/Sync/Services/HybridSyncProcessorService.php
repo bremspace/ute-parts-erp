@@ -188,6 +188,7 @@ class HybridSyncProcessorService
             'jurnal.upsert' => $this->handleJurnalUpsert($payload),
             'payroll.upsert' => $this->handlePayrollUpsert($payload),
             'media.upload' => $this->handleMediaUpload($payload),
+            'order.online_status' => $this->handleOrderOnlineStatus($payload),
             default => $this->processGeneric($eventType, $payload),
         };
     }
@@ -221,6 +222,33 @@ class HybridSyncProcessorService
         }
 
         Storage::disk('public')->put($path, $bytes);
+    }
+
+    /**
+     * Status order online yang diproses di kasir lokal dikirim balik ke cloud.
+     * Hanya mengubah status/catatan — stok & jurnal sudah dibuat di lokal.
+     */
+    protected function handleOrderOnlineStatus(array $payload): void
+    {
+        $noTransaksi = (string) ($payload['no_transaksi'] ?? '');
+        $status = (string) ($payload['status'] ?? '');
+        if ($noTransaksi === '' || $status === '') {
+            return;
+        }
+
+        $transaksi = Transaksi::where('no_transaksi', $noTransaksi)->first();
+        if (! $transaksi || $transaksi->status === $status) {
+            return;
+        }
+
+        $transaksi->status = $status;
+        if (array_key_exists('catatan', $payload)) {
+            $transaksi->catatan = (string) $payload['catatan'];
+        }
+        if (! empty($payload['paid_at'])) {
+            $transaksi->paid_at = Carbon::parse((string) $payload['paid_at']);
+        }
+        $transaksi->saveQuietly();
     }
 
     /**

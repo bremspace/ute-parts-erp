@@ -322,6 +322,8 @@ class PesananOnlineIndex extends Component
             return;
         }
 
+        app(\App\Modules\Sync\Services\OnlineOrderStatusSyncService::class)->kirim($transaksi);
+
         $this->dispatch('alert', ['type' => 'success', 'message' => "Pesanan {$transaksi->no_transaksi} berhasil dikonfirmasi lunas."]);
     }
 
