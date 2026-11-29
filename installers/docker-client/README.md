@@ -193,6 +193,19 @@ Log: `installers/docker-client/auto-update.log`.
 > Catatan: jeda recreate singkat akan memutus kasir yang sedang aktif. Skrip
 > hanya bertindak bila commit berubah, jadi tidak recreate tiap 30 menit.
 
+## 6b. Backfill data lama dari cloud
+
+Kalau order online lama belum masuk, nomor rak kosong, atau stok lokal masih 0,
+jalankan sekali di **cloud**:
+
+```bash
+sudo -u www-data php artisan sync:online-orders-backfill --force
+```
+
+Perintah ini mengirim ulang: order online (baru/lunas), `app_logo` &
+`app_favicon`, password pelanggan, dan seluruh snapshot stok beserta rak.
+Client menariknya lewat `sync:pull` otomatis (≤1 menit).
+
 ---
 
 ## 7. Cek status sinkronisasi

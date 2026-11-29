@@ -416,6 +416,7 @@ class SyncBootstrapService
             ->join('produk as p', 'p.id', '=', 'si.produk_id')
             ->join('gudang as g', 'g.id', '=', 'si.gudang_id')
             ->leftJoin('sku_variants as sv', 'sv.id', '=', 'si.sku_variant_id')
+            ->leftJoin('rak as r', 'r.id', '=', 'si.rak_id')
             ->select([
                 'si.id as stok_id',
                 'si.produk_id',
@@ -424,6 +425,8 @@ class SyncBootstrapService
                 'si.sku_variant_id',
                 'sv.sku as sku_variant_sku',
                 'si.gudang_id',
+                'si.rak_id',
+                'r.kode as rak_kode',
                 'g.kode as gudang_kode',
                 'g.cabang_id',
                 'si.jumlah',
@@ -452,6 +455,8 @@ class SyncBootstrapService
                     'sku_variant_sku' => $row->sku_variant_sku,
                     'gudang_id' => $gudangId,
                     'gudang_kode' => $row->gudang_kode,
+                    'rak_id' => $row->rak_id ? (int) $row->rak_id : null,
+                    'rak_kode' => $row->rak_kode ?: null,
                     'cabang_id' => $row->cabang_id ? (int) $row->cabang_id : null,
                     'jumlah' => (int) $row->jumlah,
                     'seed_mode' => true,

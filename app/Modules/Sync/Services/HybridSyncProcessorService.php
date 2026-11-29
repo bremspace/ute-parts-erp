@@ -31,6 +31,7 @@ use App\Modules\Wms\Models\KualitasProduk;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\ProdukBarcode;
 use App\Modules\Wms\Models\ProdukSatuanKonversi;
+use App\Modules\Wms\Models\Rak;
 use App\Modules\Wms\Models\SatuanUnit;
 use App\Modules\Wms\Models\SkuVariant;
 use App\Modules\Wms\Models\StokItem;
@@ -1287,15 +1288,29 @@ class HybridSyncProcessorService
             throw new \RuntimeException("Produk atau Gudang untuk stok.snapshot tidak ditemukan.");
         }
 
+        $rakId = null;
+        if (class_exists(Rak::class)) {
+            if (! empty($payload['rak_kode'])) {
+                $rakId = Rak::where('kode', (string) $payload['rak_kode'])->value('id');
+            }
+            if (! $rakId && ! empty($payload['rak_id'])) {
+                $kandidat = (int) $payload['rak_id'];
+                $rakId = Rak::whereKey($kandidat)->exists() ? $kandidat : null;
+            }
+        }
+
+        $attributes = ['jumlah' => max(0, (int) ($payload['jumlah'] ?? 0))];
+        if ($rakId) {
+            $attributes['rak_id'] = (int) $rakId;
+        }
+
         StokItem::updateOrCreate(
             [
                 'gudang_id' => $gudangId,
                 'produk_id' => $produkId,
                 'sku_variant_id' => $skuVariantId,
             ],
-            [
-                'jumlah' => max(0, (int) ($payload['jumlah'] ?? 0)),
-            ]
+            $attributes
         );
     }
 
