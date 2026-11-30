@@ -40,6 +40,10 @@ MACHINE_TOKEN="$(openssl rand -hex 24)"
 # Database awal + admin + token.
 sudo -u www-data env ADMIN_USER="$ADMIN_USER" ADMIN_PASS="$ADMIN_PASS" MACHINE_TOKEN="$MACHINE_TOKEN" php -r '
 $db=new PDO("sqlite:/srv/img/app/db.sqlite");
+$db->exec("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password TEXT, role TEXT, created_at TEXT)");
+$db->exec("CREATE TABLE IF NOT EXISTS tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, label TEXT, hash TEXT UNIQUE, created_at TEXT)");
+$db->exec("CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT, action TEXT, sku TEXT, filename TEXT, ip TEXT, created_at TEXT)");
+$db->exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)");
 $u=$db->prepare("INSERT OR IGNORE INTO users(username,password,role,created_at) VALUES(?,?,?,?)");
 $u->execute([getenv("ADMIN_USER"), password_hash(getenv("ADMIN_PASS"), PASSWORD_DEFAULT), "admin", date("Y-m-d H:i:s")]);
 $t=$db->prepare("INSERT OR REPLACE INTO tokens(label,hash,created_at) VALUES(?,?,?)");
