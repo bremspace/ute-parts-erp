@@ -34,6 +34,15 @@ Installer akan bertanya:
 | Email Let's Encrypt | email Anda |
 | Username admin panel | mis. `admin` |
 | Password admin panel | password kuat |
+| Pakai Cloudflare Tunnel + DNS-01? | `y` kalau host dipasang lokal dan dipublish lewat Tunnel |
+| Cloudflare API Token | hanya untuk mode DNS-01, butuh `Zone:DNS:Edit` + `Zone:Zone:Read` |
+
+### Mode sertifikat
+
+- **VPS publik, DNS biasa** → jawab `N`. Installer memakai HTTP-01 webroot; pastikan DNS `img.uteparts.id` mengarah langsung ke VPS (DNS-only, bukan proxy).
+- **Lokal + Cloudflare Tunnel** → jawab `y`. Installer memakai **DNS-01** lewat API token Cloudflare, jadi tidak bergantung pada ACME HTTP yang lewat tunnel.
+
+Untuk Tunnel, record DNS tetap **proxied** (orange cloud) dan CNAME ke `<tunnel-id>.cfargotunnel.com` — itu normal. Mode DNS-01 tidak perlu mengubahnya ke DNS-only.
 
 Di akhir installer akan tampil:
 
@@ -185,6 +194,7 @@ Jadi cloud tetap master dan satu-satunya penulis data produk.
 | Gejala | Penyebab / Solusi |
 |---|---|
 | Gambar 403 | Referer tidak ada di daftar hotlink, atau buka langsung tanpa referer (diizinkan) — cek panel → Domain hotlink |
+| Certbot 404 lewat Tunnel | Pakai mode DNS-01 (`y` saat prompt) dengan Cloudflare API token |
 | SSL gagal | DNS `img.uteparts.id` belum ke IP VPS, atau port 80 tertutup |
 | Upload gagal 401 | Token mesin salah / belum diisi di cloud |
 | File masuk tapi tidak muncul di aplikasi | Scanner belum jalan — klik Sync Sekarang di cloud |
