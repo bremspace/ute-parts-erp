@@ -49,6 +49,8 @@ export APP_KEY="$APP_KEY_VALUE"
 
 mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache
+# Pastikan file log bisa ditulis request web (artisan root tidak boleh mengunci log).
+chown www-data:www-data storage/logs/laravel.log 2>/dev/null || true
 
 if [ "${SYNC_CLIENT_MODE:-false}" = "true" ]; then
     echo "[INFO] SYNC_CLIENT_MODE=true -> node CLIENT. Seeder dinonaktifkan permanen."
