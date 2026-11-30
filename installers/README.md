@@ -2,14 +2,20 @@
 
 Seluruh file installer, launcher lokal, dan skrip deployment VPS kini dirapikan dalam satu folder `installers/` agar tidak membingungkan.
 
+> **Sumber kebenaran tunggal:** `https://github.com/bremspace/ute-parts-erp` branch `main`.
+> Untuk PC/VPS baru selalu ambil source dari sana (`git clone`), bukan folder hasil copy lama.
+> Setiap perubahan kode aplikasi wajib diikuti perbaikan installer + README yang terkait.
+
 ---
 
 ## Pilih Cepat (Mau Pasang di Mana?)
 
 | Target / Kebutuhan | Platform | File yang Dijalankan |
 |---|---|---|
-| **Docker (Rekomendasi Lokal & Cloud)** | Windows | `installers/docker/install.bat` (atau `install.ps1`) |
-| **Docker (Rekomendasi Lokal & Cloud)** | Linux / macOS / VPS | `bash installers/docker/install.sh` |
+| **PC Kasir Client Offline-First (Rekomendasi)** | Windows | `installers/docker-client/install.bat` (atau `install.ps1`) |
+| **PC Kasir Client Offline-First (Rekomendasi)** | Linux / macOS | `bash installers/docker-client/install.sh` |
+| **Container ERP umum / cloud manual** | Windows | `installers/docker/install.bat` (atau `install.ps1`) |
+| **Container ERP umum / cloud manual** | Linux / macOS / VPS | `bash installers/docker/install.sh` |
 | **PC Kasir Windows (Tanpa Docker)** | Windows 10/11 | `installers/local/windows/start-install.bat` |
 | **PC Kasir Windows (Unas 1-Click)** | Windows 10/11 | `installers/local/windows/unas.bat` |
 | **PC Toko Hybrid Sync (XAMPP/Laragon/PHP)** | Windows | `installers/local/windows/setup-local-store-node.bat` |
@@ -27,22 +33,34 @@ Seluruh file installer, launcher lokal, dan skrip deployment VPS kini dirapikan 
 ```text
 installers/
 ├── README.md                          # Panduan ini
-├── docker/                            # 1. Instalasi berbasis Docker (lintas OS)
-├── local/                             # 2. Instalasi & launcher lokal (PC kasir / dev)
+├── docker-client/                     # 1. Installer Docker khusus NODE CLIENT (offline-first)
+├── docker/                            # 2. Installer Docker umum (cloud / server)
+├── local/                             # 3. Instalasi & launcher lokal (PC kasir / dev)
 │   ├── windows/                       #    - Khusus Windows (.bat, .ps1, .vbs)
 │   ├── linux/                         #    - Khusus Linux & macOS (.sh)
 │   └── android-termux/                #    - Khusus HP Android via Termux (.sh)
-├── vps/                               # 3. Installer, deploy & recovery VPS produksi
-├── image-host/                        # 4. VPS khusus foto produk (img.uteparts.id)
-└── archive/                           # 5. Skrip lama/legacy (sudah digantikan)
+├── vps/                               # 4. Installer, deploy & recovery VPS produksi
+├── image-host/                        # 5. VPS khusus foto produk (img.uteparts.id)
+└── archive/                           # 6. Skrip lama/legacy (sudah digantikan)
 ```
 
 ---
 
 ## Penjelasan Tiap Folder & File
 
-### 1. `installers/docker/` — Instalasi via Docker (Paling Bersih)
-Cocok untuk PC kasir Windows maupun server Linux/VPS yang sudah terpasang Docker. Tidak perlu instal PHP, Composer, atau MySQL secara manual.
+### 1. `installers/docker-client/` — Installer Docker khusus NODE CLIENT (Rekomendasi PC Kasir)
+Node ini **konsumen data cloud**, bukan pembuat master. Tidak ada `db:seed`; master & transaksi diunduh lewat `sync:bootstrap`. Detail lengkap: [docker-client/README.md](docker-client/README.md).
+
+- `install.bat` / `install.ps1` — Wizard Windows (Fresh/Update, peran client/cloud, URL cloud, secret, admin lokal, cabang).
+- `install.sh` — Wizard Linux/macOS.
+- `Dockerfile`, `docker-compose.yml`, `entrypoint.sh`, `bootstrap-client-admin.php` — Image `ute-parts-client:latest`, container `app` + `mysql`, queue worker, scheduler `sync:flush`/`sync:pull`/`sync:media-upload`.
+- `auto-update.sh` / `auto-update.ps1` — Update otomatis dari `origin/main` (butuh source hasil `git clone`).
+- `helpers/functions.php` — Salinan kanonik helper yang disalin ke image saat build.
+
+Sumber kode **wajib** dari GitHub `https://github.com/bremspace/ute-parts-erp`. Installer tanpa `.git` (ZIP) tetap bisa build, tetapi auto-update tidak aktif — install ulang dari ZIP baru saat ada rilis.
+
+### 2. `installers/docker/` — Installer Docker umum (cloud / server)
+Cocok untuk server/cloud yang memang perlu container ERP lengkap. Tidak perlu instal PHP, Composer, atau MySQL secara manual.
 
 - `install.bat` — Klik ganda di Windows untuk menjalankan installer Docker.
 - `install.ps1` — Skrip PowerShell utama untuk Docker Windows (pilih Fresh/Update, Git/Lokal, buka port LAN 80).
@@ -50,7 +68,7 @@ Cocok untuk PC kasir Windows maupun server Linux/VPS yang sudah terpasang Docker
 - `Dockerfile`, `docker-compose.yml`, `entrypoint.sh`, `.env.docker`, `.dockerignore` — Definisi image, container `app` + `mysql`, queue worker, dan scheduler.
 - `README.txt` — Catatan teknis Docker (reset volume, restore snapshot `.zip`, akses LAN).
 
-### 2. `installers/local/` — Instalasi & Launcher Lokal (Non-Docker)
+### 3. `installers/local/` — Instalasi & Launcher Lokal (Non-Docker)
 
 #### `installers/local/windows/` (Khusus Windows)
 - `start-install.bat` (dan alias `install.bat`) — **Installer utama 1-klik Windows**. Otomatis cek environment, download PHP portable jika belum ada, setup DB, migrasi, dan jalankan server di port `1741`.
@@ -72,18 +90,24 @@ Cocok untuk PC kasir Windows maupun server Linux/VPS yang sudah terpasang Docker
 - `start-termux.sh` — Launcher 1-klik di Termux (memanggil `install-termux.sh`).
 - `install-termux.sh` — Memasang PHP + SQLite di Termux, verifikasi lisensi, dan menyalakan server lokal di port `1741`.
 
-### 3. `installers/vps/` — VPS Produksi & Maintenance
+### 4. `installers/vps/` — VPS Produksi & Maintenance
 - `README.md` — Panduan lengkap setup VPS baru (DNS, spesifikasi minimum, OpenWA, kredensial).
 - `install.sh` — **Installer VPS utama (Ubuntu 24.04 LTS)**: Nginx, PHP-FPM 8.4, MariaDB 11.4, Redis 7, Supervisor, Cron, SSL Let's Encrypt, UFW/fail2ban, dan opsional OpenWA.
 - `install-openwa-only.sh` — Pasang WhatsApp Gateway (OpenWA) di VPS terpisah.
 - `start-install-vps.sh` — Alternatif installer VPS dengan TUI interaktif (Nginx + PHP 8.4 + MySQL 8.0 + Supervisor).
 - `vps-install.sh` — Skrip ringkas setup VPS dasar.
-- `deploy.sh` — Skrip deployment produksi dengan backup `public/build` dan auto-rollback jika gagal.
+- `deploy.sh` — Skrip deployment produksi dengan backup `public/build`, auto-rollback, **reload PHP-FPM**, dan restart queue worker.
 - `emergency-restore.sh` — Pemulihan darurat database MySQL dari snapshot `.sql.gz` terbaru di `storage/app/backups/`.
 - `disable-staging-ai.sh` & `restore-ai-stack.sh` — Nonaktifkan/pulihkan stack AI dev di server staging.
 - `config/` & `scripts/` — Template konfigurasi OpenWA, `deploy.sh.tpl`, dan library bash `lib.sh` milik `install.sh`.
 
-### 4. `installers/archive/` — Skrip Lama (Legacy)
+### 5. `installers/image-host/` — VPS khusus `img.uteparts.id`
+Detail lengkap: [image-host/README.md](image-host/README.md). Installer menyiapkan Nginx + PHP-FPM + SQLite, panel role (`admin`/`uploader`/`viewer`), token mesin, hotlink domain, dan opsi Cloudflare Tunnel + DNS-01.
+
+- `install.sh` — Installer utama (jalankan dari source GitHub yang sudah di-`git clone`).
+- `public/index.php` — Panel + API upload; disalin ke `/srv/img/app/index.php`. Setiap perubahan panel wajib menjalankan ulang installer atau `git pull` lalu copy ulang file ini.
+
+### 6. `installers/archive/` — Skrip Lama (Legacy)
 Berisi skrip-skrip versi terdahulu (`install-standalone.sh`, `install-ute.sh`, `setup-vps.sh`, `ute.bat`, `ute.sh`, `restore-*`, `clean-omo*`). Disimpan hanya sebagai arsip historis — **jangan gunakan untuk instalasi baru**.
 
 ---

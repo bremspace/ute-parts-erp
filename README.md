@@ -45,6 +45,10 @@ Aplikasi terdiri dari **16 modul domain modular** di `app/Modules/` yang terhubu
 
 ## Setup Lokal / VPS Baru
 
+> **Sumber instalasi tunggal:** `https://github.com/bremspace/ute-parts-erp` branch `main`.
+> Selalu `git clone` repo ini untuk PC/VPS baru. Jangan memakai folder installer hasil copy lama.
+> Panduan lengkap ada di [installers/README.md](installers/README.md).
+
 ### 1. Instalasi Cepat
 ```bash
 git clone <repo-url> ute-parts-erp
@@ -100,7 +104,7 @@ composer qa            # Jalankan seluruh gerbang QA
 
 ## Dokumentasi & Referensi
 
-- **Panduan Installer Terpusat (Lokal, Windows, Linux, Docker, VPS, Android):** [installers/README.md](installers/README.md)
+- **Panduan Installer Terpusat (Docker client, Docker umum, lokal, VPS, image host, Android):** [installers/README.md](installers/README.md), [docker-client](installers/docker-client/README.md), [vps](installers/vps/README.md), [image-host](installers/image-host/README.md)
 - **Panduan OpenWA (Self-Hosted WhatsApp Gateway):** [docs/PANDUAN-OPENWA.md](docs/PANDUAN-OPENWA.md) & [deploy/openwa/README.md](deploy/openwa/README.md)
 - **Setup Awal & Migrasi VPS ke Lokal:** [docs/PANDUAN-SETUP-AWAL-MIGRASI.md](docs/PANDUAN-SETUP-AWAL-MIGRASI.md) & [docs/MIGRASI-VPS-KE-LOKAL.md](docs/MIGRASI-VPS-KE-LOKAL.md)
 - **Kasir Offline, Hybrid Sync & Failover:** [docs/hybrid-sync-runbook.md](docs/hybrid-sync-runbook.md) & [docs/PANDUAN-KASIR-OFFLINE-DAN-FAILOVER.md](docs/PANDUAN-KASIR-OFFLINE-DAN-FAILOVER.md)

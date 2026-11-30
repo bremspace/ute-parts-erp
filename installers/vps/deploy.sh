@@ -125,13 +125,23 @@ find storage/framework/cache -type f -exec chmod 664 {} + 2>/dev/null || true
 find bootstrap/cache -type f -exec chmod 664 {} + 2>/dev/null || true
 chmod -R 775 storage bootstrap/cache 2>>"$LOG" || true
 
-# --- 7. Restart queue worker (biar job baru terpakai) ---
+# --- 7. Reload PHP-FPM (WAJIB: OPcache produksi validate_timestamps=0) ---
+PHP_FPM_SERVICE="${PHP_FPM_SERVICE:-}"
+if [ -z "$PHP_FPM_SERVICE" ] && command -v systemctl >/dev/null 2>&1; then
+    PHP_FPM_SERVICE="$(systemctl list-units --type=service --state=running --no-legend 2>/dev/null | awk '{print $1}' | grep -E '^php[0-9.]*-fpm\.service$' | head -1 || true)"
+fi
+if [ -n "$PHP_FPM_SERVICE" ] && command -v systemctl >/dev/null 2>&1; then
+    log "Reload PHP-FPM ($PHP_FPM_SERVICE)..."
+    systemctl reload "$PHP_FPM_SERVICE" >>"$LOG" 2>&1 || log "reload PHP-FPM gagal — cek manual (site bisa pakai opcache lama)"
+fi
+
+# --- 8. Restart queue worker (biar job baru terpakai) ---
 log "Restart queue ($QUEUE_NAME)..."
 if command -v supervisorctl >/dev/null 2>&1; then
     supervisorctl restart "$QUEUE_NAME" >>"$LOG" 2>&1 || log "supervisorctl restart gagal — periksa manual (site tetap live)"
 fi
 
-# --- 8. Bersihkan backup build sementara ---
+# --- 9. Bersihkan backup build sementara ---
 rm -rf /tmp/ute-build-backup 2>>"$LOG" || true
 
 log "=== DEPLOY SUKSES -> $NEW_REV ==="

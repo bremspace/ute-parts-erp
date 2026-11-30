@@ -4,6 +4,11 @@ Installer Docker untuk **node client toko** yang berdiri sendiri (offline-first)
 menarik data awalnya dari cloud **uteparts.id** melalui sinkronisasi.
 Folder ini **tidak mengubah** installer lama di `installers/docker/`.
 
+> **Sumber kode wajib:** `https://github.com/bremspace/ute-parts-erp` branch `main`.
+> Clone repo sebelum menjalankan installer. Installer dari ZIP GitHub tetap bisa
+> build (commit diambil dari GitHub API), tetapi **auto-update butuh `.git`** —
+> untuk ZIP, unduh rilis baru lalu jalankan installer ulang.
+
 > **Aturan utama: tidak ada `php artisan db:seed` - titik.**
 > Installernya hanya menjalankan `migrate`, membuat **satu** akun admin lokal
 > dari `ADMIN_EMAIL` / `ADMIN_PASSWORD`, lalu menyiapkan cache, queue worker dan
@@ -192,6 +197,9 @@ Log: `installers/docker-client/auto-update.log`.
 
 > Catatan: jeda recreate singkat akan memutus kasir yang sedang aktif. Skrip
 > hanya bertindak bila commit berubah, jadi tidak recreate tiap 30 menit.
+> Auto-update hanya bekerja bila source di-`git clone`. Untuk source dari ZIP,
+> commit tetap terbaca dari GitHub API saat build, tetapi tidak ada mekanisme
+> `git pull` — install ulang dari ZIP terbaru saat ada rilis.
 
 ## 6b. Backfill data lama dari cloud
 

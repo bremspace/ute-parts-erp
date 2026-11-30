@@ -3,6 +3,14 @@
 Semua ringkasan task yang selesai dari `implement-plan.md` (pasca-MVP).
 Format: `[Fase X] T-XX — ringkasan`.
 
+## 2026-11-30 — Penyelarasan Installer & Dokumentasi dengan GitHub `main`
+
+- **Sumber instalasi tunggal:** seluruh installer (Docker client, Docker umum, VPS, image host) dan README sekarang secara eksplisit memakai `https://github.com/bremspace/ute-parts-erp` branch `main` sebagai satu-satunya sumber.
+- **Docker client:** installer tanpa `.git` (ZIP GitHub) mengambil commit dari GitHub API sebelum fallback `version.json`; README menjelaskan batas auto-update (butuh `.git`).
+- **VPS:** `installers/vps/deploy.sh` kini me-reload PHP-FPM setelah cache Laravel, mencegah web memakai OPcache lama setelah deploy manual. README memperbaiki path `installers/vps` dan menegaskan `ute-deploy`.
+- **Image host:** default hotlink `www.uteparts.id` diselaraskan antara installer, panel, dan README; README memberi langkah clone GitHub + update panel.
+- **README:** `README.md`, `installers/README.md`, dan README tiap installer diperbarui supaya tidak ada path/archived folder yang menyesatkan.
+
 ## 2026-11-28 — Perbaikan Test Suite & Bug DPP/Partai POS, Pagination Katalog, dan Upload Foto
 
 - **POS DPP & Partai Pricing (`PosKasir`, `PartaiPricingService`)**:
