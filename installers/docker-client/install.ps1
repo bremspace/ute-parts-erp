@@ -171,10 +171,10 @@ try {
         }
 
         Write-Host ""
-        $BranchCode = Ask-Default "Kode cabang opsional, '-' = tanpa cabang (default: CBG-01)" "CBG-01"
+        $BranchCode = Ask-Default "Kode cabang CLOUD untuk admin lokal (harus sama dengan kode di cloud, '-' = tanpa cabang) (default: CBG-01)" "CBG-01"
         if ($BranchCode -eq "-") { $BranchCode = "" }
         if (-not [string]::IsNullOrWhiteSpace($BranchCode)) {
-            $BranchName = Ask-Default "Nama cabang (default: Cabang Utama)" "Cabang Utama"
+            $BranchName = Ask-Default "Penanda lokal cabang (nama final diambil dari cloud) (default: Cabang Utama)" "Cabang Utama"
             if ([string]::IsNullOrWhiteSpace($BranchName)) { $BranchName = "Cabang Utama" }
         } else { $BranchName = "" }
 

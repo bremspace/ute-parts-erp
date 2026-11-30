@@ -38,6 +38,8 @@ class ClientMasterSyncTest extends TestCase
 
         $this->assertNull($service->enqueue('web_konsumen_settings.upsert', $setting, []));
         $this->assertNull($service->enqueue('web_articles.upsert', $setting, []));
+        $this->assertNull($service->enqueue('cabang.upsert', $setting, []));
+        $this->assertNull($service->enqueue('cabang.delete', $setting, []));
     }
 
     public function test_upsert_menemukan_baris_walaup_group_key_beda(): void

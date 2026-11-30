@@ -173,6 +173,15 @@ class SetupWizard extends Component
 
     public function mount(KonfigurasiService $config): void
     {
+        // Client Docker adalah konsumen data cloud. Wizard tidak boleh membuat
+        // cabang/user/jurnal lokal — itu akan bertabrakan dengan data kanonik cloud.
+        if (config('sync.node_role') === 'primary_store' && config('sync.client_mode')) {
+            session()->flash('info', 'Data client bersumber dari cloud. Penyesuaian dilakukan di cloud.');
+            $this->redirectRoute('dashboard', navigate: true);
+
+            return;
+        }
+
         $this->tanggalModal = now()->format('Y-m-d');
         $this->isAlreadyCompleted = (bool) $config->get('app_setup_completed', false);
         $this->completedAt = $config->get('app_setup_completed_at');
@@ -712,6 +721,17 @@ class SetupWizard extends Component
 
     public function selesaikanSetup(): mixed
     {
+        // Guard kedua: kalau mount terlewat (mis. state Livewire lama), jangan
+        // pernah menulis data master dari client.
+        if (config('sync.node_role') === 'primary_store' && config('sync.client_mode')) {
+            $this->dispatch('alert', [
+                'type' => 'warning',
+                'message' => 'Client mengambil data dari cloud. Penyesuaian dilakukan di cloud.',
+            ]);
+
+            return null;
+        }
+
         $this->isSaving = true;
         $this->errorMessage = null;
 

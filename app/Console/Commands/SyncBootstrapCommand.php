@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Sync\Providers\SyncServiceProvider;
 use App\Modules\Sync\Services\HybridSyncProcessorService;
 use Illuminate\Console\Command;
@@ -205,9 +206,28 @@ class SyncBootstrapCommand extends Command
 
         if ($fullSeed && $onlyTable === null) {
             File::put(storage_path('.synced_from_cloud'), now()->toIso8601String());
+            self::tandaiSetupClientSelesai();
         }
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Client adalah konsumen: setup wizard tidak boleh jalan karena akan membuat
+     * cabang/user/jurnal lokal yang bertabrakan dengan data cloud. Tandai setup
+     * selesai setelah bootstrap penuh dari cloud.
+     */
+    public static function tandaiSetupClientSelesai(): void
+    {
+        if (config('sync.node_role') !== 'primary_store' || ! config('sync.client_mode')) {
+            return;
+        }
+
+        app(KonfigurasiService::class)->set(
+            'app_setup_completed',
+            true,
+            'Client tidak menjalankan setup wizard; semua data bersumber dari cloud.'
+        );
     }
 
     /** Tulis status gagal supaya UI tidak macet di "Menyiapkan proses…". */
