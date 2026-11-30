@@ -122,10 +122,10 @@ run_wizard() {
     fi
 
     echo ""
-    BRANCH_CODE="$(ask "Kode cabang opsional, '-' = tanpa cabang (default: CBG-01): " "CBG-01")"
+    BRANCH_CODE="$(ask "Kode cabang CLOUD untuk admin lokal (harus sama dengan kode di cloud, '-' = tanpa cabang) (default: CBG-01): " "CBG-01")"
     [ "$BRANCH_CODE" = "-" ] && BRANCH_CODE=""
     if [ -n "$BRANCH_CODE" ]; then
-        BRANCH_NAME="$(ask "Nama cabang (default: Cabang Utama): " "Cabang Utama")"
+        BRANCH_NAME="$(ask "Penanda lokal cabang (nama final diambil dari cloud) (default: Cabang Utama): " "Cabang Utama")"
         [ -n "$BRANCH_NAME" ] || BRANCH_NAME="Cabang Utama"
     else
         BRANCH_NAME=""

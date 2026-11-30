@@ -3748,3 +3748,11 @@ EOF
 - Badge peran node di topbar dulu `hidden sm:flex`, jadi tidak terlihat di layar kecil. Sekarang selalu tampil: `☁️ CLOUD · <APP_NAME>` untuk `cloud_storefront`, `🏪 CLIENT · <NODE_ID>` untuk `primary_store`.
 - Tombol **Ganti** cabang kini muncul juga untuk role HQ (`owner/super-admin/finance/marketing/kelola-hr`) walau hanya satu cabang aktif.
 - Test: `tests/Feature/CloudNodeBadgeTest.php` (2 test / 8 assertion PASS). Pint PASS, `view:cache` OK.
+
+## 2026-11-30 — Client murni konsumen: wizard dimatikan, cabang tidak didorong ✅
+
+- `cabang` masuk `CLOUD_ONLY_TABLES`: client tidak pernah mengirim `cabang.upsert`/`cabang.delete` ke cloud. Cabang hanya diatur di cloud.
+- `SetupWizard` pada node `primary_store` + `client_mode` tidak boleh membuat cabang/user/jurnal/web setting. Guard ditaruh di `mount()` (redirect ke dashboard) dan `selesaikanSetup()` (abaikan + alert).
+- `SyncBootstrapCommand::tandaiSetupClientSelesai()` men-set `app_setup_completed = true` setelah full seed di client, supaya middleware tidak mengarahkan ke wizard.
+- Installer Docker memperjelas prompt: **kode cabang harus sama dengan kode di cloud**; nama hanya penanda lokal, nama final ditarik dari cloud.
+- Test: `tests/Feature/ClientSetupFromCloudTest.php` (3 test). Bersama `ClientMasterSyncTest`, `CloudNodeBadgeTest`, `SkuVariantSyncRegistryTest` = 9 test / 24 assertion PASS. Pint PASS, PHPStan PASS, `bash -n install.sh` PASS.

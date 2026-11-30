@@ -16,6 +16,7 @@ class HybridSyncOutboxService
      * konflik duplicate key dan bertentangan dengan peran cloud sebagai master.
      */
     private const CLOUD_ONLY_TABLES = [
+        'cabang',
         'web_konsumen_settings',
         'web_articles',
         'web_banners',
