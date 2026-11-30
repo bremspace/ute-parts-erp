@@ -102,6 +102,72 @@ class ProductImageService
     }
 
     /**
+     * Versi host gambar: nama file deterministik dari SKU, hasil WebP,
+     * disimpan ke img.uteparts.id lewat ProductImageHostService.
+     *
+     * @return array{url: string, thumb: string, path: string, thumb_path: string, size: int, thumb_size: int, is_primary: bool}
+     */
+    public function prosesKeHost(UploadedFile|string $file, string $sku, int $index = 1): array
+    {
+        $host = app(ProductImageHostService::class);
+        if (! $host->enabled()) {
+            return $this->prosesDanSimpan($file);
+        }
+
+        $realPath = $file instanceof UploadedFile ? $file->getRealPath() : $file;
+        if (! file_exists($realPath) || ! is_readable($realPath)) {
+            throw new \InvalidArgumentException('File gambar tidak ditemukan atau tidak dapat dibaca');
+        }
+
+        $srcImage = $this->loadAnyImageToGd($realPath);
+        if (! $srcImage) {
+            throw new \RuntimeException('Gagal memuat gambar: format tidak dikenali atau file rusak');
+        }
+
+        $sku = self::sanitizeSku($sku);
+        $index = max(1, $index);
+
+        $fullBytes = $this->webpBytes($srcImage, imagesx($srcImage), imagesy($srcImage), self::MAX_FULL_WIDTH, self::MAX_FULL_HEIGHT, self::FULL_QUALITY);
+        $thumbBytes = $this->webpBytes($srcImage, imagesx($srcImage), imagesy($srcImage), self::MAX_THUMB_WIDTH, self::MAX_THUMB_HEIGHT, self::THUMB_QUALITY);
+        imagedestroy($srcImage);
+
+        $uploaded = $host->upload($sku, $index, $fullBytes, 'image/webp');
+        $host->upload($sku, $index, $thumbBytes, 'image/webp', true);
+
+        return array_merge($uploaded, [
+            'size' => strlen($fullBytes),
+            'thumb_size' => strlen($thumbBytes),
+            'is_primary' => $index === 1,
+        ]);
+    }
+
+    /** Nama file aman: lowercase, [a-z0-9-] saja. */
+    public static function sanitizeSku(string $sku): string
+    {
+        $sku = strtolower(trim($sku));
+        $sku = preg_replace('/[^a-z0-9-]+/', '-', $sku) ?? '';
+        $sku = trim(preg_replace('/-+/', '-', $sku) ?? '', '-');
+
+        return $sku !== '' ? $sku : 'produk';
+    }
+
+    /** @return string bytes WebP */
+    private function webpBytes(\GdImage $srcImage, int $origWidth, int $origHeight, int $maxW, int $maxH, int $quality): string
+    {
+        $image = $this->resizeProporsional($srcImage, $origWidth, $origHeight, $maxW, $maxH);
+        ob_start();
+        $ok = @imagewebp($image, null, $quality);
+        $bytes = ob_get_clean();
+        imagedestroy($image);
+
+        if (! $ok || ! is_string($bytes) || $bytes === '') {
+            throw new \RuntimeException('Gagal mengonversi gambar ke WebP');
+        }
+
+        return $bytes;
+    }
+
+    /**
      * Memuat file gambar dari berbagai format (JPEG, PNG, WebP, GIF, BMP, AVIF, HEIC, TIFF, PSD, SVG, dll.)
      * menjadi resource GD Image yang siap diproses dan dikompresi ke WebP.
      *

@@ -40,6 +40,8 @@ use App\Modules\Wms\Models\StokItem;
 use App\Modules\Wms\Models\StokLog;
 use App\Modules\Wms\Models\Supplier;
 use App\Modules\Wms\Models\TipeHp;
+use App\Modules\Wms\Services\ProductImageHostService;
+use App\Modules\Wms\Services\ProductImageService;
 use App\Modules\Wms\Services\StokDeductionService;
 use App\Scopes\CabangScope;
 use App\Support\NomorTeleponIndonesia;
@@ -222,6 +224,26 @@ class HybridSyncProcessorService
         $info = @getimagesizefromstring($bytes);
         if (! $info || empty($info['mime']) || ! str_starts_with((string) $info['mime'], 'image/')) {
             throw new \RuntimeException('Isi media bukan gambar yang valid.');
+        }
+
+        $host = app(ProductImageHostService::class);
+        if ($host->enabled()) {
+            $produkId = (int) ($payload['produk_id'] ?? 0);
+            $produk = $produkId > 0 ? Produk::find($produkId) : null;
+            $sku = $produk?->skuVariants()->value('sku') ?: $produk?->barcode ?: 'produk-'.$produkId;
+            $index = 1;
+            if (preg_match('/[_\-\s](\d+)$/', pathinfo($path, PATHINFO_FILENAME), $m)) {
+                $index = max(1, (int) $m[1]);
+            }
+            $host->upload(
+                ProductImageService::sanitizeSku((string) $sku),
+                $index,
+                $bytes,
+                'image/webp',
+                str_ends_with($path, '-thumb.webp') || str_ends_with($path, '_thumb.webp')
+            );
+
+            return;
         }
 
         Storage::disk('public')->put($path, $bytes);

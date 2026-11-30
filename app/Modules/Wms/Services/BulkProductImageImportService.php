@@ -422,7 +422,9 @@ class BulkProductImageImportService
         UploadedFile|string $file,
         int $produkId,
         string $mode = 'append',
-        bool $forcePrimary = false
+        bool $forcePrimary = false,
+        string $sku = '',
+        int $index = 1
     ): array {
         $produk = Produk::find($produkId);
         if (! $produk) {
@@ -443,7 +445,7 @@ class BulkProductImageImportService
 
         // Kompresi dan simpan ke disk WebP
         try {
-            $saved = $this->imageService->prosesDanSimpan($file);
+            $saved = $this->imageService->prosesKeHost($file, $sku, $index);
         } catch (\Throwable $e) {
             return [
                 'success' => false,

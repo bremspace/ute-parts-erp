@@ -1290,8 +1290,9 @@ class ProdukTab extends Component
         $fotoList = [];
         if (! empty($this->fotoUploads)) {
             $imgService = app(ProductImageService::class);
+            $sku = (string) ($this->produkForm['sku'] ?? '');
             foreach ($this->fotoUploads as $idx => $file) {
-                $saved = $imgService->prosesDanSimpan($file);
+                $saved = $imgService->prosesKeHost($file, $sku, $idx + 1);
                 $saved['is_primary'] = ($idx === 0);
                 $fotoList[] = $saved;
             }
@@ -1847,9 +1848,11 @@ class ProdukTab extends Component
         $fotoList = $this->editFotoExisting;
 
         if (! empty($this->editFotoUploads)) {
+            $sku = (string) ($this->editProdukForm['sku'] ?? '');
+            $index = count($fotoList) + 1;
             foreach ($this->editFotoUploads as $file) {
-                $saved = $imageService->prosesDanSimpan($file);
-                $saved['is_primary'] = empty($fotoList);
+                $saved = $imageService->prosesKeHost($file, $sku, $index++);
+                $saved['is_primary'] = empty($fotoList) || $saved['is_primary'];
                 $fotoList[] = $saved;
             }
         }

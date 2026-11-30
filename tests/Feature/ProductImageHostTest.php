@@ -1,0 +1,97 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Modules\Sync\Services\SyncMediaService;
+use App\Modules\Wms\Models\Produk;
+use App\Modules\Wms\Models\SkuVariant;
+use App\Modules\Wms\Services\ProductImageHostService;
+use App\Modules\Wms\Services\ProductImageService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class ProductImageHostTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'imagehost.enabled' => true,
+            'imagehost.url' => 'https://img.uteparts.id',
+            'imagehost.token' => 'test-machine-token',
+        ]);
+    }
+
+    public function test_sanitize_sku_menghasilkan_nama_file_aman(): void
+    {
+        $this->assertSame('039438', ProductImageService::sanitizeSku(' 039438 '));
+        $this->assertSame('abc-123', ProductImageService::sanitizeSku('ABC/123'));
+        $this->assertSame('produk', ProductImageService::sanitizeSku('!!!'));
+    }
+
+    public function test_upload_memakai_sku_dan_index(): void
+    {
+        Http::fake([
+            'https://img.uteparts.id/api/upload' => Http::response([
+                'success' => true,
+                'data' => [
+                    'url' => 'https://img.uteparts.id/produk/039438-2.webp',
+                    'thumb' => 'https://img.uteparts.id/produk/039438-2-thumb.webp',
+                    'path' => 'produk/039438-2.webp',
+                    'thumb_path' => 'produk/039438-2-thumb.webp',
+                ],
+            ]),
+        ]);
+
+        $result = app(ProductImageHostService::class)->upload('039438', 2, 'fake-webp-bytes', 'image/webp');
+
+        $this->assertSame('https://img.uteparts.id/produk/039438-2.webp', $result['url']);
+        Http::assertSent(fn ($request) => $request->url() === 'https://img.uteparts.id/api/upload'
+            && $request->header('X-SKU')[0] === '039438'
+            && $request->header('X-Index')[0] === '2');
+    }
+
+    public function test_scanner_mendaftarkan_file_manual_ke_produk(): void
+    {
+        $produk = Produk::create([
+            'nama' => 'Produk Img',
+            'slug' => 'produk-img',
+            'harga_beli' => 1000,
+            'harga_jual_retail' => 2000,
+            'satuan' => 'pcs',
+            'is_active' => true,
+        ]);
+        SkuVariant::create(['produk_id' => $produk->id, 'sku' => '039438', 'is_active' => true]);
+
+        Http::fake([
+            'https://img.uteparts.id/api/files' => Http::response([
+                'success' => true,
+                'data' => ['files' => [
+                    ['name' => '039438.webp', 'url' => 'https://img.uteparts.id/produk/039438.webp', 'thumb' => 'https://img.uteparts.id/produk/039438-thumb.webp'],
+                    ['name' => '039438-2.webp', 'url' => 'https://img.uteparts.id/produk/039438-2.webp', 'thumb' => 'https://img.uteparts.id/produk/039438-2-thumb.webp'],
+                    ['name' => '039438-thumb.webp', 'url' => 'https://img.uteparts.id/produk/039438-thumb.webp', 'thumb' => 'https://img.uteparts.id/produk/039438-thumb.webp'],
+                ]],
+            ]),
+        ]);
+
+        Artisan::call('images:sync-from-host', ['--force' => true]);
+
+        $produk->refresh();
+        $this->assertSame('https://img.uteparts.id/produk/039438.webp', $produk->gambar);
+        $foto = is_array($produk->foto) ? $produk->foto : (json_decode((string) $produk->foto, true) ?: []);
+        $this->assertCount(2, $foto);
+        $this->assertSame('https://img.uteparts.id/produk/039438-2.webp', $foto[1]['url']);
+    }
+
+    public function test_media_upload_dilewati_saat_host_aktif(): void
+    {
+        $result = app(SyncMediaService::class)->syncProdukPhotos();
+
+        $this->assertSame(['scanned' => 0, 'queued' => 0, 'skipped' => 0], $result);
+    }
+}

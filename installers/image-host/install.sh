@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# Installer host gambar khusus (img.uteparts.id). Ubuntu 24.04.
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+[[ $EUID -eq 0 ]] || { echo "Jalankan sebagai root" >&2; exit 1; }
+
+read -r -p "Domain gambar [img.uteparts.id]: " DOMAIN
+DOMAIN="${DOMAIN:-img.uteparts.id}"
+read -r -p "Email Let's Encrypt: " EMAIL
+read -r -p "Username admin panel [admin]: " ADMIN_USER
+ADMIN_USER="${ADMIN_USER:-admin}"
+read -r -s -p "Password admin panel: " ADMIN_PASS
+echo
+
+APP_DIR=/srv/img/app
+FILE_DIR=/srv/img/produk
+PHP_FPM_SOCK=$(find /run/php -name 'php*-fpm.sock' 2>/dev/null | head -1 || true)
+[[ -n "$PHP_FPM_SOCK" ]] || { echo "PHP-FPM socket tidak ditemukan" >&2; exit 1; }
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq nginx php-fpm php-sqlite3 php-gd certbot python3-certbot-nginx curl >/dev/null
+
+install -d -m 0755 -o www-data -g www-data "$FILE_DIR"
+install -d -m 0755 -o www-data -g www-data "$APP_DIR"
+install -d -m 0755 -o www-data -g www-data /srv/img/logs
+install -m 0644 -o www-data -g www-data "$SCRIPT_DIR/public/index.php" "$APP_DIR/index.php"
+
+# Token mesin untuk cloud (dibuat sekali, ditampilkan di akhir).
+MACHINE_TOKEN="$(openssl rand -hex 24)"
+
+# Database awal + admin + token.
+sudo -u www-data env ADMIN_USER="$ADMIN_USER" ADMIN_PASS="$ADMIN_PASS" MACHINE_TOKEN="$MACHINE_TOKEN" php -r '
+$db=new PDO("sqlite:/srv/img/app/db.sqlite");
+$u=$db->prepare("INSERT OR IGNORE INTO users(username,password,role,created_at) VALUES(?,?,?,?)");
+$u->execute([getenv("ADMIN_USER"), password_hash(getenv("ADMIN_PASS"), PASSWORD_DEFAULT), "admin", date("Y-m-d H:i:s")]);
+$t=$db->prepare("INSERT OR REPLACE INTO tokens(label,hash,created_at) VALUES(?,?,?)");
+$t->execute(["cloud-vps", hash("sha256", getenv("MACHINE_TOKEN")), date("Y-m-d H:i:s")]);
+$s=$db->prepare("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)");
+$s->execute(["allowed_domains", "uteparts.id,www.uteparts.id,localhost,127.0.0.1"]);
+'
+
+cat > /etc/nginx/conf.d/ute-hotlink-map.conf <<'MAP'
+map $http_referer $ute_hotlink_ok {
+    default 0;
+    "" 1;
+    ~^https?://(?:www\.)?uteparts\.id(?::[0-9]+)?(/|$) 1;
+    ~^https?://(?:www\.)?img\.uteparts\.id(?::[0-9]+)?(/|$) 1;
+    ~^https?://localhost(?::[0-9]+)?(/|$) 1;
+    ~^https?://127\.0\.0\.1(?::[0-9]+)?(/|$) 1;
+}
+MAP
+
+cat > /etc/nginx/sites-available/img-uteparts <<NGINX
+server {
+    listen 80;
+    server_name ${DOMAIN};
+    root /srv/img;
+
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+
+    location /produk/ {
+        if (\$ute_hotlink_ok = 0) { return 403; }
+        try_files \$uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    location / {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:${PHP_FPM_SOCK};
+    }
+
+    location ~ ^/produk/.*\.php\$ { deny all; }
+}
+NGINX
+
+install -d -m 0755 /var/www/certbot/.well-known/acme-challenge
+ln -sf /etc/nginx/sites-available/img-uteparts /etc/nginx/sites-enabled/img-uteparts
+rm -f /etc/nginx/sites-enabled/default
+nginx -t
+
+certbot certonly --webroot -w /var/www/certbot --non-interactive --agree-tos -m "$EMAIL" -d "$DOMAIN" || true
+
+if [[ -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]]; then
+cat > /etc/nginx/sites-available/img-uteparts <<NGINX
+server {
+    listen 80;
+    server_name ${DOMAIN};
+    return 301 https://\$host\$request_uri;
+}
+server {
+    listen 443 ssl http2;
+    server_name ${DOMAIN};
+    root /srv/img;
+    ssl_certificate /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+
+    location /produk/ {
+        if (\$ute_hotlink_ok = 0) { return 403; }
+        try_files \$uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+    location / {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:${PHP_FPM_SOCK};
+    }
+    location ~ ^/produk/.*\.php\$ { deny all; }
+}
+NGINX
+fi
+
+echo 'www-data ALL=(root) NOPASSWD: /usr/sbin/nginx -t, /usr/sbin/nginx -s reload' > /etc/sudoers.d/ute-img-nginx
+chmod 0440 /etc/sudoers.d/ute-img-nginx
+nginx -t
+systemctl reload nginx
+
+echo "SELESAI"
+echo "Panel   : https://${DOMAIN}/panel"
+echo "Admin   : ${ADMIN_USER}"
+echo "Token mesin untuk cloud (simpan di Pengaturan → Integrasi):"
+echo "${MACHINE_TOKEN}"

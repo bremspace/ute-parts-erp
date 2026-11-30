@@ -1,0 +1,354 @@
+<?php
+declare(strict_types=1);
+
+// Panel + API untuk host gambar img.uteparts.id.
+// Satu file, tanpa framework, menyimpan state di SQLite.
+
+const IMG_ROOT = '/srv/img';
+const FILE_DIR = IMG_ROOT.'/produk';
+const DB_PATH = IMG_ROOT.'/app/db.sqlite';
+const HOTLINK_CONF = '/etc/nginx/conf.d/ute-hotlink-map.conf';
+
+date_default_timezone_set('Asia/Jakarta');
+session_start();
+
+function db(): PDO
+{
+    static $pdo = null;
+    if ($pdo !== null) {
+        return $pdo;
+    }
+    $new = ! file_exists(DB_PATH);
+    $pdo = new PDO('sqlite:'.DB_PATH);
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    if ($new) {
+        $pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password TEXT, role TEXT, created_at TEXT)');
+        $pdo->exec('CREATE TABLE tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, label TEXT, hash TEXT UNIQUE, created_at TEXT)');
+        $pdo->exec('CREATE TABLE logs (id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT, action TEXT, sku TEXT, filename TEXT, ip TEXT, created_at TEXT)');
+        $pdo->exec('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)');
+    }
+
+    return $pdo;
+}
+
+function setting(string $key, string $default = ''): string
+{
+    $s = db()->prepare('SELECT value FROM settings WHERE key=?');
+    $s->execute([$key]);
+    $v = $s->fetchColumn();
+
+    return $v === false ? $default : (string) $v;
+}
+
+function set_setting(string $key, string $value): void
+{
+    $s = db()->prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
+    $s->execute([$key, $value]);
+}
+
+function sanitizeSku(string $sku): string
+{
+    $sku = strtolower(trim($sku));
+    $sku = preg_replace('/[^a-z0-9-]+/', '-', $sku) ?? '';
+    $sku = trim(preg_replace('/-+/', '-', $sku) ?? '', '-');
+
+    return $sku !== '' ? $sku : 'produk';
+}
+
+function fileName(string $sku, int $index, bool $thumb): string
+{
+    $base = $index <= 1 ? $sku : $sku.'-'.$index;
+
+    return $thumb ? $base.'-thumb.webp' : $base.'.webp';
+}
+
+function baseUrl(): string
+{
+    $host = $_SERVER['HTTP_HOST'] ?? 'img.uteparts.id';
+
+    return 'https://'.$host.'/produk/';
+}
+
+function json_out(array $data, int $status = 200): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function log_act(string $actor, string $action, string $sku = '', string $filename = ''): void
+{
+    $s = db()->prepare('INSERT INTO logs(actor,action,sku,filename,ip,created_at) VALUES(?,?,?,?,?,?)');
+    $s->execute([$actor, $action, $sku, $filename, $_SERVER['REMOTE_ADDR'] ?? '-', date('Y-m-d H:i:s')]);
+}
+
+function tokenAuth(): ?string
+{
+    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    if (! preg_match('/^Bearer\s+(.+)$/i', $header, $m)) {
+        return null;
+    }
+    $hash = hash('sha256', trim($m[1]));
+    $s = db()->prepare('SELECT label FROM tokens WHERE hash=?');
+    $s->execute([$hash]);
+    $label = $s->fetchColumn();
+
+    return $label === false ? null : (string) $label;
+}
+
+function currentUser(): ?array
+{
+    if (empty($_SESSION['user_id'])) {
+        return null;
+    }
+    $s = db()->prepare('SELECT * FROM users WHERE id=?');
+    $s->execute([(int) $_SESSION['user_id']]);
+    $row = $s->fetch(PDO::FETCH_ASSOC);
+
+    return $row ?: null;
+}
+
+function requireRole(string ...$roles): array
+{
+    $u = currentUser();
+    if (! $u || ! in_array($u['role'], $roles, true)) {
+        http_response_code(403);
+        echo 'Akses ditolak. <a href="/panel">Login</a>';
+        exit;
+    }
+
+    return $u;
+}
+
+function writeHotlink(): void
+{
+    $domains = array_filter(array_map('trim', explode(',', setting('allowed_domains', 'uteparts.id,localhost,127.0.0.1'))));
+    $lines = ["map \$http_referer \$ute_hotlink_ok {", '    default 0;', '    "" 1;'];
+    foreach ($domains as $d) {
+        $d = str_replace(['http://', 'https://', '/'], '', $d);
+        if ($d === '') {
+            continue;
+        }
+        $q = preg_quote($d, '/');
+        $lines[] = '    ~^https?://(?:www\.)?'.$q.'(?::[0-9]+)?(/|$) 1;';
+    }
+    $lines[] = '}';
+    @file_put_contents(HOTLINK_CONF, implode("\n", $lines)."\n");
+    @shell_exec('sudo -n /usr/sbin/nginx -t >/dev/null 2>&1 && sudo -n /usr/sbin/nginx -s reload >/dev/null 2>&1');
+}
+
+function storeUpload(string $sku, int $index, bool $thumb, string $bytes, string $actor): array
+{
+    if (strlen($bytes) < 16 || strlen($bytes) > 3 * 1024 * 1024) {
+        throw new RuntimeException('Ukuran file tidak valid (maks 3MB).');
+    }
+    if (@getimagesizefromstring($bytes) === false) {
+        throw new RuntimeException('Isi file bukan gambar valid.');
+    }
+
+    $name = fileName($sku, $index, $thumb);
+    if (! is_dir(FILE_DIR)) {
+        @mkdir(FILE_DIR, 0775, true);
+    }
+    if (file_put_contents(FILE_DIR.'/'.$name, $bytes) === false) {
+        throw new RuntimeException('Gagal menulis file.');
+    }
+
+    log_act($actor, 'upload', $sku, $name);
+
+    $full = $thumb
+        ? fileName($sku, $index, false)
+        : $name;
+    $thumbName = fileName($sku, $index, true);
+
+    return [
+        'url' => baseUrl().$full,
+        'thumb' => baseUrl().$thumbName,
+        'path' => 'produk/'.$full,
+        'thumb_path' => 'produk/'.$thumbName,
+        'name' => $name,
+    ];
+}
+
+$uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+
+// ---------------- API ----------------
+if ($uri === '/api/upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $actor = tokenAuth();
+    if ($actor === null) {
+        json_out(['success' => false, 'message' => 'Token tidak valid.'], 401);
+    }
+    $sku = sanitizeSku((string) ($_SERVER['HTTP_X_SKU'] ?? ''));
+    $index = max(1, (int) ($_SERVER['HTTP_X_INDEX'] ?? 1));
+    $thumb = (string) ($_SERVER['HTTP_X_THUMB'] ?? '0') === '1';
+    $bytes = file_get_contents('php://input');
+    try {
+        json_out(['success' => true, 'data' => storeUpload($sku, $index, $thumb, $bytes ?: '', 'token:'.$actor)]);
+    } catch (Throwable $e) {
+        json_out(['success' => false, 'message' => $e->getMessage()], 400);
+    }
+}
+
+if ($uri === '/api/files') {
+    $actor = tokenAuth();
+    if ($actor === null) {
+        json_out(['success' => false, 'message' => 'Token tidak valid.'], 401);
+    }
+    $files = [];
+    foreach (glob(FILE_DIR.'/*') ?: [] as $path) {
+        if (! is_file($path)) {
+            continue;
+        }
+        $name = basename($path);
+        if (! preg_match('/\.(webp|jpe?g|png)$/i', $name)) {
+            continue;
+        }
+        $base = preg_replace('/[_-]thumb$/', '', pathinfo($name, PATHINFO_FILENAME)) ?? '';
+        $isThumb = str_ends_with(pathinfo($name, PATHINFO_FILENAME), '-thumb');
+        $fullName = $isThumb ? $base.'.webp' : $name;
+        $thumbName = $isThumb ? $name : (str_replace('.webp', '', $name).'-thumb.webp');
+        $files[] = [
+            'name' => $name,
+            'url' => baseUrl().$fullName,
+            'thumb' => baseUrl().$thumbName,
+            'size' => filesize($path),
+            'mtime' => date('Y-m-d H:i:s', filemtime($path) ?: time()),
+        ];
+    }
+    json_out(['success' => true, 'data' => ['files' => $files, 'count' => count($files)]]);
+}
+
+// ---------------- Panel ----------------
+if ($uri === '/logout') {
+    session_destroy();
+    header('Location: /panel');
+    exit;
+}
+
+header('Content-Type: text/html; charset=utf-8');
+
+if ($uri === '/' || $uri === '/panel') {
+    $err = '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $action = (string) ($_POST['action'] ?? '');
+        if ($action === 'login') {
+            $s = db()->prepare('SELECT * FROM users WHERE username=?');
+            $s->execute([(string) ($_POST['username'] ?? '')]);
+            $u = $s->fetch(PDO::FETCH_ASSOC);
+            if ($u && password_verify((string) ($_POST['password'] ?? ''), (string) $u['password'])) {
+                session_regenerate_id(true);
+                $_SESSION['user_id'] = (int) $u['id'];
+                header('Location: /panel');
+                exit;
+            }
+            $err = 'Login gagal.';
+        }
+    }
+
+    $user = currentUser();
+    echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Img Host Panel</title>';
+    echo '<style>body{font-family:system-ui;background:#0b1120;color:#e5e7eb;margin:0;padding:24px}card{display:block;background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin-bottom:16px}input,select,button{font:inherit;padding:8px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#e5e7eb}button{background:#5b4fe9;cursor:pointer} table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid #1f2937;text-align:left}a{color:#93c5fd}</style></head><body>';
+    echo '<h2>img.uteparts.id — Panel Gambar</h2>';
+
+    if (! $user) {
+        echo '<card><form method="post"><input type="hidden" name="action" value="login"><input name="username" placeholder="Username" required> <input type="password" name="password" placeholder="Password" required> <button>Masuk</button></form>';
+        if ($err !== '') {
+            echo '<p style="color:#fca5a5">'.htmlspecialchars($err).'</p>';
+        }
+        echo '</card></body></html>';
+        exit;
+    }
+
+    echo '<p>Login sebagai <b>'.htmlspecialchars((string) $user['username']).'</b> ('.htmlspecialchars((string) $user['role']).') · <a href="/logout">Keluar</a></p>';
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $action = (string) ($_POST['action'] ?? '');
+        $role = (string) $user['role'];
+        try {
+            if ($action === 'upload' && in_array($role, ['admin', 'uploader'], true)) {
+                $sku = sanitizeSku((string) ($_POST['sku'] ?? ''));
+                $index = max(1, (int) ($_POST['index'] ?? 1));
+                $thumb = ! empty($_POST['thumb']);
+                $bytes = '';
+                if (! empty($_FILES['file']['tmp_name'])) {
+                    $bytes = (string) file_get_contents($_FILES['file']['tmp_name']);
+                }
+                $res = storeUpload($sku, $index, $thumb, $bytes, (string) $user['username']);
+                echo '<card style="border-color:#1fbf8f">Tersimpan: '.htmlspecialchars($res['url']).'</card>';
+            } elseif ($action === 'delete' && in_array($role, ['admin', 'uploader'], true)) {
+                $name = basename((string) ($_POST['name'] ?? ''));
+                @unlink(FILE_DIR.'/'.$name);
+                log_act((string) $user['username'], 'delete', '', $name);
+                echo '<card>Dihapus: '.htmlspecialchars($name).'</card>';
+            } elseif ($action === 'save_domains' && $role === 'admin') {
+                set_setting('allowed_domains', (string) ($_POST['domains'] ?? ''));
+                writeHotlink();
+                echo '<card>Domain hotlink disimpan.</card>';
+            } elseif ($action === 'add_token' && $role === 'admin') {
+                $token = bin2hex(random_bytes(24));
+                $s = db()->prepare('INSERT INTO tokens(label,hash,created_at) VALUES(?,?,?)');
+                $s->execute([(string) ($_POST['label'] ?? 'token'), hash('sha256', $token), date('Y-m-d H:i:s')]);
+                echo '<card>Token baru (tampil sekali): <code>'.htmlspecialchars($token).'</code></card>';
+            } elseif ($action === 'add_user' && $role === 'admin') {
+                $s = db()->prepare('INSERT INTO users(username,password,role,created_at) VALUES(?,?,?,?)');
+                $s->execute([
+                    (string) ($_POST['username'] ?? ''),
+                    password_hash((string) ($_POST['password'] ?? ''), PASSWORD_DEFAULT),
+                    in_array($_POST['role'] ?? '', ['admin', 'uploader', 'viewer'], true) ? (string) $_POST['role'] : 'viewer',
+                    date('Y-m-d H:i:s'),
+                ]);
+                echo '<card>User dibuat.</card>';
+            }
+        } catch (Throwable $e) {
+            echo '<card style="color:#fca5a5">Gagal: '.htmlspecialchars($e->getMessage()).'</card>';
+        }
+    }
+
+    echo '<card><h3>Upload manual</h3><form method="post" enctype="multipart/form-data">';
+    echo '<input type="hidden" name="action" value="upload">';
+    echo 'SKU <input name="sku" placeholder="039438" required> Index <input type="number" name="index" value="1" min="1" style="width:70px"> ';
+    echo '<label><input type="checkbox" name="thumb" value="1"> thumbnail</label> <input type="file" name="file" accept="image/*" required> <button>Upload</button></form></card>';
+
+    echo '<card><h3>Daftar file</h3><table><tr><th>Nama</th><th>URL</th><th>Ukuran</th><th></th></tr>';
+    foreach (glob(FILE_DIR.'/*') ?: [] as $path) {
+        if (! is_file($path)) {
+            continue;
+        }
+        $name = basename($path);
+        echo '<tr><td>'.htmlspecialchars($name).'</td><td><a href="/produk/'.rawurlencode($name).'" target="_blank">buka</a></td><td>'.(int) filesize($path).'</td><td>';
+        if (in_array((string) $user['role'], ['admin', 'uploader'], true)) {
+            echo '<form method="post" style="display:inline"><input type="hidden" name="action" value="delete"><input type="hidden" name="name" value="'.htmlspecialchars($name).'"><button>Hapus</button></form>';
+        }
+        echo '</td></tr>';
+    }
+    echo '</table></card>';
+
+    if ($user['role'] === 'admin') {
+        echo '<card><h3>Domain hotlink yang diizinkan</h3><form method="post"><input type="hidden" name="action" value="save_domains"><input name="domains" style="width:70%" value="'.htmlspecialchars(setting('allowed_domains', 'uteparts.id,localhost,127.0.0.1')).'"><button>Simpan</button></form>';
+        echo '<p style="font-size:12px">Pisahkan koma. Referer kosong (buka langsung) tetap diizinkan.</p></card>';
+        echo '<card><h3>Token mesin</h3><form method="post"><input type="hidden" name="action" value="add_token"><input name="label" placeholder="cloud-vps"><button>Buat token</button></form>';
+        $s = db()->query('SELECT label,created_at FROM tokens ORDER BY id DESC LIMIT 20');
+        foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $t) {
+            echo '<div>'.htmlspecialchars((string) $t['label']).' · '.htmlspecialchars((string) $t['created_at']).'</div>';
+        }
+        echo '</card>';
+        echo '<card><h3>Akun</h3><form method="post"><input type="hidden" name="action" value="add_user"><input name="username" placeholder="username"> <input type="password" name="password" placeholder="password"> <select name="role"><option>uploader</option><option>viewer</option><option>admin</option></select> <button>Tambah</button></form>';
+        $s = db()->query('SELECT username,role FROM users ORDER BY id');
+        foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $u2) {
+            echo '<div>'.htmlspecialchars((string) $u2['username']).' — '.htmlspecialchars((string) $u2['role']).'</div>';
+        }
+        echo '</card>';
+    }
+
+    echo '<card><h3>Log</h3>';
+    $s = db()->query('SELECT * FROM logs ORDER BY id DESC LIMIT 30');
+    foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $l) {
+        echo '<div>'.htmlspecialchars((string) $l['created_at']).' · '.htmlspecialchars((string) $l['actor']).' · '.htmlspecialchars((string) $l['action']).' · '.htmlspecialchars((string) $l['filename']).'</div>';
+    }
+    echo '</card></body></html>';
+    exit;
+}
+
+http_response_code(404);
+echo 'Not found';
