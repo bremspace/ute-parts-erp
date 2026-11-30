@@ -15,12 +15,19 @@ echo
 
 APP_DIR=/srv/img/app
 FILE_DIR=/srv/img/produk
-PHP_FPM_SOCK=$(find /run/php -name 'php*-fpm.sock' 2>/dev/null | head -1 || true)
-[[ -n "$PHP_FPM_SOCK" ]] || { echo "PHP-FPM socket tidak ditemukan" >&2; exit 1; }
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq nginx php-fpm php-sqlite3 php-gd certbot python3-certbot-nginx curl >/dev/null
+
+# Socket baru tersedia SETELAH php-fpm terpasang & jalan.
+PHP_VERSION="$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
+PHP_FPM_SOCK="/run/php/php${PHP_VERSION}-fpm.sock"
+systemctl enable --now "php${PHP_VERSION}-fpm" >/dev/null 2>&1 || true
+if [[ ! -S "$PHP_FPM_SOCK" ]]; then
+    PHP_FPM_SOCK="$(find /run/php -name 'php*-fpm.sock' 2>/dev/null | head -1 || true)"
+fi
+[[ -n "$PHP_FPM_SOCK" ]] || { echo "PHP-FPM socket tidak ditemukan setelah instalasi" >&2; exit 1; }
 
 install -d -m 0755 -o www-data -g www-data "$FILE_DIR"
 install -d -m 0755 -o www-data -g www-data "$APP_DIR"
@@ -84,7 +91,7 @@ ln -sf /etc/nginx/sites-available/img-uteparts /etc/nginx/sites-enabled/img-utep
 rm -f /etc/nginx/sites-enabled/default
 nginx -t
 
-certbot certonly --webroot -w /var/www/certbot --non-interactive --agree-tos -m "$EMAIL" -d "$DOMAIN" || true
+certbot certonly --webroot -w /var/www/certbot --non-interactive --agree-tos --keep-until-expiring -m "$EMAIL" -d "$DOMAIN" || true
 
 if [[ -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]]; then
 cat > /etc/nginx/sites-available/img-uteparts <<NGINX
