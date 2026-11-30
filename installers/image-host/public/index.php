@@ -123,7 +123,7 @@ function requireRole(string ...$roles): array
 
 function writeHotlink(): void
 {
-    $domains = array_filter(array_map('trim', explode(',', setting('allowed_domains', 'uteparts.id,localhost,127.0.0.1'))));
+    $domains = array_filter(array_map('trim', explode(',', setting('allowed_domains', 'uteparts.id,www.uteparts.id,localhost,127.0.0.1'))));
     $lines = ["map \$http_referer \$ute_hotlink_ok {", '    default 0;', '    "" 1;'];
     foreach ($domains as $d) {
         $d = str_replace(['http://', 'https://', '/'], '', $d);
@@ -363,7 +363,7 @@ if ($uri === '/' || $uri === '/panel') {
     echo '<script>function filterFiles(){var q=document.getElementById("fileSearch").value.toLowerCase();var rows=document.querySelectorAll("#fileTable tbody tr");var n=0;rows.forEach(function(r){var show=r.innerText.toLowerCase().indexOf(q)>-1;r.style.display=show?"":"none";if(show)n++;});document.getElementById("fileCount").textContent=n+" file";}filterFiles();</script>';
 
     if ($user['role'] === 'admin') {
-        echo '<card><h3>Domain hotlink yang diizinkan</h3><form method="post"><input type="hidden" name="action" value="save_domains"><input name="domains" style="width:70%" value="'.htmlspecialchars(setting('allowed_domains', 'uteparts.id,localhost,127.0.0.1')).'"><button>Simpan</button></form>';
+        echo '<card><h3>Domain hotlink yang diizinkan</h3><form method="post"><input type="hidden" name="action" value="save_domains"><input name="domains" style="width:70%" value="'.htmlspecialchars(setting('allowed_domains', 'uteparts.id,www.uteparts.id,localhost,127.0.0.1')).'"><button>Simpan</button></form>';
         echo '<p style="font-size:12px">Pisahkan koma. Referer kosong (buka langsung) tetap diizinkan.</p></card>';
         echo '<card><h3>Token mesin</h3><form method="post" class="inline"><input type="hidden" name="action" value="add_token"><input name="label" placeholder="cloud-vps"><button>Buat token</button></form>';
         if (! empty($_SESSION['revealed_token'])) {

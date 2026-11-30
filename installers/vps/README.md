@@ -47,7 +47,7 @@ Kalau OpenWA satu VPS dengan ERP, sebaiknya 16 GB RAM.
 
 ```bash
 git clone https://github.com/bremspace/ute-parts-erp.git /tmp/ute-installer
-cd "/tmp/ute-installer/installer vps new"
+cd "/tmp/ute-installer/installers/vps"
 sudo bash install.sh
 ```
 
@@ -77,7 +77,7 @@ Di **VPS OpenWA**, jalankan:
 
 ```bash
 git clone https://github.com/bremspace/ute-parts-erp.git /tmp/ute-installer
-cd "/tmp/ute-installer/installer vps new"
+cd "/tmp/ute-installer/installers/vps"
 sudo bash install-openwa-only.sh
 ```
 
@@ -139,7 +139,7 @@ Catatan lanjutan juga ditulis di:
 
 ```bash
 ute-healthcheck     # cek service, DB, Redis, HTTP, HTTPS
-ute-deploy          # update kode dari origin/main + migrate + cache + restart worker
+ute-deploy          # update kode dari origin/main + migrate + cache + reload PHP-FPM + restart worker
 ute-backup          # backup manual (database + storage + .env + OpenWA)
 ```
 
@@ -182,7 +182,7 @@ Kalau pakai rclone, set `RCLONE_REMOTE` di `/etc/environment` atau cron, lalu ba
 ## 8. Struktur folder
 
 ```text
-installer vps new/
+installers/vps/
 ├── README.md
 ├── install.sh                       # installer ERP + opsional OpenWA
 ├── install-openwa-only.sh           # installer OpenWA standalone
@@ -214,7 +214,7 @@ installer vps new/
 - `.env` lama akan ditimpa, tetapi installer menyimpan kredensial baru di `/root/ute-install-credentials.txt`.
 - Upload backup/restore via UI sudah diizinkan sampai **2 GB** (Nginx `2100m`, PHP `post_max_size=2100M`, Livewire `2048000` KB).
 - Backup UI disimpan di `storage/app/backups` dan sudah dimiliki `www-data`. Tool `mysqldump`/`mariadb-dump` dan `mysql`/`mariadb` ikut terpasang.
-- `opcache.validate_timestamps=0` — setiap deploy harus lewat `ute-deploy` agar cache diperbarui.
+- `opcache.validate_timestamps=0` — setiap deploy wajib lewat `ute-deploy`; skrip ini me-reload PHP-FPM setelah cache Laravel dibangun. Deploy manual dengan `git pull` saja akan membuat web tetap memakai kode lama.
 - Jangan expose port `2785` langsung ke internet. Pakai reverse proxy HTTPS.
 - Untuk OpenWA dengan banyak sesi, pertimbangkan engine `baileys` agar lebih ringan.
 
@@ -236,4 +236,4 @@ installer vps new/
 
 ---
 
-Singkatnya: clone repo, masuk ke folder `installer vps new`, jalankan `sudo bash install.sh`, jawab pertanyaan, lalu scan QR OpenWA dan isi kredensialnya di ERP.
+Singkatnya: clone repo dari `https://github.com/bremspace/ute-parts-erp` (branch `main`), masuk ke folder `installers/vps`, jalankan `sudo bash install.sh`, jawab pertanyaan, lalu scan QR OpenWA dan isi kredensialnya di ERP.

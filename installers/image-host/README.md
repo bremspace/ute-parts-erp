@@ -19,11 +19,22 @@ Client / Cloud  →  API host gambar  →  /srv/img/produk/<sku>.webp
 
 ## 2. Instalasi
 
-Upload folder `installers/image-host/` ke VPS, lalu:
+Sumber kode wajib dari GitHub `https://github.com/bremspace/ute-parts-erp` branch `main`. Jangan memakai folder hasil copy lama.
 
 ```bash
-cd installers/image-host
+git clone https://github.com/bremspace/ute-parts-erp.git /tmp/ute-installer
+cd /tmp/ute-installer/installers/image-host
 sudo bash install.sh
+```
+
+Installer menyalin `public/index.php` ke `/srv/img/app/index.php`. Kalau panel/API diperbarui di GitHub, jalankan ulang langkah di atas. Update cepat tanpa mengulang wizard:
+
+```bash
+cd /tmp/ute-installer
+git pull --ff-only origin main
+sudo install -m 0644 -o www-data -g www-data \
+    installers/image-host/public/index.php /srv/img/app/index.php
+sudo nginx -t && sudo systemctl reload nginx
 ```
 
 Installer akan bertanya:
