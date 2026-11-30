@@ -4925,6 +4925,48 @@
                                     <p class="text-[10px] text-ink-400">Cloud message: {{ $syncStatusData['cloud_message'] }}</p>
                                 @endif
                             </div>
+
+                            <div class="pt-3 border-t border-white/5 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-xs font-bold text-white">Host Gambar Produk (img.uteparts.id)</p>
+                                        <p class="text-[10px] text-ink-400">Foto disimpan di server gambar, bukan di aplikasi. Nama file mengikuti SKU.</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" wire:model="integrasiForm.image_host_enabled" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-white/10 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-up-mint"></div>
+                                    </label>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Base URL Host Gambar</label>
+                                        <input type="url" wire:model="integrasiForm.image_host_url" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium font-mono" placeholder="https://img.uteparts.id" />
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                                            <label class="block text-xs font-semibold text-ink-300">Token Mesin</label>
+                                            @if($imageHostTokenConfigured)
+                                                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-up-mint/15 text-up-mint border border-up-mint/25">● Tersimpan</span>
+                                            @endif
+                                        </div>
+                                        <input type="password" wire:model="integrasiForm.image_host_token" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium font-mono" placeholder="••••••••" autocomplete="new-password" />
+                                        <p class="text-[10px] text-ink-400 mt-1">Kosongkan untuk mempertahankan token lama.</p>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Jeda Scanner (menit)</label>
+                                        <input type="number" min="1" max="1440" wire:model="integrasiForm.image_scan_interval_minutes" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium font-mono" />
+                                        <p class="text-[10px] text-ink-400 mt-1">Default 20 menit. File manual masuk DB setelah scanner jalan.</p>
+                                    </div>
+                                    <button type="button" wire:click="syncImageHostNow" wire:loading.attr="disabled" class="px-3 py-2.5 rounded-xl bg-up-primary/20 text-up-primary text-[11px] font-bold hover:bg-up-primary/30 transition disabled:opacity-50">
+                                        <span wire:loading.remove wire:target="syncImageHostNow">Sync Sekarang</span>
+                                        <span wire:loading wire:target="syncImageHostNow">Memindai...</span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </x-prism.glass-card>
                     @endif

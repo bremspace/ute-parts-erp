@@ -40,6 +40,7 @@ use App\Traits\ParsesNominal;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -320,6 +321,12 @@ class SettingsRbac extends Component
         'sync_remote_url' => '',
         'sync_api_secret' => '',
         'sync_pull_interval_seconds' => 30,
+
+        // Host gambar khusus (img.uteparts.id)
+        'image_host_enabled' => false,
+        'image_host_url' => 'https://img.uteparts.id',
+        'image_host_token' => '',
+        'image_scan_interval_minutes' => 20,
     ];
 
     public bool $standalonePrinter = false;
@@ -373,6 +380,8 @@ class SettingsRbac extends Component
 
     /** Indikator aman untuk frontend bahwa Shared Secret Hybrid Sync sudah tersimpan. */
     public bool $syncSecretConfigured = false;
+
+    public bool $imageHostTokenConfigured = false;
 
     /** Password akun saat ini dipakai sekali untuk membuka secret tersimpan. */
     public string $syncRevealPassword = '';
@@ -1420,6 +1429,14 @@ class SettingsRbac extends Component
             $this->integrasiForm['sync_pull_interval_seconds'] = (int) config('sync.pull_interval_seconds', 30);
         }
 
+        // Host gambar khusus
+        $savedImage = $config->get('image_host_config');
+        $this->integrasiForm['image_host_enabled'] = (bool) ($savedImage['enabled'] ?? config('imagehost.enabled', false));
+        $this->integrasiForm['image_host_url'] = (string) ($savedImage['url'] ?? config('imagehost.url', 'https://img.uteparts.id'));
+        $this->integrasiForm['image_host_token'] = '';
+        $this->integrasiForm['image_scan_interval_minutes'] = (int) ($savedImage['scan_interval_minutes'] ?? 20);
+        $this->imageHostTokenConfigured = trim((string) ($savedImage['token'] ?? config('imagehost.token', ''))) !== '';
+
         // Jangan pernah kirim sync_api_secret asli ke state publik Livewire.
         $this->integrasiForm['sync_api_secret'] = '';
         $this->syncSecretConfigured = $this->resolveSyncSecret() !== '';
@@ -1866,6 +1883,10 @@ class SettingsRbac extends Component
             'integrasiForm.sync_remote_url' => 'nullable|url|max:2048',
             'integrasiForm.sync_api_secret' => 'nullable|string|max:512',
             'integrasiForm.sync_pull_interval_seconds' => 'required|integer|min:5|max:3600',
+            'integrasiForm.image_host_enabled' => 'required|boolean',
+            'integrasiForm.image_host_url' => 'nullable|url|max:2048',
+            'integrasiForm.image_host_token' => 'nullable|string|max:512',
+            'integrasiForm.image_scan_interval_minutes' => 'required|integer|min:1|max:1440',
         ]);
 
         // String kosong pada URL/secret dibiarkan sebagai null agar aturan
@@ -1966,6 +1987,23 @@ class SettingsRbac extends Component
             'api_secret' => $secretToStore !== '' ? Crypt::encryptString($secretToStore) : '',
             'pull_interval_seconds' => $syncPullInterval,
         ], 'Konfigurasi Asymmetric Hybrid Sync');
+
+        // 6. Host gambar khusus (img.uteparts.id)
+        $imageEnabled = (bool) ($this->integrasiForm['image_host_enabled'] ?? false);
+        $imageUrl = trim((string) ($this->integrasiForm['image_host_url'] ?? ''));
+        $imageTokenInput = trim((string) ($this->integrasiForm['image_host_token'] ?? ''));
+        $savedImage = is_array($config->get('image_host_config')) ? $config->get('image_host_config') : [];
+        $imageToken = ($imageTokenInput !== '' && $imageTokenInput !== '••••••••')
+            ? $imageTokenInput
+            : (string) ($savedImage['token'] ?? config('imagehost.token', ''));
+        $config->set('image_host_config', [
+            'enabled' => $imageEnabled,
+            'url' => $imageUrl,
+            'token' => $imageToken,
+            'scan_interval_minutes' => max(1, (int) ($this->integrasiForm['image_scan_interval_minutes'] ?? 20)),
+        ], 'Konfigurasi Host Gambar Produk');
+        $this->integrasiForm['image_host_token'] = '';
+        $this->imageHostTokenConfigured = $imageToken !== '';
 
         $effectiveSecret = $secretToStore !== '' ? $secretToStore : trim((string) config('sync.api_secret', ''));
 
@@ -3032,6 +3070,26 @@ class SettingsRbac extends Component
             'type' => $this->syncTestStatus,
             'message' => $this->syncStatusMessage,
         ]);
+    }
+
+    public function syncImageHostNow(): void
+    {
+        if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin menyinkronkan host gambar.')) {
+            return;
+        }
+
+        try {
+            Artisan::call('images:sync-from-host', ['--force' => true]);
+            $this->dispatch('alert', [
+                'type' => 'success',
+                'message' => trim(Artisan::output()) ?: 'Sinkronisasi host gambar selesai.',
+            ]);
+        } catch (\Throwable $e) {
+            $this->dispatch('alert', [
+                'type' => 'error',
+                'message' => 'Gagal sinkron host gambar: '.$e->getMessage(),
+            ]);
+        }
     }
 
     /** [T-22] Simpan strategi loyalitas → tabel konfigurasi + diskon tier + skema komisi default. Non-retroaktif: hanya berlaku utk transaksi baru. */

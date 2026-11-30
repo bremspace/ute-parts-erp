@@ -3,6 +3,7 @@
 namespace App\Modules\Sync\Services;
 
 use App\Modules\Wms\Models\Produk;
+use App\Modules\Wms\Services\ProductImageHostService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
@@ -19,6 +20,12 @@ class SyncMediaService
     /** @return array{ scanned: int, queued: int, skipped: int } */
     public function syncProdukPhotos(int $limit = 200): array
     {
+        // Saat host gambar eksternal aktif, file tidak lagi dikirim lewat
+        // media.upload. Client memakai URL absolut dari DB cloud.
+        if (app(ProductImageHostService::class)->enabled()) {
+            return ['scanned' => 0, 'queued' => 0, 'skipped' => 0];
+        }
+
         $scanned = 0;
         $queued = 0;
         $skipped = 0;

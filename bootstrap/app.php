@@ -152,6 +152,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Rekalkulasi tier membership harian (PRD §4.4)
         $schedule->command('tier:recalc')->dailyAt('01:00');
 
+        // [IMAGE HOST] Scanner gambar. Jeda diatur dari UI (default 20 menit);
+        // command yang sendiri yang mengecek due-time via cache.
+        $schedule->command('images:sync-from-host')
+            ->everyMinute()
+            ->withoutOverlapping()
+            ->onOneServer();
+
         // [T-23] Eksekusi broadcast terjadwal tiap menit (satu registrasi saja;
         // cache lock mencegah invocation paralel antar scheduler).
         $schedule->command('crm:broadcast-terjadwal')

@@ -139,11 +139,18 @@ class ImportFotoMasalJob implements ShouldQueue
                     ];
                 } else {
                     try {
+                        $fotoIndex = 1;
+                        if (preg_match('/[_\-\s](\d+)$/', pathinfo($filename, PATHINFO_FILENAME), $m)) {
+                            $fotoIndex = max(1, (int) $m[1]);
+                        }
+
                         $res = $service->processAndAttach(
                             $tempPath,
                             $produkId,
                             $this->mode,
-                            $isPrimary
+                            $isPrimary,
+                            (string) $sku,
+                            $fotoIndex
                         );
 
                         if (! empty($res['skipped'])) {

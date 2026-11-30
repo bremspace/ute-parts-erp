@@ -3756,3 +3756,13 @@ EOF
 - `SyncBootstrapCommand::tandaiSetupClientSelesai()` men-set `app_setup_completed = true` setelah full seed di client, supaya middleware tidak mengarahkan ke wizard.
 - Installer Docker memperjelas prompt: **kode cabang harus sama dengan kode di cloud**; nama hanya penanda lokal, nama final ditarik dari cloud.
 - Test: `tests/Feature/ClientSetupFromCloudTest.php` (3 test). Bersama `ClientMasterSyncTest`, `CloudNodeBadgeTest`, `SkuVariantSyncRegistryTest` = 9 test / 24 assertion PASS. Pint PASS, PHPStan PASS, `bash -n install.sh` PASS.
+
+## 2026-11-30 — Host gambar eksternal img.uteparts.id ✅
+
+- Foto produk tidak lagi disimpan di storage aplikasi. Nama file deterministik dari SKU: `039438.webp`, `039438-2.webp`, `039438-thumb.webp`.
+- `ProductImageHostService` + `ProductImageService::prosesKeHost()` mengirim WebP ke API host gambar. `ProdukTab`, import foto masal, dan `media.upload` dari client memakai jalur ini. Client tidak menyimpan token host.
+- `SyncMediaService` melewati pengiriman file bila host aktif; client cukup memakai URL absolut dari DB cloud. CSP `img-src https:` sudah mengizinkan.
+- Command `images:sync-from-host` + scheduler tiap menit dengan jeda dari UI (default 20 menit, tombol "Sync Sekarang"). Scanner memetakan nama file → SKU dan mengupdate `produk.gambar`/`foto`.
+- Installer host gambar baru di `installers/image-host/`: Nginx + PHP-FPM + SQLite, panel login dengan role `admin/uploader/viewer`, token mesin, upload manual, log, dan hotlink protection berbasis Referer yang diatur dari panel.
+- Test: `tests/Feature/ProductImageHostTest.php` (4 test / 9 assertion). Bersama suite sync = 13 test / 33 assertion PASS. Pint PASS, PHPStan PASS, `bash -n` PASS.
+- Catatan: image VPS belum di-deploy dari sesi ini (kredensial VPS gambar belum diberikan). Token mesin harus disalin dari panel ke cloud via Pengaturan → Integrasi.
