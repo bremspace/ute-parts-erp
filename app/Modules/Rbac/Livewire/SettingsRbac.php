@@ -383,6 +383,14 @@ class SettingsRbac extends Component
 
     public bool $imageHostTokenConfigured = false;
 
+    public bool $imageTokenRevealed = false;
+
+    public ?string $imageTokenCheckMessage = null;
+
+    public ?string $imageTokenPlain = null;
+
+    public string $imageTokenVerifyPassword = '';
+
     /** Password akun saat ini dipakai sekali untuk membuka secret tersimpan. */
     public string $syncRevealPassword = '';
 
@@ -3088,6 +3096,56 @@ class SettingsRbac extends Component
             $this->dispatch('alert', [
                 'type' => 'error',
                 'message' => 'Gagal sinkron host gambar: '.$e->getMessage(),
+            ]);
+        }
+    }
+
+    public function revealImageHostToken(string $password): void
+    {
+        if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin melihat token host gambar.')) {
+            return;
+        }
+
+        $user = auth()->user();
+        $hash = (string) ($user?->getAuthPassword() ?? '');
+        if ($hash === '' || ! password_verify($password, $hash)) {
+            $this->imageTokenRevealed = false;
+            $this->imageTokenCheckMessage = 'Password salah. Token tidak ditampilkan.';
+
+            return;
+        }
+
+        $saved = app(KonfigurasiService::class)->get('image_host_config');
+        $plain = is_array($saved) ? trim((string) ($saved['token'] ?? '')) : '';
+        if ($plain === '') {
+            $plain = trim((string) config('imagehost.token', ''));
+        }
+
+        $this->imageTokenRevealed = $plain !== '';
+        $this->imageTokenPlain = $this->imageTokenRevealed ? $plain : null;
+        $this->imageTokenCheckMessage = $plain !== '' ? 'Token ditampilkan sekali. Jangan bagikan.' : 'Belum ada token tersimpan.';
+        $this->dispatch('alert', [
+            'type' => $plain !== '' ? 'success' : 'warning',
+            'message' => $this->imageTokenCheckMessage,
+        ]);
+    }
+
+    public function backfillImageHost(): void
+    {
+        if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin backfill host gambar.')) {
+            return;
+        }
+
+        try {
+            Artisan::call('images:backfill-to-host');
+            $this->dispatch('alert', [
+                'type' => 'success',
+                'message' => trim(Artisan::output()) ?: 'Backfill selesai.',
+            ]);
+        } catch (\Throwable $e) {
+            $this->dispatch('alert', [
+                'type' => 'error',
+                'message' => 'Gagal backfill: '.$e->getMessage(),
             ]);
         }
     }

@@ -29,8 +29,10 @@ use App\Modules\Wms\Services\ScanResolverService;
 use App\Support\NomorTeleponIndonesia;
 use App\Support\WhatsAppHelper;
 use App\Traits\ParsesNominal;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -1190,6 +1192,20 @@ class ProdukTab extends Component
         }
     }
 
+    /** Antrekan foto hasil upload lokal ke cloud segera setelah produk disimpan. */
+    private function flushMediaUploadKeCloud(): void
+    {
+        if (! config('sync.enabled') || config('sync.node_role') !== 'primary_store') {
+            return;
+        }
+
+        try {
+            Artisan::call('sync:media-upload', ['--limit' => 20]);
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengantrekan upload media: '.$e->getMessage());
+        }
+    }
+
     public function simpanProduk()
     {
         if (! $this->boleh('wms.create', 'Anda tidak memiliki izin menambah produk.')) {
@@ -1394,6 +1410,7 @@ class ProdukTab extends Component
                 'type' => 'success',
                 'message' => 'Produk tersimpan'.((int) $this->produkForm['stok_awal'] > 0 ? ' + jurnal pembelian dibuat' : ''),
             ]);
+            $this->flushMediaUploadKeCloud();
         } catch (\Throwable $e) {
             $this->dispatch('alert', ['type' => 'error', 'message' => $e->getMessage()]);
         }
@@ -1963,6 +1980,7 @@ class ProdukTab extends Component
             $this->editFotoUploads = [];
             $this->editFotoKameraUpload = null;
             $this->dispatch('alert', ['type' => 'success', 'message' => 'Master produk berhasil diperbarui']);
+            $this->flushMediaUploadKeCloud();
         } catch (\Throwable $e) {
             $this->dispatch('alert', ['type' => 'error', 'message' => $e->getMessage()]);
         }

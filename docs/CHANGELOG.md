@@ -3772,3 +3772,11 @@ EOF
 - README lengkap ditambahkan di `installers/image-host/README.md` dan terhubung dari `installers/README.md`.
 - Perbaikan Nginx: `location /` memakai `try_files ... /index.php`, plus blok `location ~ \.php$` — panel dan API tidak lagi 404.
 - Upload manual dari panel dikonversi ke WebP sebelum disimpan, sehingga semua file mengikuti konvensi `*.webp`.
+
+### 2026-11-30 — Upload client, panel & backfill image-host
+
+- Scheduler `sync:media-upload` tiap 5 menit + antrean langsung setelah produk disimpan di `primary_store`, supaya foto hasil upload client tidak hanya tinggal di storage Docker.
+- Panel image-host: token bisa dilihat setelah verifikasi password admin, daftar file ada pencarian, UI lebih rapi.
+- Cloud: token image-host bisa dilihat dengan verifikasi password akun + tombol **Backfill Ke Host** yang memanggil `images:backfill-to-host`.
+- Command `images:backfill-to-host` meng-upload foto lama `/storage/produk/...` ke host gambar dengan nama SKU, lalu mengupdate `gambar`/`foto`.
+- Test Pint & PHPStan PASS. Error 500 POS sebelumnya tetap tidak ter-reproduksi; transaksi tersimpan (post-commit).

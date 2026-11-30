@@ -4966,6 +4966,30 @@
                                         <span wire:loading wire:target="syncImageHostNow">Memindai...</span>
                                     </button>
                                 </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end pt-2 border-t border-white/5">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Lihat Token (verifikasi password)</label>
+                                        <div class="flex gap-2">
+                                            <input type="password" wire:model="imageTokenVerifyPassword" placeholder="Password akun Anda" class="flex-1 px-3 py-2 rounded-xl glass-input text-xs font-mono" />
+                                            <button type="button" wire:click="revealImageHostToken($imageTokenVerifyPassword)" class="px-3 py-2 rounded-xl bg-white/5 text-[11px] font-bold hover:bg-white/10">Lihat</button>
+                                        </div>
+                                        @if($imageTokenCheckMessage)
+                                            <p class="text-[10px] mt-1 {{ $imageTokenRevealed ? 'text-up-mint' : 'text-red-400' }}">{{ $imageTokenCheckMessage }}</p>
+                                        @endif
+                                        @if($imageTokenRevealed && $imageTokenPlain)
+                                            <code class="block mt-1 text-[10px] break-all bg-black/30 p-2 rounded">{{ $imageTokenPlain }}</code>
+                                        @endif
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Backfill foto lama ke host</label>
+                                        <button type="button" wire:click="backfillImageHost" wire:loading.attr="disabled" class="w-full px-3 py-2.5 rounded-xl bg-up-amber/15 text-up-amber text-[11px] font-bold hover:bg-up-amber/25 transition disabled:opacity-50">
+                                            <span wire:loading.remove wire:target="backfillImageHost">Backfill Ke Host</span>
+                                            <span wire:loading wire:target="backfillImageHost">Mengupload...</span>
+                                        </button>
+                                        <p class="text-[10px] text-ink-400 mt-1">Untuk server img yang sedang down: upload lokal dulu, lalu tombol ini saat host sudah aktif.</p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </x-prism.glass-card>

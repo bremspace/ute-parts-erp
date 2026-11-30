@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\FixStoragePermissionsCommand;
+use App\Console\Commands\ImagesBackfillToHostCommand;
 use App\Console\Commands\NotifikasiRetryWaFailedCommand;
 use App\Console\Commands\SidImportRaw;
 use App\Console\Commands\SyncMediaUploadCommand;
@@ -59,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             DuitkuHealthCommand::class,
             DuitkuRekonCommand::class,
             FixStoragePermissionsCommand::class,
+            ImagesBackfillToHostCommand::class,
             SyncOnlineOrdersBackfillCommand::class,
             SyncOnlineOrderStatusPushCommand::class,
             NotifikasiRetryWaFailedCommand::class,
@@ -151,6 +153,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function (Schedule $schedule): void {
         // Rekalkulasi tier membership harian (PRD §4.4)
         $schedule->command('tier:recalc')->dailyAt('01:00');
+
+        // Upload foto hasil input lokal client → cloud lewat antrean media.
+        $schedule->command('sync:media-upload')
+            ->everyFiveMinutes()
+            ->withoutOverlapping()
+            ->onOneServer();
 
         // [IMAGE HOST] Scanner gambar. Jeda diatur dari UI (default 20 menit);
         // command yang sendiri yang mengecek due-time via cache.
