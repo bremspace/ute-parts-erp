@@ -21,6 +21,7 @@ use App\Modules\Sync\Services\SyncExecutionGuard;
 use App\Modules\Sync\SyncObserverBootstrap;
 use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\Produk;
+use App\Modules\Wms\Models\SkuVariant;
 use App\Modules\Wms\Models\StokItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -1004,5 +1005,60 @@ class HybridSyncTest extends TestCase
             'no_tiket' => 'SRV-SYNC-TEL-01',
             'pelanggan_id' => $target->id,
         ]);
+    }
+
+    /**
+     * Hapus paksa produk dari client harus membersihkan varian lebih dulu.
+     * Di MariaDB, cascade produk -> sku_variants bertabrakan dengan
+     * stok_items.sku_variant_id ON DELETE SET NULL bila stok masih ada.
+     */
+    public function test_force_delete_produk_membersihkan_varian_dan_stok(): void
+    {
+        config(['sync.node_role' => 'cloud_storefront']);
+
+        $produk = Produk::create([
+            'nama' => 'Produk Dihapus',
+            'slug' => 'produk-dihapus',
+            'harga_jual_retail' => 10000,
+            'harga_beli' => 5000,
+            'is_active' => true,
+            'sync_uuid' => 'produk-hapus-uuid',
+        ]);
+        $gudang = Gudang::create([
+            'cabang_id' => $this->cabang->id,
+            'nama' => 'Gudang Hapus',
+            'kode' => 'GDG-HAPUS',
+            'is_active' => true,
+        ]);
+        $varian = SkuVariant::create([
+            'produk_id' => $produk->id,
+            'sku' => 'SKU-HAPUS-01',
+            'is_active' => true,
+        ]);
+        StokItem::create([
+            'produk_id' => $produk->id,
+            'sku_variant_id' => $varian->id,
+            'gudang_id' => $gudang->id,
+            'jumlah' => 0,
+        ]);
+
+        $result = app(HybridSyncProcessorService::class)->process([
+            'sync_uuid' => (string) Str::uuid(),
+            'event_type' => 'produk.upsert',
+            'source_node' => 'STORE-01',
+            'payload' => [
+                'id' => $produk->id,
+                'slug' => $produk->slug,
+                'sync_uuid' => 'produk-hapus-uuid',
+                'deleted' => true,
+                'force_deleted' => true,
+                'updated_at' => now()->toIso8601String(),
+            ],
+        ]);
+
+        $this->assertTrue($result['success'], (string) ($result['message'] ?? ''));
+        $this->assertDatabaseMissing('produk', ['id' => $produk->id]);
+        $this->assertDatabaseMissing('sku_variants', ['id' => $varian->id]);
+        $this->assertDatabaseMissing('stok_items', ['produk_id' => $produk->id]);
     }
 }

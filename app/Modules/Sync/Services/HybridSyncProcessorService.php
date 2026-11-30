@@ -753,6 +753,12 @@ class HybridSyncProcessorService
         );
 
         if (! empty($payload['force_deleted'])) {
+            if ($produk) {
+                // MariaDB: cascade produk -> sku_variants (CASCADE) bentrok dengan
+                // stok_items.sku_variant_id (SET NULL) saat hapus produk yang masih
+                // punya stok. Hapus varian lebih dulu agar cascade product bersih.
+                DB::table('sku_variants')->where('produk_id', $produk->getKey())->delete();
+            }
             $produk?->forceDelete();
 
             return;
