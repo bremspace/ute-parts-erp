@@ -50,7 +50,10 @@ class ImagesBackfillToHostCommand extends Command
                 $paths[1] = $primaryPath;
             }
 
-            $foto = json_decode((string) $produk->foto, true);
+            $foto = $produk->foto;
+            if (is_string($foto)) {
+                $foto = json_decode($foto, true);
+            }
             $foto = is_array($foto) ? $foto : [];
             $index = $primaryPath ? 2 : 1;
             foreach ($foto as $item) {
