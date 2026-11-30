@@ -318,6 +318,14 @@ fi
 echo ""
 echo "[STEP] Build image ute-parts-client:latest ..."
 BUILD_COMMIT="$(git -C "$PROJECT_ROOT" rev-parse --short HEAD 2>/dev/null || true)"
+# GitHub ZIP tidak punya .git. Tanya commit main terbaru dulu supaya
+# label image tidak memakai commit lama dari version.json.
+if [ -z "$BUILD_COMMIT" ] && command -v curl >/dev/null 2>&1; then
+    BUILD_COMMIT="$(curl -fsSL -H 'User-Agent: ute-parts-installer' \
+        'https://api.github.com/repos/bremspace/ute-parts-erp/commits/main' 2>/dev/null \
+        | grep -o '"sha"[[:space:]]*:[[:space:]]*"[0-9a-f]\{7,40\}"' | head -n 1 \
+        | grep -o '[0-9a-f]\{7,40\}' | cut -c1-8 || true)"
+fi
 if [ -z "$BUILD_COMMIT" ] && [ -f "$PROJECT_ROOT/version.json" ]; then
     BUILD_COMMIT="$(php -r '$j=json_decode(file_get_contents($argv[1]),true); echo $j["commit"] ?? "";' "$PROJECT_ROOT/version.json" 2>/dev/null || true)"
 fi
