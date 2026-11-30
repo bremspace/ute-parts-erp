@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Sync\Services\HybridSyncProcessorService;
 use App\Modules\Sync\Services\SyncMediaService;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\SkuVariant;
@@ -9,8 +10,10 @@ use App\Modules\Wms\Services\ProductImageHostService;
 use App\Modules\Wms\Services\ProductImageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ProductImageHostTest extends TestCase
@@ -117,5 +120,59 @@ class ProductImageHostTest extends TestCase
 
         $this->assertSame(1, $result['queued']);
         $this->assertDatabaseHas('hybrid_sync_outbox', ['event_type' => 'media.upload']);
+    }
+
+    public function test_media_upload_memakai_sync_uuid_bukan_id_lokal(): void
+    {
+        config(['sync.node_role' => 'cloud_storefront']);
+        Http::fake([
+            'https://img.uteparts.id/api/upload' => Http::response([
+                'success' => true,
+                'data' => [
+                    'url' => 'https://img.uteparts.id/produk/sku-uiq76b.webp',
+                    'thumb' => 'https://img.uteparts.id/produk/sku-uiq76b-thumb.webp',
+                    'path' => 'produk/sku-uiq76b.webp',
+                    'thumb_path' => 'produk/sku-uiq76b-thumb.webp',
+                ],
+            ]),
+        ]);
+
+        $produk = Produk::create([
+            'nama' => 'Produk Cloud',
+            'slug' => 'produk-cloud',
+            'harga_beli' => 1000,
+            'harga_jual_retail' => 2000,
+            'satuan' => 'pcs',
+            'is_active' => true,
+        ]);
+        // sync_uuid sengaja di-set lewat query builder: kolom ini bukan fillable
+        // dan observer akan mengisi UUID baru bila dikirim lewat create().
+        DB::table('produk')->where('id', $produk->id)->update(['sync_uuid' => 'abc-123']);
+        SkuVariant::create(['produk_id' => $produk->id, 'sku' => 'SKU-UIQ76B', 'is_active' => true]);
+
+        $im = imagecreatetruecolor(20, 20);
+        imagefill($im, 0, 0, imagecolorallocate($im, 255, 0, 0));
+        ob_start();
+        imagepng($im);
+        $bytes = ob_get_clean();
+        imagedestroy($im);
+
+        app(HybridSyncProcessorService::class)->process([
+            'sync_uuid' => (string) Str::uuid(),
+            'event_type' => 'media.upload',
+            'source_node' => 'CLIENT-01',
+            'created_at' => now()->toIso8601String(),
+            'payload' => [
+                'path' => 'produk/abc.webp',
+                'base64' => base64_encode($bytes),
+                'produk_id' => 999999, // ID lokal client yang salah di cloud
+                'produk_sync_uuid' => 'abc-123',
+                '_meta' => ['gambar' => '/storage/produk/abc.webp'],
+            ],
+        ]);
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://img.uteparts.id/api/upload'
+            && $request->header('X-SKU')[0] === 'sku-uiq76b');
+        $this->assertSame('https://img.uteparts.id/produk/sku-uiq76b.webp', $produk->fresh()->gambar);
     }
 }

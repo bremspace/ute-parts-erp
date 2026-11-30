@@ -39,7 +39,7 @@ class SyncMediaService
             })
             ->orderByDesc('id')
             ->limit(max(1, $limit))
-            ->get(['id', 'foto', 'gambar']);
+            ->get(['id', 'sync_uuid', 'foto', 'gambar']);
 
         foreach ($produk as $row) {
             $scanned++;
@@ -79,6 +79,7 @@ class SyncMediaService
                         'path' => $path,
                         'base64' => base64_encode($bytes),
                         'produk_id' => (int) $row->id,
+                        'produk_sync_uuid' => $row->getAttribute('sync_uuid') ?: null,
                         '_meta' => $attributes,
                     ]
                 );
