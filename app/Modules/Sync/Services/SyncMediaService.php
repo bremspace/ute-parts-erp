@@ -30,12 +30,14 @@ class SyncMediaService
         $queued = 0;
         $skipped = 0;
 
+        // Hanya produk yang benar-benar punya file lokal yang perlu dikirim.
+        // Urutkan dari ID terbesar: upload baru selalu masuk halaman pertama.
         $produk = Produk::query()
             ->where(function ($q) {
-                $q->whereNotNull('foto')->where('foto', '!=', '')
-                    ->orWhereNotNull('gambar')->where('gambar', '!=', '');
+                $q->where('gambar', 'like', '/storage/%')
+                    ->orWhere('foto', 'like', '%/storage/%');
             })
-            ->orderBy('id')
+            ->orderByDesc('id')
             ->limit(max(1, $limit))
             ->get(['id', 'foto', 'gambar']);
 

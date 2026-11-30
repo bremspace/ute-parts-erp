@@ -51,8 +51,9 @@ class ImagesBackfillToHostCommand extends Command
             }
 
             $foto = $produk->foto;
-            if (is_string($foto)) {
-                $foto = json_decode($foto, true);
+            if (! is_array($foto)) {
+                $raw = $produk->getRawOriginal('foto');
+                $foto = is_string($raw) ? json_decode($raw, true) : [];
             }
             $foto = is_array($foto) ? $foto : [];
             $index = $primaryPath ? 2 : 1;
