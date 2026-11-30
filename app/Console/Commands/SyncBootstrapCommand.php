@@ -126,6 +126,9 @@ class SyncBootstrapCommand extends Command
         $writeProgress('running', '', 0, 0, 'Menyiapkan tarik data dari cloud');
 
         $total = 0;
+        // Event yang gagal karena FK belum tersedia ditunda, bukan dibuang.
+        // Urutan bootstrap tidak bisa memuaskan semua referensi sekaligus.
+        $deferred = [];
         foreach ($tables as $info) {
             $table = (string) $info['table'];
             $count = (int) ($info['count'] ?? 0);
@@ -168,6 +171,7 @@ class SyncBootstrapCommand extends Command
                         $tableProcessed++;
                         $total++;
                     } else {
+                        $deferred[] = $event;
                         $this->warn('Gagal proses '.(string) ($event['sync_uuid'] ?? '-').': '.$result['message']);
                     }
                 }
@@ -180,6 +184,19 @@ class SyncBootstrapCommand extends Command
             $tablesDone++;
             $this->info("  {$table}: {$tableProcessed} baris tersinkron.");
             $writeProgress('running', $table, $tableProcessed, $count, "Selesai {$table}");
+        }
+
+        // Pass kedua: setelah semua tabel masuk, FK yang tadinya belum ada kini tersedia.
+        if ($deferred !== []) {
+            $this->info('Retry '.count($deferred).' event yang menunggu referensi...');
+            foreach ($deferred as $event) {
+                $result = $processor->process($event);
+                if ($result['success']) {
+                    $total++;
+                } else {
+                    $this->warn('Masih gagal '.(string) ($event['sync_uuid'] ?? '-').': '.$result['message']);
+                }
+            }
         }
 
         $writeProgress('done', '', $overallProcessed, $overallTotal, 'Tarik data dari cloud selesai');

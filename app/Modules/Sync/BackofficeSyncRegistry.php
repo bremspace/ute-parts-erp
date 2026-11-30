@@ -465,7 +465,9 @@ final class BackofficeSyncRegistry
             // CMS web konsumen
             'web_konsumen_settings' => [
                 'model' => WebKonsumenSetting::class,
-                'unique' => [['group_key', 'setting_key']],
+                // DB mendeklarasikan UNIQUE pada setting_key saja. Pakai kunci yang
+                // sama supaya upsert menemukan baris walau group_key berubah antar node.
+                'unique' => [['setting_key']],
             ],
             'web_articles' => [
                 'model' => WebArticle::class,

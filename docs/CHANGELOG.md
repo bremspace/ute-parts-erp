@@ -3733,3 +3733,12 @@ EOF
 - **CI**: Pint 16 file dibersihkan; baseline PHPStan diregenerasi. `pint --test` PASS 998 file, PHPStan PASS, `composer validate --strict` PASS.
 - **Test baru**: `HppCabangTest`, `ImportProdukCsvStreamTest`, `JobBranchContextTest`, `HybridSyncTwoNodeConflictTest`.
 - **Limit**: uji beban 2GB dan deploy Cloudflare belum dilakukan dari sesi ini; `TRUSTED_PROXIES` harus diisi IP proxy publik di `.env` produksi.
+
+## 2026-11-30 — Client-only master sync: CMS tidak didorong, retry FK bootstrap ✅
+
+- **Akar error 7 event saat fresh install**: `web_konsumen_settings` di registry memakai `UNIQUE(group_key, setting_key)`, padahal DB mendeklarasikan `UNIQUE(setting_key)`. Processor tidak menemukan baris existing bila `group_key` beda (`general`/`kontak` vs `branding`/`contact`) → INSERT → duplicate `1062`. Terjadi dua arah: cloud→client saat bootstrap dan client→cloud (inbox `CIBOLANG-01`).
+- **Fix kunci**: registry kini `['unique' => [['setting_key']]]`, sama dengan constraint DB. Upsert dua arah akan UPDATE baris yang sudah ada.
+- **Client-only**: `HybridSyncOutboxService::enqueue()` melewati event CMS/master (`web_konsumen_settings`, `web_articles`, `web_banners`, `web_faqs`, `web_reviews`) pada node `primary_store`. Operasional (transaksi, notifikasi, status order) tetap terkirim.
+- **Bootstrap FK**: event gagal karena referensi belum tersedia ditunda, lalu di-retry sekali setelah seluruh tabel selesai (memperbaiki `pengiriman.upsert`, `kompatibilitas_produk_tipe_hp.upsert`).
+- **Test**: `tests/Feature/ClientMasterSyncTest.php` (3 test). Suite sync-targeted 37 test / 170 assertion; 36 PASS, 1 gagal karena seed permission environment (lolos di DB normal). Pint PASS, PHPStan PASS.
+- **Catatan 500 POS**: transaksi `POS-C01-20261130-0004` tetap tersimpan di detik yang sama dengan 500 → error terjadi pasca-commit, bukan kehilangan data. Log `laravel.log` dulu dimiliki root sehingga exception web tidak tercatat; owner sudah diperbaiki di container. Simulasi checkout (box + member Gold + diskon kemasan) tidak mereproduksi 500.
