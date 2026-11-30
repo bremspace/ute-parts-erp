@@ -11,12 +11,32 @@ use Illuminate\Support\Str;
 class HybridSyncOutboxService
 {
     /**
+     * Tabel CMS/master yang hanya dipublikasikan cloud. Node client (primary_store)
+     * adalah konsumen: jangan mengirim perubahan master ke cloud — itu memicu
+     * konflik duplicate key dan bertentangan dengan peran cloud sebagai master.
+     */
+    private const CLOUD_ONLY_TABLES = [
+        'web_konsumen_settings',
+        'web_articles',
+        'web_banners',
+        'web_faqs',
+        'web_reviews',
+    ];
+
+    /**
      * Enqueue data to outbox and dispatch background push job only when node acts as active pusher.
      */
     public function enqueue(string $eventType, Model $entity, array $payload, ?int $cabangId = null): ?HybridSyncOutbox
     {
         if (SyncExecutionGuard::isSuppressed() || ! config('sync.enabled')) {
             return null;
+        }
+
+        if (config('sync.node_role') === 'primary_store') {
+            $table = explode('.', $eventType, 2)[0];
+            if (in_array($table, self::CLOUD_ONLY_TABLES, true)) {
+                return null;
+            }
         }
 
         // Self-healing runtime: database node lama bisa punya migrasi "ran"
