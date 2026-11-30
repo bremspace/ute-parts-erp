@@ -46,6 +46,8 @@ install -d -m 0755 -o www-data -g www-data "$FILE_DIR"
 install -d -m 0755 -o www-data -g www-data "$APP_DIR"
 install -d -m 0755 -o www-data -g www-data /srv/img/logs
 install -m 0644 -o www-data -g www-data "$SCRIPT_DIR/public/index.php" "$APP_DIR/index.php"
+# Front-controller: /index.php harus ada di root Nginx.
+ln -sfn "$APP_DIR/index.php" /srv/img/index.php
 
 # Token mesin untuk cloud (dibuat sekali, ditampilkan di akhir).
 MACHINE_TOKEN="$(openssl rand -hex 24)"
