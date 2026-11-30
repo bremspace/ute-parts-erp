@@ -64,6 +64,7 @@
 </head>
 @php
     $__cabangAksesList = auth()->check() ? auth()->user()->daftarCabangAkses() : collect();
+    $__isHq = auth()->check() && auth()->user()->hasAnyRole(['super-admin', 'owner', 'finance', 'marketing', 'kelola-hr']);
 @endphp
 <body class="bg-[var(--up-bg-root)] text-[var(--up-text-main)] font-sans antialiased h-screen h-[100dvh] flex flex-col overflow-hidden selection:bg-up-primary selection:text-white"
       x-data="sidebarManager()"
@@ -117,7 +118,8 @@
                             {{ session('cabang_nama', 'Cabang Pusat (CBG-01)') }}
                         </span>
                     </div>
-                    @if($__cabangAksesList->count() > 1)
+                    {{-- HQ tetap boleh mengganti cabang walau saat ini hanya satu yang aktif --}}
+                    @if($__cabangAksesList->count() > 1 || $__isHq)
                         <button
                             type="button"
                             class="sidebar-branch-ganti text-[11px] font-semibold text-up-primary hover:text-indigo-400 cursor-pointer transition-colors"
@@ -801,9 +803,9 @@
                         <!-- Hybrid Sync: status realtime + akses detail, tampil di semua halaman -->
                         <x-prism.sync-badge :compact="true" :detail-url="route('sync.dashboard')" class="shrink-0" />
 
-                        <!-- Hybrid Sync Node Role Badge -->
-                        <div class="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider {{ config('sync.node_role') === 'primary_store' ? 'bg-up-primary/10 text-up-primary border-up-primary/30' : 'bg-sky-500/10 text-sky-400 border-sky-500/30' }}" title="Hybrid Sync Node: {{ config('sync.node_id') }} ({{ config('sync.node_role') }})">
-                            <span>{{ config('sync.node_role') === 'primary_store' ? '🏪 Toko Lokal' : '☁️ Cloud VPS' }}</span>
+                        <!-- Hybrid Sync Node Role Badge — selalu terlihat supaya jelas ini cloud atau client -->
+                        <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider {{ config('sync.node_role') === 'primary_store' ? 'bg-up-primary/10 text-up-primary border-up-primary/30' : 'bg-sky-500/10 text-sky-400 border-sky-500/30' }}" title="Node: {{ config('sync.node_id') }} ({{ config('sync.node_role') }})">
+                            <span>{{ config('sync.node_role') === 'primary_store' ? '🏪 Client · '.strtoupper((string) config('sync.node_id')) : '☁️ Cloud · '.strtoupper((string) config('app.name', 'UTEPARTS')) }}</span>
                         </div>
                     @endif
 
