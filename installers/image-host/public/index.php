@@ -138,6 +138,28 @@ function writeHotlink(): void
     @shell_exec('sudo -n /usr/sbin/nginx -t >/dev/null 2>&1 && sudo -n /usr/sbin/nginx -s reload >/dev/null 2>&1');
 }
 
+function toWebP(string $bytes): string
+{
+    $info = @getimagesizefromstring($bytes);
+    if ($info && ($info['mime'] ?? '') === 'image/webp') {
+        return $bytes;
+    }
+
+    $image = @imagecreatefromstring($bytes);
+    if (! $image) {
+        throw new RuntimeException('Format gambar tidak dikenali.');
+    }
+    ob_start();
+    $ok = @imagewebp($image, null, 82);
+    $out = ob_get_clean();
+    imagedestroy($image);
+    if (! $ok || ! is_string($out) || $out === '') {
+        throw new RuntimeException('Gagal mengonversi gambar ke WebP.');
+    }
+
+    return $out;
+}
+
 function storeUpload(string $sku, int $index, bool $thumb, string $bytes, string $actor): array
 {
     if (strlen($bytes) < 16 || strlen($bytes) > 3 * 1024 * 1024) {
@@ -146,6 +168,7 @@ function storeUpload(string $sku, int $index, bool $thumb, string $bytes, string
     if (@getimagesizefromstring($bytes) === false) {
         throw new RuntimeException('Isi file bukan gambar valid.');
     }
+    $bytes = toWebP($bytes);
 
     $name = fileName($sku, $index, $thumb);
     if (! is_dir(FILE_DIR)) {
