@@ -44,6 +44,16 @@ Installer akan bertanya:
 
 Untuk Tunnel, record DNS tetap **proxied** (orange cloud) dan CNAME ke `<tunnel-id>.cfargotunnel.com` — itu normal. Mode DNS-01 tidak perlu mengubahnya ke DNS-only.
 
+Pada mode Tunnel, Nginx lokal **sengaja tidak** mengalihkan HTTP ke HTTPS. TLS diakhiri di Cloudflare edge, origin tetap HTTP supaya tidak terjadi loop redirect lewat tunnel. URL publik tetap `https://img.uteparts.id/...`.
+
+Uji lokal:
+
+```bash
+curl -I -H "Host: img.uteparts.id" http://127.0.0.1/panel
+```
+
+Hasil yang benar: `200` atau `302` ke halaman login. Kalau masih `301 → https://...`, berarti konfigurasi lama masih aktif — jalankan ulang installer setelah `git pull`.
+
 Di akhir installer akan tampil:
 
 ```

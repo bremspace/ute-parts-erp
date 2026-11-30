@@ -122,7 +122,9 @@ else
         -m "$EMAIL" -d "$DOMAIN" || true
 fi
 
-if [[ -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]]; then
+# Mode Tunnel: TLS di-terminate Cloudflare edge. Origin tetap HTTP saja,
+# jangan redirect HTTP→HTTPS (bisa loop lewat tunnel).
+if [[ "$USE_CF_DNS" -eq 0 && -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]]; then
 cat > /etc/nginx/sites-available/img-uteparts <<NGINX
 server {
     listen 80;
