@@ -17,6 +17,7 @@ Seluruh file installer, launcher lokal, dan skrip deployment VPS kini dirapikan 
 | **HP Android (Tanpa Root)** | Android Termux | `bash installers/local/android-termux/start-termux.sh` |
 | **VPS Produksi Baru (Full Stack + SSL + OpenWA)** | Ubuntu 24.04 LTS | `sudo bash installers/vps/install.sh` |
 | **VPS Khusus OpenWA (Terpisah)** | Ubuntu 24.04 LTS | `sudo bash installers/vps/install-openwa-only.sh` |
+| **VPS Khusus Host Gambar (`img.uteparts.id`)** | Ubuntu 24.04 LTS | `sudo bash installers/image-host/install.sh` — lihat `installers/image-host/README.md` |
 | **VPS Produksi (TUI Interaktif Alternatif)** | Ubuntu 22.04 / 24.04 | `sudo bash installers/vps/start-install-vps.sh` |
 
 ---
@@ -32,7 +33,8 @@ installers/
 │   ├── linux/                         #    - Khusus Linux & macOS (.sh)
 │   └── android-termux/                #    - Khusus HP Android via Termux (.sh)
 ├── vps/                               # 3. Installer, deploy & recovery VPS produksi
-└── archive/                           # 4. Skrip lama/legacy (sudah digantikan)
+├── image-host/                        # 4. VPS khusus foto produk (img.uteparts.id)
+└── archive/                           # 5. Skrip lama/legacy (sudah digantikan)
 ```
 
 ---

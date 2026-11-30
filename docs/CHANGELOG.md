@@ -3766,3 +3766,9 @@ EOF
 - Installer host gambar baru di `installers/image-host/`: Nginx + PHP-FPM + SQLite, panel login dengan role `admin/uploader/viewer`, token mesin, upload manual, log, dan hotlink protection berbasis Referer yang diatur dari panel.
 - Test: `tests/Feature/ProductImageHostTest.php` (4 test / 9 assertion). Bersama suite sync = 13 test / 33 assertion PASS. Pint PASS, PHPStan PASS, `bash -n` PASS.
 - Catatan: image VPS belum di-deploy dari sesi ini (kredensial VPS gambar belum diberikan). Token mesin harus disalin dari panel ke cloud via Pengaturan → Integrasi.
+
+### 2026-11-30 — Lanjutan installer image-host
+
+- README lengkap ditambahkan di `installers/image-host/README.md` dan terhubung dari `installers/README.md`.
+- Perbaikan Nginx: `location /` memakai `try_files ... /index.php`, plus blok `location ~ \.php$` — panel dan API tidak lagi 404.
+- Upload manual dari panel dikonversi ke WebP sebelum disimpan, sehingga semua file mengikuti konvensi `*.webp`.
