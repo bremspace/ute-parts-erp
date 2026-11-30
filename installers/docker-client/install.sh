@@ -317,7 +317,11 @@ fi
 # --------------------------- build -------------------------------------------
 echo ""
 echo "[STEP] Build image ute-parts-client:latest ..."
-BUILD_COMMIT="$(git -C "$PROJECT_ROOT" rev-parse --short HEAD 2>/dev/null || echo dev)"
+BUILD_COMMIT="$(git -C "$PROJECT_ROOT" rev-parse --short HEAD 2>/dev/null || true)"
+if [ -z "$BUILD_COMMIT" ] && [ -f "$PROJECT_ROOT/version.json" ]; then
+    BUILD_COMMIT="$(php -r '$j=json_decode(file_get_contents($argv[1]),true); echo $j["commit"] ?? "";' "$PROJECT_ROOT/version.json" 2>/dev/null || true)"
+fi
+[ -n "$BUILD_COMMIT" ] || BUILD_COMMIT="dev"
 docker build --build-arg "VERSION_COMMIT=$BUILD_COMMIT" -t ute-parts-client:latest -f "$SCRIPT_DIR/Dockerfile" "$PROJECT_ROOT"
 
 echo "[STEP] Menjalankan service app + mysql ..."
