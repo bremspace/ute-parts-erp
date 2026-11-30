@@ -102,7 +102,8 @@ cat > /etc/nginx/sites-available/img-uteparts <<NGINX
 server {
     listen 80;
     server_name ${DOMAIN};
-    return 301 https://\$host\$request_uri;
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 301 https://\$host\$request_uri; }
 }
 server {
     listen 443 ssl http2;
@@ -117,6 +118,9 @@ server {
         add_header Cache-Control "public, max-age=31536000, immutable";
     }
     location / {
+        try_files \$uri \$uri/ /index.php?\$query_string;
+    }
+    location ~ \.php\$ {
         include snippets/fastcgi-php.conf;
         fastcgi_pass unix:${PHP_FPM_SOCK};
     }
@@ -131,7 +135,13 @@ nginx -t
 systemctl reload nginx
 
 echo "SELESAI"
-echo "Panel   : https://${DOMAIN}/panel"
+if [[ -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]]; then
+    echo "Panel   : https://${DOMAIN}/panel"
+else
+    echo "[PERINGATAN] Sertifikat belum terbit. Cek DNS ${DOMAIN}: harus DNS-only (abu-abu di Cloudflare), bukan Proxied."
+    echo "Panel sementara: http://${DOMAIN}/panel"
+    echo "Setelah DNS diperbaiki, jalankan ulang: cd installers/image-host && sudo bash install.sh"
+fi
 echo "Admin   : ${ADMIN_USER}"
 echo "Token mesin untuk cloud (simpan di Pengaturan → Integrasi):"
 echo "${MACHINE_TOKEN}"
