@@ -275,6 +275,13 @@ try {
     Write-Host "[STEP] Build image ute-parts-client:latest ..." -ForegroundColor Cyan
     $buildCommit = (& git -C $ProjectDir rev-parse --short HEAD 2>$null | Select-Object -First 1)
     if (-not $buildCommit) {
+        # GitHub ZIP tidak punya .git. Ambil commit main terbaru dari API.
+        try {
+            $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/bremspace/ute-parts-erp/commits/main' -Headers @{ 'User-Agent' = 'ute-parts-installer' } -TimeoutSec 15
+            if ($release.sha) { $buildCommit = $release.sha.Substring(0, [Math]::Min(8, $release.sha.Length)) }
+        } catch { }
+    }
+    if (-not $buildCommit) {
         $versionFile = Join-Path $ProjectDir "version.json"
         if (Test-Path $versionFile) {
             $buildCommit = ((Get-Content $versionFile -Raw | ConvertFrom-Json).commit)
