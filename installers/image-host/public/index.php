@@ -271,7 +271,7 @@ if ($uri === '/' || $uri === '/panel') {
 
     $user = currentUser();
     echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Img Host Panel</title>';
-    echo '<style>body{font-family:system-ui;background:#0b1120;color:#e5e7eb;margin:0;padding:24px}card{display:block;background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin-bottom:16px}input,select,button{font:inherit;padding:8px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#e5e7eb}button{background:#5b4fe9;cursor:pointer} table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid #1f2937;text-align:left}a{color:#93c5fd}</style></head><body>';
+    echo '<style>body{font-family:system-ui;background:#0b1120;color:#e5e7eb;margin:0;padding:24px;max-width:1180px;margin:auto}h2{margin-top:0}card{display:block;background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin-bottom:16px}card.ok{border-color:#1fbf8f}card.bad{border-color:#ef4444}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}input,select,button{font:inherit;padding:8px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#e5e7eb}button,.ghost{background:#5b4fe9;cursor:pointer;color:white;border:none;padding:8px 12px;border-radius:8px}.ghost{background:#374151}button:hover{filter:brightness(1.15)}.inline{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px;border-bottom:1px solid #1f2937;text-align:left}tr:hover{background:#1f293755}a{color:#93c5fd;text-decoration:none}code.token{background:#0b1120;border:1px solid #374151;padding:4px 8px;border-radius:6px;word-break:break-all}.rows{max-height:220px;overflow:auto;margin-top:8px}.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #1f2937;font-size:12px}.muted{color:#9ca3af;font-size:12px}.search{width:100%;margin-bottom:8px}</style></head><body>';
     echo '<h2>img.uteparts.id — Panel Gambar</h2>';
 
     if (! $user) {
@@ -312,7 +312,21 @@ if ($uri === '/' || $uri === '/panel') {
                 $token = bin2hex(random_bytes(24));
                 $s = db()->prepare('INSERT INTO tokens(label,hash,created_at) VALUES(?,?,?)');
                 $s->execute([(string) ($_POST['label'] ?? 'token'), hash('sha256', $token), date('Y-m-d H:i:s')]);
-                echo '<card>Token baru (tampil sekali): <code>'.htmlspecialchars($token).'</code></card>';
+                $_SESSION['revealed_token'] = $token;
+                echo '<card class="ok">Token baru: <code class="token">'.htmlspecialchars($token).'</code></card>';
+            } elseif ($action === 'reveal_token' && $role === 'admin') {
+                $s = db()->prepare('SELECT password FROM users WHERE id=?');
+                $s->execute([(int) $user['id']]);
+                $hash = (string) $s->fetchColumn();
+                if (! password_verify((string) ($_POST['verify_password'] ?? ''), $hash)) {
+                    echo '<card class="bad">Password salah. Token tidak ditampilkan.</card>';
+                } else {
+                    echo '<card class="ok">Token aktif (hash tersimpan):</card>';
+                    $s = db()->query('SELECT label,hash,created_at FROM tokens ORDER BY id DESC LIMIT 20');
+                    foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $t) {
+                        echo '<div class="row"><b>'.htmlspecialchars((string) $t['label']).'</b><code>'.htmlspecialchars((string) $t['hash']).'</code><span>'.htmlspecialchars((string) $t['created_at']).'</span></div>';
+                    }
+                }
             } elseif ($action === 'add_user' && $role === 'admin') {
                 $s = db()->prepare('INSERT INTO users(username,password,role,created_at) VALUES(?,?,?,?)');
                 $s->execute([
@@ -333,7 +347,7 @@ if ($uri === '/' || $uri === '/panel') {
     echo 'SKU <input name="sku" placeholder="039438" required> Index <input type="number" name="index" value="1" min="1" style="width:70px"> ';
     echo '<label><input type="checkbox" name="thumb" value="1"> thumbnail</label> <input type="file" name="file" accept="image/*" required> <button>Upload</button></form></card>';
 
-    echo '<card><h3>Daftar file</h3><table><tr><th>Nama</th><th>URL</th><th>Ukuran</th><th></th></tr>';
+    echo '<card><h3>Daftar file</h3><input class="search" id="fileSearch" placeholder="Cari SKU / nama file..." oninput="filterFiles()"><table id="fileTable"><thead><tr><th>Nama</th><th>URL</th><th>Ukuran</th><th></th></tr></thead><tbody>';
     foreach (glob(FILE_DIR.'/*') ?: [] as $path) {
         if (! is_file($path)) {
             continue;
@@ -345,17 +359,24 @@ if ($uri === '/' || $uri === '/panel') {
         }
         echo '</td></tr>';
     }
-    echo '</table></card>';
+    echo '</tbody></table><p class="muted" id="fileCount"></p></card>';
+    echo '<script>function filterFiles(){var q=document.getElementById("fileSearch").value.toLowerCase();var rows=document.querySelectorAll("#fileTable tbody tr");var n=0;rows.forEach(function(r){var show=r.innerText.toLowerCase().indexOf(q)>-1;r.style.display=show?"":"none";if(show)n++;});document.getElementById("fileCount").textContent=n+" file";}filterFiles();</script>';
 
     if ($user['role'] === 'admin') {
         echo '<card><h3>Domain hotlink yang diizinkan</h3><form method="post"><input type="hidden" name="action" value="save_domains"><input name="domains" style="width:70%" value="'.htmlspecialchars(setting('allowed_domains', 'uteparts.id,localhost,127.0.0.1')).'"><button>Simpan</button></form>';
         echo '<p style="font-size:12px">Pisahkan koma. Referer kosong (buka langsung) tetap diizinkan.</p></card>';
-        echo '<card><h3>Token mesin</h3><form method="post"><input type="hidden" name="action" value="add_token"><input name="label" placeholder="cloud-vps"><button>Buat token</button></form>';
-        $s = db()->query('SELECT label,created_at FROM tokens ORDER BY id DESC LIMIT 20');
-        foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $t) {
-            echo '<div>'.htmlspecialchars((string) $t['label']).' · '.htmlspecialchars((string) $t['created_at']).'</div>';
+        echo '<card><h3>Token mesin</h3><form method="post" class="inline"><input type="hidden" name="action" value="add_token"><input name="label" placeholder="cloud-vps"><button>Buat token</button></form>';
+        if (! empty($_SESSION['revealed_token'])) {
+            echo '<div class="ok">Token baru: <code class="token">'.htmlspecialchars((string) $_SESSION['revealed_token']).'</code></div>';
+            unset($_SESSION['revealed_token']);
         }
-        echo '</card>';
+        echo '<form method="post" class="inline" onsubmit="return confirm(\'Tampilkan hash token aktif?\')"><input type="hidden" name="action" value="reveal_token"><input type="password" name="verify_password" placeholder="Password admin untuk verifikasi"><button class="ghost">Lihat token</button></form>';
+        $s = db()->query('SELECT label,created_at FROM tokens ORDER BY id DESC LIMIT 20');
+        echo '<div class="rows">';
+        foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $t) {
+            echo '<div class="row"><b>'.htmlspecialchars((string) $t['label']).'</b><span>'.htmlspecialchars((string) $t['created_at']).'</span></div>';
+        }
+        echo '</div></card>';
         echo '<card><h3>Akun</h3><form method="post"><input type="hidden" name="action" value="add_user"><input name="username" placeholder="username"> <input type="password" name="password" placeholder="password"> <select name="role"><option>uploader</option><option>viewer</option><option>admin</option></select> <button>Tambah</button></form>';
         $s = db()->query('SELECT username,role FROM users ORDER BY id');
         foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $u2) {
