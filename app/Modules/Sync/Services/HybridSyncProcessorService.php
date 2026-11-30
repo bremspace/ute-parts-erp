@@ -228,20 +228,58 @@ class HybridSyncProcessorService
 
         $host = app(ProductImageHostService::class);
         if ($host->enabled()) {
+            // ID produk lokal client BERBEDA dengan ID cloud. Selalu pakai
+            // sync_uuid bila tersedia; raw ID hanya fallback data lama.
+            $produk = null;
+            $syncUuid = trim((string) ($payload['produk_sync_uuid'] ?? ''));
+            if ($syncUuid !== '') {
+                $produk = Produk::where('sync_uuid', $syncUuid)->first();
+            }
             $produkId = (int) ($payload['produk_id'] ?? 0);
-            $produk = $produkId > 0 ? Produk::find($produkId) : null;
+            if (! $produk && $produkId > 0) {
+                $produk = Produk::find($produkId);
+            }
+
             $sku = $produk?->skuVariants()->value('sku') ?: $produk?->barcode ?: 'produk-'.$produkId;
             $index = 1;
             if (preg_match('/[_\-\s](\d+)$/', pathinfo($path, PATHINFO_FILENAME), $m)) {
                 $index = max(1, (int) $m[1]);
             }
-            $host->upload(
+            $isThumb = str_ends_with($path, '-thumb.webp') || str_ends_with($path, '_thumb.webp');
+            $uploaded = $host->upload(
                 ProductImageService::sanitizeSku((string) $sku),
                 $index,
                 $bytes,
                 'image/webp',
-                str_ends_with($path, '-thumb.webp') || str_ends_with($path, '_thumb.webp')
+                $isThumb
             );
+
+            // Simpan URL absolut hasil host gambar ke data produk cloud.
+            if ($produk && ! $isThumb) {
+                $foto = $payload['_meta']['foto'] ?? null;
+                if (is_string($foto)) {
+                    $foto = json_decode($foto, true);
+                }
+                if (is_array($foto)) {
+                    foreach ($foto as &$item) {
+                        if (! is_array($item)) {
+                            continue;
+                        }
+                        $itemUrl = (string) ($item['url'] ?? $item['path'] ?? '');
+                        if ($itemUrl !== '' && (str_ends_with($itemUrl, $path) || $itemUrl === '/storage/'.$path)) {
+                            $item['url'] = $uploaded['url'];
+                            $item['thumb'] = $uploaded['thumb'];
+                            $item['path'] = null;
+                            $item['thumb_path'] = null;
+                        }
+                    }
+                    unset($item);
+                    $produk->update(['foto' => $foto]);
+                }
+                if ($payload['_meta']['gambar'] ?? null) {
+                    $produk->update(['gambar' => $uploaded['url']]);
+                }
+            }
 
             return;
         }
