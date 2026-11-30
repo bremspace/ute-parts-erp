@@ -10,6 +10,7 @@ use App\Modules\Wms\Services\ProductImageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProductImageHostTest extends TestCase
@@ -93,5 +94,28 @@ class ProductImageHostTest extends TestCase
         $result = app(SyncMediaService::class)->syncProdukPhotos();
 
         $this->assertSame(['scanned' => 0, 'queued' => 0, 'skipped' => 0], $result);
+    }
+
+    public function test_upload_baru_local_mau_masuk_outbox_media(): void
+    {
+        config(['imagehost.enabled' => false]);
+        Storage::fake('public');
+        config(['sync.enabled' => true, 'sync.node_role' => 'primary_store']);
+        Storage::disk('public')->put('produk/test.webp', str_repeat('x', 32));
+
+        Produk::create([
+            'nama' => 'Produk Upload Baru',
+            'slug' => 'produk-upload-baru',
+            'harga_beli' => 1000,
+            'harga_jual_retail' => 2000,
+            'satuan' => 'pcs',
+            'is_active' => true,
+            'gambar' => '/storage/produk/test.webp',
+        ]);
+
+        $result = app(SyncMediaService::class)->syncProdukPhotos(500);
+
+        $this->assertSame(1, $result['queued']);
+        $this->assertDatabaseHas('hybrid_sync_outbox', ['event_type' => 'media.upload']);
     }
 }
