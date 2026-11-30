@@ -3742,3 +3742,9 @@ EOF
 - **Bootstrap FK**: event gagal karena referensi belum tersedia ditunda, lalu di-retry sekali setelah seluruh tabel selesai (memperbaiki `pengiriman.upsert`, `kompatibilitas_produk_tipe_hp.upsert`).
 - **Test**: `tests/Feature/ClientMasterSyncTest.php` (3 test). Suite sync-targeted 37 test / 170 assertion; 36 PASS, 1 gagal karena seed permission environment (lolos di DB normal). Pint PASS, PHPStan PASS.
 - **Catatan 500 POS**: transaksi `POS-C01-20261130-0004` tetap tersimpan di detik yang sama dengan 500 → error terjadi pasca-commit, bukan kehilangan data. Log `laravel.log` dulu dimiliki root sehingga exception web tidak tercatat; owner sudah diperbaiki di container. Simulasi checkout (box + member Gold + diskon kemasan) tidak mereproduksi 500.
+
+## 2026-11-30 — Identitas node di UI backoffice ✅
+
+- Badge peran node di topbar dulu `hidden sm:flex`, jadi tidak terlihat di layar kecil. Sekarang selalu tampil: `☁️ CLOUD · <APP_NAME>` untuk `cloud_storefront`, `🏪 CLIENT · <NODE_ID>` untuk `primary_store`.
+- Tombol **Ganti** cabang kini muncul juga untuk role HQ (`owner/super-admin/finance/marketing/kelola-hr`) walau hanya satu cabang aktif.
+- Test: `tests/Feature/CloudNodeBadgeTest.php` (2 test / 8 assertion PASS). Pint PASS, `view:cache` OK.
