@@ -127,10 +127,11 @@ window.QzPrint = {
     if (!name) throw new Error('QZ Tray: tidak ada printer default');
 
     const data = bytes instanceof Uint8Array ? Array.from(bytes) : bytes;
-    const config = qz.configs.create(name, { units: 'mm' });
+    // API QZ: qz.print(configs, data). config dari qz.configs.create(name)
+    const config = qz.configs.create(name, { units: 'mm', margin: 0 });
 
     await withTimeout(
-      qz.print.send({ type: 'raw', data: data }, config),
+      qz.print(config, [{ type: 'raw', data: data }]),
       15000,
       'QZ print'
     );
