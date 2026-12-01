@@ -908,6 +908,42 @@ Route::get('/pengaturan/{tab?}', function (?string $tab = null) {
 // Inisialisasi client baru: hanya butuh auth (cabang belum ada, setup belum selesai).
 Route::prefix('app')->middleware(['auth'])->group(function () {
     Route::get('/client-bootstrap', ClientBootstrap::class)->name('client.bootstrap');
+
+    // [AUDIT] HTML struk untuk QZ / browser — dipakai printer non-thermal
+    Route::get('/print/struk-html/{noTransaksi}', function (string $noTransaksi) {
+        $trx = \App\Modules\Pos\Models\Transaksi::where('no_transaksi', $noTransaksi)
+            ->firstOrFail();
+        $trx->loadMissing(['items.produk', 'cabang', 'pelanggan']);
+        $d = app(\App\Modules\Pos\Services\StrukTransaksiService::class)->build($trx);
+        $cfg = app(\App\Modules\Crm\Services\KonfigurasiService::class)->getStrukConfig();
+        $esc = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        $money = static fn ($v) => 'Rp '.number_format((float) $v, 0, ',', '.');
+
+        $rows = '';
+        foreach ($d['items'] as $it) {
+            $rows .= '<div style="margin:6px 0"><div style="font-weight:700">'.$esc($it['nama']).'</div>'
+                .'<div>'.$it['qty'].' x '.$money($it['harga']).' = '.$money($it['subtotal']).'</div></div>';
+        }
+
+        $html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Struk '.$esc($trx->no_transaksi).'</title>'
+            .'<style>@page{size:80mm auto;margin:5mm}body{font-family:Consolas,monospace;font-size:12px;color:#000;width:70mm;margin:0 auto}'
+            .'h1{font-size:18px;text-align:center;margin:0 0 4px}.center{text-align:center}.line{border-top:1px dashed #000;margin:6px 0}'
+            .'.row{display:flex;justify-content:space-between}.total{font-size:16px;font-weight:800}</style></head><body>'
+            .'<h1>'.$esc($cfg['nama_toko'] ?? 'BREMSPACE').'</h1>'
+            .'<div class="center">'.$esc($cfg['slogan'] ?? '').'</div>'
+            .'<div class="center">'.$esc($cfg['alamat'] ?? '').' '.$esc($cfg['telepon'] ?? '').'</div>'
+            .'<div class="line"></div>'
+            .'<div class="row"><span>No. TRX</span><span>'.$esc($trx->no_transaksi).'</span></div>'
+            .'<div class="row"><span>Tanggal</span><span>'.$esc($trx->created_at?->format('d/m/Y H:i')).'</span></div>'
+            .'<div class="row"><span>Pelanggan</span><span>'.$esc($trx->pelanggan?->nama ?? 'Umum').'</span></div>'
+            .'<div class="line"></div>'.$rows.'<div class="line"></div>'
+            .'<div class="row"><span>Subtotal</span><span>'.$money($d['subtotal']).'</span></div>'
+            .'<div class="row total"><span>TOTAL</span><span>'.$money($d['total']).'</span></div>'
+            .'<div class="line"></div><div class="center">'.htmlspecialchars((string) ($cfg['footer_text'] ?? 'Terima kasih'), ENT_QUOTES, 'UTF-8').'</div>'
+            .'</body></html>';
+
+        return response($html, 200)->header('Content-Type', 'text/html; charset=UTF-8');
+    })->name('print.struk.html');
 });
 
 Route::prefix('app')->middleware(['auth', 'cabang.selected', 'setup.completed'])->group(function () {

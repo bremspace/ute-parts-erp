@@ -138,6 +138,21 @@ window.QzPrint = {
     return name;
   },
 
+  /** Cetak HTML dari URL (untuk printer non-thermal / inkjet). */
+  async printUrl(url, printerName) {
+    await this.connect();
+    const qz = await loadQzScript();
+    let name = (printerName || '').trim() || await this.defaultPrinter();
+    if (!name) throw new Error('QZ Tray: tidak ada printer default');
+    const config = qz.configs.create(name, { units: 'mm', margin: 0 });
+    await withTimeout(
+      qz.print(config, [{ type: 'html', data: url }]),
+      15000,
+      'QZ print html'
+    );
+    return name;
+  },
+
   /** Tes cepat apakah QZ bisa dihubungi (untuk UI deteksi). */
   async probe() {
     try {

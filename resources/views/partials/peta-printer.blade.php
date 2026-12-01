@@ -35,6 +35,25 @@
         @endforeach
     </div>
 
+    <div class="mt-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+        <label class="block text-xs font-bold text-white mb-1">Mode Cetak Struk</label>
+        <div class="flex flex-wrap gap-3 text-xs">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="direct" class="accent-up-mint">
+                <span>Langsung (ESC/POS) — <span class="text-ink-400">printer thermal 58/80mm</span></span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="html" class="accent-up-mint">
+                <span>HTML via QZ — <span class="text-ink-400">printer inkjet/laser biasa (mis. Brother)</span></span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="browser" class="accent-up-mint">
+                <span>Dialog Browser — <span class="text-ink-400">pilih printer manual</span></span>
+            </label>
+        </div>
+        <p class="text-[10px] text-ink-400 mt-1">⚠ Printer seperti Brother DCP-T730DW bukan thermal — pilih <strong>HTML via QZ</strong> atau <strong>Dialog Browser</strong>, jangan "Langsung".</p>
+    </div>
+
     <div class="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" wire:click="simpanPengaturanPrinter" wire:loading.attr="disabled"
                 class="px-5 py-2.5 rounded-xl bg-up-mint hover:opacity-90 text-ink-950 font-bold text-xs cursor-pointer disabled:opacity-50">
