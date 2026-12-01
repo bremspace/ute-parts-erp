@@ -149,15 +149,17 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
                         <span x-text="isPrinting ? 'Mencetak...' : 'Cetak Struk'"></span>
                     </button>
-                    <button
-                        type="button"
-                        @click="choosePrinter()"
-                        :disabled="isPrinting"
-                        class="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-ink-200 font-semibold text-xs border border-white/10 cursor-pointer min-h-[42px] whitespace-nowrap transition active:scale-[0.98] disabled:opacity-50"
-                        title="Pilih printer Bluetooth dan jadikan default"
-                    >
-                        <span x-text="(pairedPrinterName || data.thermal_printer_name) ? 'Ganti Printer' : 'Pilih Printer'"></span>
-                    </button>
+                    @if(($mergedData['thermal_print_mode'] ?? '') !== 'agent')
+                        <button
+                            type="button"
+                            @click="choosePrinter()"
+                            :disabled="isPrinting"
+                            class="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-ink-200 font-semibold text-xs border border-white/10 cursor-pointer min-h-[42px] whitespace-nowrap transition active:scale-[0.98] disabled:opacity-50"
+                            title="Pilih printer Bluetooth dan jadikan default"
+                        >
+                            <span x-text="(pairedPrinterName || data.thermal_printer_name) ? 'Ganti Printer' : 'Pilih Printer'"></span>
+                        </button>
+                    @endif
                 </div>
 
                 @php
