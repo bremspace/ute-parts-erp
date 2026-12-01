@@ -197,6 +197,49 @@ function toWebP(string $bytes): string
     return $out;
 }
 
+function makeThumb(string $bytes, int $max = 320): string
+{
+    $info = @getimagesizefromstring($bytes);
+    if (! $info) {
+        throw new RuntimeException('Format gambar tidak dikenali.');
+    }
+
+    $src = @imagecreatefromstring($bytes);
+    if (! $src) {
+        throw new RuntimeException('Format gambar tidak dikenali.');
+    }
+
+    $w = imagesx($src);
+    $h = imagesy($src);
+    if ($w < 1 || $h < 1) {
+        imagedestroy($src);
+        throw new RuntimeException('Dimensi gambar tidak valid.');
+    }
+
+    $scale = min($max / $w, $max / $h, 1.0);
+    $nw = max(1, (int) round($w * $scale));
+    $nh = max(1, (int) round($h * $scale));
+
+    $dst = imagecreatetruecolor($nw, $nh);
+    imagealphablending($dst, false);
+    imagesavealpha($dst, true);
+    $transparent = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+    imagefill($dst, 0, 0, $transparent);
+    imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+
+    ob_start();
+    $ok = @imagewebp($dst, null, 80);
+    $out = ob_get_clean();
+    imagedestroy($src);
+    imagedestroy($dst);
+
+    if (! $ok || ! is_string($out) || $out === '') {
+        throw new RuntimeException('Gagal membuat thumbnail.');
+    }
+
+    return $out;
+}
+
 function storeUpload(string $sku, int $index, bool $thumb, string $bytes, string $actor): array
 {
     if (strlen($bytes) < 16 || strlen($bytes) > 3 * 1024 * 1024) {
@@ -213,6 +256,13 @@ function storeUpload(string $sku, int $index, bool $thumb, string $bytes, string
     }
     if (file_put_contents(FILE_DIR.'/'.$name, $bytes) === false) {
         throw new RuntimeException('Gagal menulis file.');
+    }
+
+    // Full upload selalu menghasilkan thumbnail agar panel/ERP tidak 404.
+    if (! $thumb) {
+        $thumbBytes = makeThumb($bytes);
+        $thumbName = fileName($sku, $index, true);
+        @file_put_contents(FILE_DIR.'/'.$thumbName, $thumbBytes);
     }
 
     log_act($actor, 'upload', $sku, $name);
@@ -471,7 +521,8 @@ if ($uri === '/' || $uri === '/panel') {
         }
         $name = basename($path);
         echo '<tr><td><input type="checkbox" name="names[]" value="'.htmlspecialchars($name).'" class="file-cb"></td>';
-        echo '<td><a href="/produk/'.rawurlencode($name).'" target="_blank"><img src="/produk/'.rawurlencode($name).'" alt="'.htmlspecialchars($name).'" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #1f2937" loading="lazy"></a></td>';
+        $v = (int) @filemtime($path);
+        echo '<td><a href="/produk/'.rawurlencode($name).'?v='.$v.'" target="_blank"><img src="/produk/'.rawurlencode($name).'?v='.$v.'" alt="'.htmlspecialchars($name).'" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #1f2937" loading="lazy"></a></td>';
         echo '<td>'.htmlspecialchars($name).'</td><td><a href="/produk/'.rawurlencode($name).'" target="_blank">buka</a></td><td>'.(int) filesize($path).'</td><td>';
         if (in_array((string) $user['role'], ['admin', 'uploader'], true)) {
             echo '<button type="button" onclick="deleteOne(\''.addslashes($name).'\')">Hapus</button>';
