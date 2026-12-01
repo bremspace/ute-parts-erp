@@ -560,6 +560,10 @@ class KonfigurasiService
             'show_brand' => true,
             'show_price' => true,
             'show_sku' => true,
+            // Printer Hardware (peta printer)
+            'thermal_printer_name' => '',
+            'thermal_bluetooth_mac' => '',
+            'thermal_auto_print' => false,
         ];
 
         $cfg = $this->get('label_qr_config');

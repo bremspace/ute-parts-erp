@@ -794,6 +794,7 @@ Route::get('/print-barcode', function (Request $request) {
         'show_price' => (bool) $request->query('show_price', $baseConfig['show_price'] ?? true),
         'show_sku' => (bool) $request->query('show_sku', $baseConfig['show_sku'] ?? true),
         'copies' => max(1, min(50, (int) $request->query('copies', 1))),
+        'thermal_printer_name' => (string) ($baseConfig['thermal_printer_name'] ?? ''),
     ];
 
     return view('modules.wms.barcode-label', [

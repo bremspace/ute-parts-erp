@@ -1,0 +1,55 @@
+{{-- [AUDIT] Peta Printer — satu default per jenis cetak --}}
+@php
+    $petaPrinter = [
+        ['field' => 'printer_struk', 'label' => '🧾 Struk Kasir / POS', 'ket' => '58mm & 80mm, faktur transaksi', 'warna' => 'up-mint'],
+        ['field' => 'printer_label_qr', 'label' => '🏷️ Label Barcode / QR SKU', 'ket' => 'Label produk 33×15mm dll', 'warna' => 'up-primary'],
+        ['field' => 'printer_label_pengiriman', 'label' => '📦 Label Pengiriman', 'ket' => 'Label ekspedisi / resi', 'warna' => 'up-amber'],
+        ['field' => 'printer_wms_doc', 'label' => '📄 Dokumen WMS', 'ket' => 'PO, GRN, berita acara', 'warna' => 'up-cyan'],
+        ['field' => 'printer_slip_gaji', 'label' => '💰 Slip Gaji', 'ket' => 'Payroll & komisi karyawan', 'warna' => 'up-mint'],
+        ['field' => 'printer_laporan', 'label' => '📊 Laporan Keuangan', 'ket' => 'Laporan, pajak, audit', 'warna' => 'up-primary'],
+    ];
+@endphp
+<x-prism.glass-card title="Peta Printer (Default per Jenis Cetak)"
+                    subtitle="Pilih printer untuk masing-masing jenis dokumen. Centang satu lalu Simpan — tidak perlu set ulang saat cetak.">
+    <div class="space-y-2">
+        @foreach($petaPrinter as $p)
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
+                <div class="sm:w-56 shrink-0">
+                    <p class="text-xs font-bold text-white">{{ $p['label'] }}</p>
+                    <p class="text-[10px] text-ink-400">{{ $p['ket'] }}</p>
+                </div>
+                <div class="flex items-center gap-2 flex-1 min-w-0">
+                    <select wire:model.live="printerForm.{{ $p['field'] }}"
+                            class="flex-1 min-w-0 px-3 py-2 rounded-xl glass-input text-xs text-white bg-ink-900/60 border border-white/10">
+                        <option value="">— Pakai printer default browser —</option>
+                        @foreach($detectedPrinters as $pn)
+                            <option value="{{ $pn }}" class="bg-ink-900 text-white">{{ $pn }}</option>
+                        @endforeach
+                    </select>
+                    <input type="text" wire:model.live="printerForm.{{ $p['field'] }}"
+                           placeholder="Atau ketik nama printer"
+                           class="w-40 px-3 py-2 rounded-xl glass-input text-xs text-white"
+                           title="Nama printer persis seperti di Windows/CUPS/QZ">
+                </div>
+            </div>
+        @endforeach
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" wire:click="simpanPengaturanPrinter" wire:loading.attr="disabled"
+                class="px-5 py-2.5 rounded-xl bg-up-mint hover:opacity-90 text-ink-950 font-bold text-xs cursor-pointer disabled:opacity-50">
+            <span wire:loading.remove wire:target="simpanPengaturanPrinter">💾 Simpan Peta Printer</span>
+            <span wire:loading wire:target="simpanPengaturanPrinter">Menyimpan…</span>
+        </button>
+        <button type="button" wire:click="deteksiPrinter" wire:loading.attr="disabled"
+                class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-ink-200 font-bold text-xs border border-white/10 cursor-pointer disabled:opacity-50">
+            🔍 Deteksi Printer PC
+        </button>
+        <span class="text-[10px] text-ink-400">Klik <strong>Deteksi</strong> dulu untuk mengisi dropdown dari printer yang terpasang.</span>
+    </div>
+
+    <p class="mt-2 text-[10px] text-ink-400">
+        💡 <strong>Cara pakai:</strong> Struk 58mm/80mm memakai printer baris pertama. Label memakai baris kedua/ketiga.
+        Klik <strong>Simpan Peta Printer</strong> sekali — semua pilihan tersimpan. KosongkanMeans fallback ke dialog cetak browser.
+    </p>
+</x-prism.glass-card>

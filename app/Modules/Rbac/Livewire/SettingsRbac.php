@@ -199,6 +199,13 @@ class SettingsRbac extends Component
         'thermal_bluetooth_mac' => '',
         'thermal_auto_print' => false,
         'thermal_print_mode' => 'direct',
+        // [AUDIT] Peta printer — satu default per jenis cetak
+        'printer_struk' => '',
+        'printer_label_qr' => '',
+        'printer_label_pengiriman' => '',
+        'printer_wms_doc' => '',
+        'printer_slip_gaji' => '',
+        'printer_laporan' => '',
     ];
 
     public array $wmsDocForm = [
@@ -951,6 +958,13 @@ class SettingsRbac extends Component
             'thermal_bluetooth_mac' => (string) ($strukCfg['thermal_bluetooth_mac'] ?? ''),
             'thermal_auto_print' => (bool) ($strukCfg['thermal_auto_print'] ?? false),
             'thermal_print_mode' => (string) ($strukCfg['thermal_print_mode'] ?? 'direct'),
+            // Peta printer per jenis cetak (dari config masing-masing)
+            'printer_struk' => (string) ($strukCfg['thermal_printer_name'] ?? ''),
+            'printer_label_qr' => (string) ($config->getLabelQrConfig()['thermal_printer_name'] ?? ''),
+            'printer_label_pengiriman' => (string) ($config->getLabelPengirimanConfig()['thermal_printer_name'] ?? ''),
+            'printer_wms_doc' => (string) ($config->getWmsDocConfig()['thermal_printer_name'] ?? ''),
+            'printer_slip_gaji' => (string) ($config->getSlipGajiConfig()['thermal_printer_name'] ?? ''),
+            'printer_laporan' => (string) ($config->getLaporanDocConfig()['thermal_printer_name'] ?? ''),
         ];
     }
 
@@ -1094,11 +1108,17 @@ class SettingsRbac extends Component
             'printerForm.label_margin_right' => 'required|numeric|min:0|max:20',
             'printerForm.struk_default_width' => 'required|in:80mm,58mm,a4',
             'printerForm.thermal_print_mode' => 'required|in:direct,browser',
+            'printerForm.printer_struk' => 'nullable|string|max:100',
+            'printerForm.printer_label_qr' => 'nullable|string|max:100',
+            'printerForm.printer_label_pengiriman' => 'nullable|string|max:100',
+            'printerForm.printer_wms_doc' => 'nullable|string|max:100',
+            'printerForm.printer_slip_gaji' => 'nullable|string|max:100',
+            'printerForm.printer_laporan' => 'nullable|string|max:100',
         ]);
 
         $config = app(KonfigurasiService::class);
 
-        $labelData = [
+        $labelData = array_merge($config->getLabelQrConfig(), [
             'preset' => $this->printerForm['label_preset'],
             'width' => (float) $this->printerForm['label_width'],
             'height' => (float) $this->printerForm['label_height'],
@@ -1109,12 +1129,13 @@ class SettingsRbac extends Component
             'show_brand' => (bool) $this->printerForm['label_show_brand'],
             'show_price' => (bool) $this->printerForm['label_show_price'],
             'show_sku' => (bool) $this->printerForm['label_show_sku'],
-        ];
+            'thermal_printer_name' => trim((string) ($this->printerForm['printer_label_qr'] ?? '')),
+        ]);
 
         $strukData = array_merge($config->getStrukConfig(), [
             'default_width' => $this->printerForm['struk_default_width'],
             'footer_text' => $this->printerForm['struk_footer'],
-            'thermal_printer_name' => $this->printerForm['thermal_printer_name'],
+            'thermal_printer_name' => trim((string) ($this->printerForm['printer_struk'] ?? '')),
             'thermal_bluetooth_mac' => $this->printerForm['thermal_bluetooth_mac'],
             'thermal_auto_print' => $this->printerForm['thermal_auto_print'],
             'thermal_print_mode' => $this->printerForm['thermal_print_mode'],
@@ -1122,6 +1143,31 @@ class SettingsRbac extends Component
 
         $config->set('label_qr_config', $labelData, 'Ukuran dan margin cetak label QR produk');
         $config->set('struk_config', $strukData, 'Pengaturan default struk transaksi kasir POS');
+
+        // [AUDIT] Peta printer per format: struk → A, label → B, dll.
+        $peta = [
+            'label_pengiriman_config' => 'printer_label_pengiriman',
+            'wms_doc_config' => 'printer_wms_doc',
+            'slip_gaji_config' => 'printer_slip_gaji',
+            'laporan_doc_config' => 'printer_laporan',
+        ];
+        foreach ($peta as $configKey => $field) {
+            $saved = $config->get($configKey);
+            $saved = is_array($saved) ? $saved : [];
+            $saved['thermal_printer_name'] = trim((string) ($this->printerForm[$field] ?? ''));
+            $config->set($configKey, $saved, 'Peta printer '.$configKey);
+
+            $formKey = [
+                'label_pengiriman_config' => 'labelPengirimanForm',
+                'wms_doc_config' => 'wmsDocForm',
+                'slip_gaji_config' => 'hrSlipForm',
+                'laporan_doc_config' => 'laporanDocForm',
+            ][$configKey];
+            $this->{$formKey}['thermal_printer_name'] = $saved['thermal_printer_name'];
+        }
+
+        // Sinkronkan field warisan ke form struk
+        $this->printerForm['thermal_printer_name'] = $strukData['thermal_printer_name'];
 
         // Sinkronkan ke strukForm
         $this->strukForm['default_width'] = $this->printerForm['struk_default_width'];

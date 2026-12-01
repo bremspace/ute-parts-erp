@@ -1144,6 +1144,10 @@
             </div>
 
             @endif
+
+            {{-- [AUDIT] Peta printer sekali, tampil di atas semua sub-tab format --}}
+            @include('partials.peta-printer', ['detectedPrinters' => $detectedPrinters])
+
             @if($printerSubTab === 'struk')
                 <!-- SUB-TAB 1: KUSTOMISASI TEMPLATE STRUK / FAKTUR KASIR -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
