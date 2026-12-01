@@ -47,11 +47,15 @@
                 <span>HTML via QZ — <span class="text-ink-400">printer inkjet/laser biasa (mis. Brother)</span></span>
             </label>
             <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="agent" class="accent-up-mint">
+                <span>Agen Lokal — <span class="text-ink-400">tanpa QZ/key, pilih printer per jenis</span></span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
                 <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="browser" class="accent-up-mint">
                 <span>Dialog Browser — <span class="text-ink-400">pilih printer manual</span></span>
             </label>
         </div>
-        <p class="text-[10px] text-ink-400 mt-1">⚠ Printer seperti Brother DCP-T730DW bukan thermal — pilih <strong>HTML via QZ</strong> atau <strong>Dialog Browser</strong>, jangan "Langsung".</p>
+        <p class="text-[10px] text-ink-400 mt-1">⚠ Printer seperti Brother DCP-T730DW bukan thermal — pilih <strong>Agen Lokal</strong>, <strong>HTML via QZ</strong>, atau <strong>Dialog Browser</strong>, jangan "Langsung".</p>
     </div>
 
     <div class="mt-3 flex flex-wrap items-center gap-2">
@@ -62,8 +66,23 @@
         </button>
         <button type="button" wire:click="deteksiPrinter" wire:loading.attr="disabled"
                 class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-ink-200 font-bold text-xs border border-white/10 cursor-pointer disabled:opacity-50">
-            🔍 Deteksi Printer PC
+            🔍 Deteksi Server
         </button>
+        <div x-data="{ status: '', busy: false }" class="contents" x-init="(async()=>{ if (window.PrintAgent && await window.PrintAgent.available()) status='Agen aktif'; })()">
+            <button type="button" :disabled="busy" @click="
+                busy = true;
+                try {
+                    const list = await window.PrintAgent.printers();
+                    $wire.setClientPrinters(list);
+                    status = list.length + ' printer dari Agen';
+                } catch (e) { status = e.message; }
+                finally { busy = false; }
+            "
+            class="px-4 py-2.5 rounded-xl bg-up-primary/15 hover:bg-up-primary/25 text-up-primary border border-up-primary/30 font-bold text-xs cursor-pointer disabled:opacity-50">
+                <span x-text="busy ? 'Deteksi Agen...' : '⚡ Deteksi Printer Agen'"></span>
+            </button>
+            <span class="text-[10px] w-full" :class="status.includes('printer') ? 'text-up-mint' : 'text-up-amber'" x-text="status"></span>
+        </div>
         <span class="text-[10px] text-ink-400">Klik <strong>Deteksi</strong> dulu untuk mengisi dropdown dari printer yang terpasang.</span>
     </div>
 

@@ -98,6 +98,7 @@ class SecurityHeaders
                     .' ws://localhost:8183 wss://localhost:8183'
                     .' ws://localhost:8184 wss://localhost:8184'
                     .' ws://localhost.qz.io wss://localhost.qz.io'
+                    .' http://127.0.0.1:19190 http://localhost:19190'
                 : ''),
             "frame-src 'none'",
             "object-src 'none'",

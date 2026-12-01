@@ -1070,6 +1070,68 @@ class ThermalPrinter {
 window.EscPos = EscPos;
 window.ThermalPrinter = ThermalPrinter;
 
+/** Teks struk untuk local print agent (tanpa byte ESC/POS). */
+function buildReceiptText(data, paperWidth) {
+  const width = Number(paperWidth) === 80 ? 48 : 42;
+  const clean = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  const money = (v) => 'Rp ' + Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+  const center = (s) => {
+    const text = clean(s);
+    const pad = Math.max(0, Math.floor((width - text.length) / 2));
+    return ' '.repeat(pad) + text;
+  };
+  const row = (l, r) => {
+    const left = clean(l);
+    const right = clean(r);
+    const space = Math.max(1, width - left.length - right.length);
+    return left + ' '.repeat(space) + right;
+  };
+  const rule = '-'.repeat(width);
+  const out = [];
+
+  out.push(center(data.nama_toko || 'BREMSPACE'));
+  if (data.slogan) out.push(center(data.slogan));
+  if (data.alamat) out.push(center(data.alamat));
+  if (data.telepon) out.push(center(data.telepon));
+  if (data.cabang) out.push(center(data.cabang));
+  out.push(rule);
+  out.push(row('No. TRX:', data.no_transaksi || '-'));
+  if (data.tanggal) out.push(row('Tanggal:', data.tanggal));
+  if (data.kasir) out.push(row('Kasir:', data.kasir));
+  if (data.pelanggan) out.push(row('Pelanggan:', data.pelanggan));
+  if (data.tier && data.tier !== 'Retail' && data.tier !== 'Umum') out.push(row('Tier:', data.tier));
+  out.push(rule);
+
+  (data.items || []).forEach((it) => {
+    out.push(clean(it.nama || 'Item'));
+    out.push(row((it.qty || 1) + ' x ' + money(it.harga), money(it.subtotal)));
+    if (it.catatan) out.push('  * ' + clean(it.catatan));
+  });
+
+  out.push(rule);
+  if (data.subtotal_retail && Number(data.subtotal_retail) > Number(data.subtotal)) {
+    out.push(row('Subtotal sebelum diskon:', money(data.subtotal_retail)));
+  }
+  out.push(row('Subtotal:', money(data.subtotal)));
+  if (Number(data.diskon_member || 0) > 0) out.push(row('Diskon Member:', '-' + money(data.diskon_member)));
+  if (Number(data.diskon_kemasan || 0) > 0) out.push(row('Diskon Kemasan:', '-' + money(data.diskon_kemasan)));
+  if (Number(data.diskon_partai || 0) > 0) out.push(row('Diskon Partai:', '-' + money(data.diskon_partai)));
+  if (Number(data.diskon_poin || 0) > 0) out.push(row('Tukar Poin:', '-' + money(data.diskon_poin)));
+  if (Number(data.diskon_kasir || 0) > 0) out.push(row('Diskon Kasir:', '-' + money(data.diskon_kasir)));
+  if (Number(data.pajak || 0) > 0) out.push(row('PPN:', '+' + money(data.pajak)));
+  out.push(row('TOTAL:', money(data.total)));
+  if (data.is_piutang) {
+    out.push(row('Status:', 'BELUM LUNAS'));
+  } else {
+    out.push(row('Bayar (' + clean(data.metode_bayar || data.metode || 'TUNAI') + '):', money(data.bayar || data.total)));
+    out.push(row('Kembali:', money(data.kembali || 0)));
+  }
+  if (data.garansi) out.push(center('Garansi: ' + clean(data.garansi)));
+  out.push(center(data.footer_text || 'Terima kasih atas kunjungan Anda!'));
+
+  return out;
+}
+
 /**
  * Adapter cetak struk untuk POS offline (dipanggil pos-offline-engine.js).
  * Menerima payload outbox (total_akhir, metode_bayar, ...) lalu mencetak
@@ -1419,9 +1481,29 @@ function thermalPrinter(config = {}) {
         const paperWidth = Number(paperSize) === 80 ? 80 : 58;
         const payload = { ...this.data, paper_width: paperWidth, font_size: this.data.font_size || 'small' };
 
+        const mode = this.data.thermal_print_mode || '';
+
+        // [AUDIT] Opsi 3 — Local Print Agent (tanpa QZ/key).
+        if (mode === 'agent') {
+          if (!window.PrintAgent) throw new Error('Print Agent tidak dimuat');
+          let printer = (this.data.thermal_printer_name || '').trim();
+          if (!printer) {
+            const list = await window.PrintAgent.printers();
+            printer = list[0] || '';
+          }
+          if (!printer) throw new Error('Belum ada printer di Print Agent');
+          const lines = buildReceiptText(payload, paperWidth);
+          await window.PrintAgent.printLines(printer, lines, {
+            fontSize: paperWidth === 80 ? 10 : 9,
+          });
+          this.pairedPrinterName = printer;
+          this.showToast('Struk dicetak via Agent → ' + printer);
+          return;
+        }
+
         // [AUDIT] Printer non-thermal (inkjet/laser) tidak bisa mencetak byte ESC/POS.
         // Mode 'html' mengirim URL struk HTML ke QZ → driver Windows yang render.
-        if ((this.data.thermal_print_mode || '') === 'html' && this.data.no_transaksi) {
+        if (mode === 'html' && this.data.no_transaksi) {
           const url = location.origin + '/app/print/struk-html/' + encodeURIComponent(this.data.no_transaksi);
           const name = await window.QzPrint.printUrl(url, this.data.thermal_printer_name || '');
           this.pairedPrinterName = name;

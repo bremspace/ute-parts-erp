@@ -249,6 +249,11 @@
                         class="btn btn-primary" style="cursor:pointer; position:relative; z-index:9999; background:#1FBF8F; color:#06231a;">
                     ⚡ Kirim ke Printer Label Default (QZ)
                 </button>
+                <button type="button" id="btn-print-label-agent"
+                        data-printer="{{ e($labelConfig['thermal_printer_name'] ?? '') }}"
+                        class="btn btn-primary" style="cursor:pointer; position:relative; z-index:9999; background:#5B4FE9; color:#fff;">
+                    🖨️ Cetak via Print Agent
+                </button>
                 <a href="{{ url('/app/wms') }}" class="btn btn-secondary">
                     ← Kembali ke WMS
                 </a>
@@ -321,6 +326,7 @@
     </div>
 
     <script src="{{ asset('vendor/qz-tray.js') }}"></script>
+    <script src="{{ asset('js/print-agent.js') }}"></script>
     <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         document.getElementById('btn-print-label')?.addEventListener('click', function() { setTimeout(function() { window.print(); }, 100); });
 
@@ -357,6 +363,59 @@
                 await qz.print(config, [{ type: 'html', data: html }]);
             } catch (e) {
                 alert('Gagal kirim ke QZ: ' + (e && e.message ? e.message : e));
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        async function labelCardToPng(card) {
+            const svg = card.querySelector('svg');
+            if (!svg) return null;
+            const clone = svg.cloneNode(true);
+            clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            const xml = new XMLSerializer().serializeToString(clone);
+            const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+            const img = new Image();
+            await new Promise((resolve, reject) => {
+                img.onload = resolve;
+                img.onerror = reject;
+                img.src = url;
+            });
+            const canvas = document.createElement('canvas');
+            canvas.width = 330;
+            canvas.height = 150;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 4, 4, 142, 142);
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 15px Arial';
+            const text = (card.innerText || '').replace(/\s+/g, ' ').trim();
+            ctx.fillText(text.slice(0, 34), 154, 45);
+            ctx.font = '12px Arial';
+            ctx.fillText(text.slice(34, 68), 154, 68);
+            URL.revokeObjectURL(url);
+            return canvas.toDataURL('image/png');
+        }
+
+        document.getElementById('btn-print-label-agent')?.addEventListener('click', async function() {
+            const btn = this;
+            btn.disabled = true;
+            try {
+                if (!window.PrintAgent) throw new Error('Print Agent tidak dimuat');
+                const cards = [...document.querySelectorAll('.qr-label-card')];
+                if (!cards.length) throw new Error('Tidak ada label untuk dicetak');
+                let printer = btn.dataset.printer || '';
+                if (!printer) printer = (await window.PrintAgent.printers())[0] || '';
+                if (!printer) throw new Error('Belum ada printer di Print Agent');
+                for (const card of cards) {
+                    const png = await labelCardToPng(card);
+                    if (!png) continue;
+                    await window.PrintAgent.printImage(printer, png, { landscape: true });
+                }
+                alert('Label terkirim ke printer: ' + printer);
+            } catch (e) {
+                alert('Gagal cetak via Agent: ' + (e && e.message ? e.message : e));
             } finally {
                 btn.disabled = false;
             }
