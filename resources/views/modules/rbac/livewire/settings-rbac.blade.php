@@ -4365,6 +4365,18 @@
                     <!-- Template WA Card -->
                     <x-prism.glass-card title="Template WA" subtitle="Template referensi dapat disesuaikan toko. Berlaku global untuk seluruh cabang.">
                         <div class="space-y-4">
+                            <div class="rounded-xl border border-up-primary/20 bg-up-primary/5 p-3 text-[11px] text-ink-200 space-y-1.5">
+                                <p class="font-bold text-white">Panduan cepat Template WA</p>
+                                <ul class="list-disc pl-4 space-y-0.5">
+                                    <li><b>Master switch</b>: menyalakan/mematikan semua notifikasi WA sekaligus.</li>
+                                    <li><b>Grup</b>: menyalakan/mematikan kategori pesan (Transaksi, Servis, CRM, Member, dll).</li>
+                                    <li><b>Event</b>: menyalakan/mematikan notifikasi spesifik (klik event untuk edit).</li>
+                                    <li><b>On/Off</b>: centang = aktif, kosong = mati. Template tetap tersimpan.</li>
+                                    <li><b>Simpan Template WA</b>: wajib diklik setelah edit pesan/On-Off agar perubahan tersimpan.</li>
+                                    <li><b>Placeholder</b>: tulis seperti <span class="font-mono text-up-primary">{nama}</span>, <span class="font-mono text-up-primary">{no_tiket}</span>, <span class="font-mono text-up-primary">{nama_toko}</span>. Jangan ubah nama placeholder.</li>
+                                    <li><b>Reset ke Referensi</b>: mengembalikan pesan default jika template kustom bermasalah.</li>
+                                </ul>
+                            </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="px-2 py-1 rounded-lg text-[10px] font-bold bg-white/5 border border-white/10 text-ink-300">
                                     {{ $waSummary['total'] }} event
