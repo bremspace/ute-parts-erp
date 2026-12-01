@@ -141,6 +141,10 @@ class ProductImageHostService
     private function savedConfig(): array
     {
         try {
+            // Worker queue adalah proses panjang: memo/cache bisa menyimpan
+            // config lama. Selalu segarkan sebelum membaca kredensial host.
+            app(KonfigurasiService::class)->flushMemoryCache();
+
             $saved = app(KonfigurasiService::class)->get('image_host_config');
 
             return is_array($saved) ? $saved : [];
