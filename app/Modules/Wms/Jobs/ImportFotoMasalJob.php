@@ -81,11 +81,6 @@ class ImportFotoMasalJob implements ShouldQueue
                     break;
                 }
 
-                if (! $currentLog || $currentLog->status !== 'proses') {
-                    $this->cancelled = true;
-                    $this->cancelReason = 'Status import berubah atau log tidak ditemukan.';
-                    break;
-                }
 
                 $nomor = $idx + 1;
                 $filename = $item['filename'] ?? basename((string) ($item['temp_path'] ?? ''));
