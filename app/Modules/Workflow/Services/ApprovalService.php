@@ -65,13 +65,42 @@ class ApprovalService
             return null; // tidak perlu approval
         }
 
-        // Idempoten: satu request per (entity, rule) — status apa pun, jangan duplikat
+        // Idempoten: satu request per (entity, rule). Untuk member, request
+        // lama yang ditolak/disetujui dibuka lagi di bawah — kalau tidak,
+        // akun baru jadi pending selamanya tanpa antrean approval aktif.
         $existing = ApprovalRequest::where('entity_type', $entityType)
             ->where('entity_id', $entityId)
             ->where('approval_rule_id', $rule->id)
             ->first();
 
         if ($existing) {
+            // Pendaftaran ulang: buka lagi request lama yang sudah ditolak/disetujui.
+            // DB punya unique (entity_type, entity_id, rule) — tidak boleh insert baris baru.
+            if ($entityType === 'member' && $existing->status !== 'pending') {
+                $existing->update([
+                    'status' => 'pending',
+                    'payload_json' => $payload,
+                    'requested_by' => $requestedBy,
+                    'actioned_by' => null,
+                    'actioned_at' => null,
+                    'catatan' => null,
+                ]);
+
+                $this->notifikasiRole(
+                    $rule->approver_role,
+                    "Permintaan approval {$entityType} #{$entityId} diajukan ulang",
+                    'Amount Rp '.number_format((float) ($payload['amount'] ?? 0), 0, ',', '.')
+                        ." menunggu persetujuan Anda (level {$rule->level}).",
+                    [
+                        'approval_request_id' => $existing->id,
+                        'entity_type' => $entityType,
+                        'entity_id' => $entityId,
+                        'amount' => $amount,
+                        'requested_by' => $requestedBy,
+                    ]
+                );
+            }
+
             return $existing;
         }
 

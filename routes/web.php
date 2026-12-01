@@ -648,6 +648,10 @@ Route::post('/daftar-pelanggan', function (Request $request) {
             return back()->withInput($request->except('password'))->withErrors($e->validator);
         }
 
+        // Validator::validate() hanya mengembalikan key yang ada di rules —
+        // flag registrasi mandiri harus ditambahkan setelah validasi.
+        $validated['is_registrasi_mandiri'] = true;
+
         if ($request->hasFile('foto_identitas')) {
             $validated['foto_identitas'] = $request->file('foto_identitas')->store('pelanggan/identitas', 'public');
         } else {
@@ -690,6 +694,13 @@ Route::post('/daftar-pelanggan', function (Request $request) {
     }
 
     $telepon = $service->normalizePhone($phoneValidated['telepon']);
+
+    // Tolak nomor ber-awal 62 yang panjangnya di luar rentang HP Indonesia.
+    // Data lama seperti 6281299505350867 (16 digit) adalah typo, bukan nomor
+    // berbeda — jangan biarkan nomor validnya ikut terdaftar sebagai akun baru.
+    if (! \App\Support\NomorTeleponIndonesia::validIndonesia($telepon) || strlen($telepon) > 15) {
+        return back()->withInput($request->only('telepon'))->withErrors(['telepon' => 'Nomor WhatsApp tidak valid.']);
+    }
 
     $kandidat = $service->kandidatTelepon($telepon);
     if ($kandidat !== [] && Pelanggan::whereIn('telepon', $kandidat)->exists()) {
