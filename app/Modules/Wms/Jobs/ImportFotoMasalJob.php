@@ -22,6 +22,7 @@ class ImportFotoMasalJob implements ShouldQueue
     public int $timeout = 1800; // 30 menit untuk pemrosesan gambar besar
 
     private bool $cancelled = false;
+    private string $cancelReason = 'Import dibatalkan oleh pengguna.';
 
     /**
      * @param  array<int, array{temp_path: string, filename: string, sku: string, produk_id: int, produk_nama: string, is_primary?: bool}>  $items
@@ -74,8 +75,15 @@ class ImportFotoMasalJob implements ShouldQueue
         try {
             foreach ($this->items as $idx => $item) {
                 $currentLog = ImportLog::find($this->importLogId);
-                if (! $currentLog || $currentLog->status !== 'proses' || ($currentLog->detail['cancel_requested'] ?? false)) {
+                if ($currentLog && ($currentLog->detail['cancel_requested'] ?? false)) {
                     $this->cancelled = true;
+                    $this->cancelReason = 'Import dibatalkan oleh pengguna.';
+                    break;
+                }
+
+                if (! $currentLog || $currentLog->status !== 'proses') {
+                    $this->cancelled = true;
+                    $this->cancelReason = 'Status import berubah atau log tidak ditemukan.';
                     break;
                 }
 
@@ -302,7 +310,7 @@ class ImportFotoMasalJob implements ShouldQueue
                     'gagal' => $gagal,
                     'status' => 'gagal',
                     'detail' => [
-                        'fatal' => 'Import dibatalkan oleh pengguna.',
+                        'fatal' => $this->cancelReason,
                         'current_baris' => $nomor ?? 0,
                         'total_baris' => $totalItems,
                         'sukses' => $sukses,
