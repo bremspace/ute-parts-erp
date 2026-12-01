@@ -1001,16 +1001,18 @@ class SettingsRbac extends Component
         } else {
             $output = [];
             $exitCode = 0;
-            exec('lpstat -p 2>&1', $output, $exitCode);
+            // Cek dulu apakah CUPS tersedia (Linux/macOS langsung atau di dalam container)
+            exec('command -v lpstat >/dev/null 2>&1 && lpstat -p 2>&1 || echo __NO_CUPS__', $output, $exitCode);
             foreach ($output as $line) {
-                if (preg_match('/^printer\s+(\S+)/i', trim($line), $m)) {
+                $line = trim($line);
+                if (preg_match('/^printer\s+(\S+)/i', $line, $m)) {
                     $printers[] = $m[1];
                 }
             }
             if (empty($printers)) {
                 $output2 = [];
                 $exitCode2 = 0;
-                exec('lpstat -a 2>&1', $output2, $exitCode2);
+                exec('command -v lpstat >/dev/null 2>&1 && lpstat -a 2>&1 || echo __NO_CUPS__', $output2, $exitCode2);
                 foreach ($output2 as $line) {
                     if (preg_match('/^(\S+)\s+accepting/i', trim($line), $m)) {
                         $printers[] = $m[1];
@@ -1026,7 +1028,15 @@ class SettingsRbac extends Component
         if (count($this->detectedPrinters) > 0) {
             $this->dispatch('alert', ['type' => 'success', 'message' => count($this->detectedPrinters).' printer terdeteksi.']);
         } else {
-            $this->dispatch('alert', ['type' => 'warning', 'message' => 'Tidak ada printer terdeteksi. Pastikan printer terinstall dan aktif.']);
+            $inContainer = is_dir('/.dockerenv') || stripos((string) shell_exec('cat /proc/1/cgroup 2>/dev/null'), 'docker') !== false;
+            $msg = 'Tidak ada printer terdeteksi dari server. ';
+            if ($inContainer) {
+                $msg .= 'Aplikasi berjalan di container (Docker), jadi tidak bisa membaca printer Windows. '
+                    .'Gunakan tombol "Sambungkan Printer" di sebelahnya untuk memilih printer lewat browser, atau ketik nama printer manual.';
+            } else {
+                $msg .= 'Pastikan printer terinstall, aktif, dan layanan CUPS (Linux) / Spooler (Windows) berjalan.';
+            }
+            $this->dispatch('alert', ['type' => 'warning', 'message' => $msg]);
         }
     }
 
