@@ -450,6 +450,10 @@ class SettingsRbac extends Component
             $this->printerSubTab = $sub;
             $this->standalonePrinter = true;
             $this->loadQrisConfig();
+            // Halaman printer mandiri (/app/printer/{sub}) harus memuat
+            // konfigurasi tersimpan — jika tidak, semua dropdown kosong &
+            // mode kembali ke 'direct' sehingga struk tidak pernah tercetak.
+            $this->loadPrinterConfig();
 
             return;
         }
