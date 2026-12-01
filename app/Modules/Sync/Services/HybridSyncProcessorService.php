@@ -207,6 +207,13 @@ class HybridSyncProcessorService
         $path = trim((string) ($payload['path'] ?? ''));
         $base64 = (string) ($payload['base64'] ?? '');
 
+        if (is_string($payload['_meta'] ?? null)) {
+            $decoded = json_decode((string) $payload['_meta'], true);
+            if (is_array($decoded)) {
+                $payload['_meta'] = $decoded;
+            }
+        }
+
         if ($path === '' || $base64 === '') {
             throw new \RuntimeException('Payload media.upload tidak lengkap.');
         }
@@ -276,7 +283,7 @@ class HybridSyncProcessorService
                     unset($item);
                     $produk->update(['foto' => $foto]);
                 }
-                if ($payload['_meta']['gambar'] ?? null) {
+                if (isset($payload['_meta']['gambar']) && $payload['_meta']['gambar'] !== '') {
                     $produk->update(['gambar' => $uploaded['url']]);
                 }
             }
