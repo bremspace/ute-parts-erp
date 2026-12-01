@@ -45,8 +45,8 @@ class WhatsAppGatewayService
     {
         $config = $this->config();
         $targets = $this->targets($config);
-        if ($targets === []) {
-            return $this->kirimDenganConfig($config, $tujuan, $pesan);
+        if (count($targets) <= 1) {
+            return $this->kirimDenganConfig($targets[0] ?? $config, $tujuan, $pesan);
         }
 
         return $this->kirimKeTarget($targets, $config['mode'] ?? self::MODE_PRIMARY, $tujuan, $pesan);
@@ -71,7 +71,7 @@ class WhatsAppGatewayService
             return [[
                 'key' => 'legacy',
                 'label' => 'Gateway utama',
-                'provider' => (string) ($config['provider'] ?? self::PROVIDER_OPENWA),
+                'provider' => (string) ($config['provider'] ?? 'custom'),
                 'url' => (string) $config['url'],
                 'token' => (string) $config['token'],
                 'session' => (string) ($config['session'] ?? ''),
@@ -194,7 +194,7 @@ class WhatsAppGatewayService
             'provider' => self::PROVIDER_OPENWA,
             'error' => 'Semua target gagal: '.((string) ($last['error'] ?? 'tidak diketahui')),
             'chat_id' => null,
-            'retryable' => true,
+            'retryable' => (bool) ($last['retryable'] ?? false),
         ];
     }
 

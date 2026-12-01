@@ -27,12 +27,12 @@
     "file": "assets/instrument-sans-600-normal-B9e8oLYv.woff",
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
-  "_preload-helper-COEFE5Ve.js": {
-    "file": "assets/preload-helper-COEFE5Ve.js",
+  "_preload-helper-w6u5r0GX.js": {
+    "file": "assets/preload-helper-w6u5r0GX.js",
     "name": "preload-helper"
   },
   "node_modules/html5-qrcode/esm/index.js": {
-    "file": "assets/esm-n4glgE_v.js",
+    "file": "assets/esm-Hw4bHy8V.js",
     "name": "esm",
     "src": "node_modules/html5-qrcode/esm/index.js",
     "isDynamicEntry": true,
@@ -47,7 +47,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-CLYl3B5b.css",
+    "file": "assets/app--FwBxwhf.css",
     "name": "app",
     "names": [
       "app.css"
@@ -56,27 +56,27 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DOC0WS2M.js",
+    "file": "assets/app-DEdEDVCw.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_preload-helper-COEFE5Ve.js"
+      "_preload-helper-w6u5r0GX.js"
     ],
     "dynamicImports": [
       "node_modules/workbox-window/build/workbox-window.prod.es5.mjs"
     ],
     "css": [
-      "assets/app-CLYl3B5b.css"
+      "assets/app--FwBxwhf.css"
     ]
   },
   "resources/js/backoffice.js": {
-    "file": "assets/backoffice-XZSPn1XF.js",
+    "file": "assets/backoffice-5zA7Rv1p.js",
     "name": "backoffice",
     "src": "resources/js/backoffice.js",
     "isEntry": true,
     "imports": [
-      "_preload-helper-COEFE5Ve.js"
+      "_preload-helper-w6u5r0GX.js"
     ],
     "dynamicImports": [
       "node_modules/html5-qrcode/esm/index.js"

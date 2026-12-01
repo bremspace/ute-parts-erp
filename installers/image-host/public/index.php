@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 // Panel + API untuk host gambar img.uteparts.id.
@@ -161,7 +162,7 @@ function requireRole(string ...$roles): array
 function writeHotlink(): void
 {
     $domains = array_filter(array_map('trim', explode(',', setting('allowed_domains', 'uteparts.id,www.uteparts.id,localhost,127.0.0.1'))));
-    $lines = ["map \$http_referer \$ute_hotlink_ok {", '    default 0;', '    "" 1;'];
+    $lines = ['map $http_referer $ute_hotlink_ok {', '    default 0;', '    "" 1;'];
     foreach ($domains as $d) {
         $d = str_replace(['http://', 'https://', '/'], '', $d);
         if ($d === '') {

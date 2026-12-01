@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Modules\Sync\Services\OnlineOrderStatusSyncService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class OnlineOrderStatusConflictTest extends TestCase
@@ -21,9 +22,7 @@ class OnlineOrderStatusConflictTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider conflictProvider
-     */
+    #[DataProvider('conflictProvider')]
     public function test_prioritas_status_mencegah_regresi(string $saatIni, string $masuk, bool $diterima): void
     {
         $this->assertSame($diterima, OnlineOrderStatusSyncService::bolehTimpa($saatIni, $masuk));

@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Validation\ValidationException;
 
 class InternalOtpController extends Controller
 {
@@ -45,7 +44,7 @@ class InternalOtpController extends Controller
             'Kode OTP registrasi Anda: '.$otp.'. Berlaku 5 menit.'
         );
 
-        if (! ($send['ok'] ?? false)) {
+        if (! $send['ok']) {
             Cache::forget($key);
 
             return response()->json([

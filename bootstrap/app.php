@@ -167,8 +167,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ->withoutOverlapping()
             ->onOneServer();
 
-// Garbage collection file orphan di host gambar (cloud punya akses penuh).
-$schedule->command('image-host:gc --days=7')
+        // Garbage collection file orphan di host gambar (cloud punya akses penuh).
+        $schedule->command('image-host:gc --days=7')
             ->dailyAt('03:45')
             ->withoutOverlapping();
 

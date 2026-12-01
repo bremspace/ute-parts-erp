@@ -12,6 +12,7 @@ use App\Modules\Workflow\Models\ApprovalRule;
 use App\Modules\Workflow\Services\ApprovalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -44,11 +45,24 @@ class MemberApprovalWorkflowTest extends TestCase
         $owner = User::factory()->create();
         $owner->assignRole('owner');
 
-        $response = $this->post('/daftar-pelanggan', [
+        $otp = null;
+        config(['services.wa' => ['url' => 'https://wa.test/send', 'token' => 'tok']]);
+        Http::fake([
+            'https://wa.test/send' => function ($req) use (&$otp) {
+                preg_match('/(\d{6})/', (string) ($req['message'] ?? ''), $m);
+                $otp = $m[1] ?? null;
+
+                return Http::response(['status' => true], 200);
+            },
+        ]);
+
+        $this->post('/daftar-pelanggan', [
             'nama' => 'Budi Konsumen',
             'telepon' => '081234567890',
             'password' => 'secret123',
-        ]);
+        ])->assertRedirect();
+
+        $response = $this->post('/daftar-pelanggan', ['otp' => $otp]);
 
         $response->assertRedirect('/login-pelanggan');
         $response->assertSessionHas('info');
@@ -283,11 +297,24 @@ class MemberApprovalWorkflowTest extends TestCase
             ]);
 
         // 1. Registrasi member baru
+        $otp = null;
+        config(['services.wa' => ['url' => 'https://wa.test/send', 'token' => 'tok']]);
+        Http::fake([
+            'https://wa.test/send' => function ($req) use (&$otp) {
+                preg_match('/(\d{6})/', (string) ($req['message'] ?? ''), $m);
+                $otp = $m[1] ?? null;
+
+                return Http::response(['status' => true], 200);
+            },
+        ]);
+
         $this->post('/daftar-pelanggan', [
             'nama' => 'Member Baru Tanpa Default Silver',
             'telepon' => '089912345678',
             'password' => 'secret123',
-        ]);
+        ])->assertRedirect();
+
+        $this->post('/daftar-pelanggan', ['otp' => $otp])->assertRedirect();
 
         $pelanggan = Pelanggan::where('telepon', '6289912345678')->first();
         $this->assertNotNull($pelanggan);
@@ -309,11 +336,13 @@ class MemberApprovalWorkflowTest extends TestCase
         $this->assertEquals($goldTier->id, $pelanggan->tier_membership_id);
 
         // 3. Test memilih tanpa tier (null)
+        $otp = null;
         $this->post('/daftar-pelanggan', [
             'nama' => 'Member Tanpa Tier',
             'telepon' => '089987654321',
             'password' => 'secret123',
-        ]);
+        ])->assertRedirect();
+        $this->post('/daftar-pelanggan', ['otp' => $otp])->assertRedirect();
         $pelanggan2 = Pelanggan::where('telepon', '6289987654321')->first();
         $req2 = ApprovalRequest::where('entity_type', 'member')->where('entity_id', $pelanggan2->id)->first();
 

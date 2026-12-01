@@ -13,6 +13,7 @@ class GitDeployWebhookTest extends TestCase
     public function test_rejects_unauthorized_request(): void
     {
         putenv('GIT_DEPLOY_SECRET=supersecret123');
+        Config::set('services.git_deploy.secret', 'supersecret123');
 
         $response = $this->postJson('/webhook/git-deploy', []);
         $response->assertStatus(401);
@@ -31,6 +32,7 @@ class GitDeployWebhookTest extends TestCase
     {
         $secret = 'testsecretkey123';
         putenv("GIT_DEPLOY_SECRET={$secret}");
+        Config::set('services.git_deploy.secret', $secret);
 
         $payload = json_encode(['ref' => 'refs/heads/main']);
         $sig = 'sha256='.hash_hmac('sha256', $payload, $secret);

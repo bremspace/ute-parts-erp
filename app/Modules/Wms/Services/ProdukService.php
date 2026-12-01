@@ -6,6 +6,7 @@ use App\Modules\Akunting\Models\AkunCOA;
 use App\Modules\Akunting\Models\JurnalAkuntansi;
 use App\Modules\Akunting\Services\JurnalService;
 use App\Modules\Pos\Models\HargaTier;
+use App\Modules\Sync\Services\HybridSyncOutboxService;
 use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\KategoriProduk;
 use App\Modules\Wms\Models\NomorSeri;
@@ -18,8 +19,6 @@ use App\Modules\Wms\Models\StockMutationLog;
 use App\Modules\Wms\Models\StokItem;
 use App\Modules\Wms\Models\StokLog;
 use App\Modules\Wms\Models\TipeHp;
-use App\Modules\Wms\Services\ProductImageHostService;
-use App\Modules\Sync\Services\HybridSyncOutboxService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
