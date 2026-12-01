@@ -22,6 +22,7 @@ class ImportFotoMasalJob implements ShouldQueue
     public int $timeout = 1800; // 30 menit untuk pemrosesan gambar besar
 
     private bool $cancelled = false;
+    private string $cancelReason = 'Import dibatalkan oleh pengguna.';
 
     private string $cancelReason = 'Import dibatalkan oleh pengguna.';
 
