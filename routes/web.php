@@ -501,7 +501,7 @@ Route::post('/daftar-pelanggan', function (Request $request) {
             $pending['attempts'] = ($pending['attempts'] ?? 0) + 1;
             session(['customer_register_pending' => $pending]);
 
-            return back()->withErrors(['otp' => (string) ($verify->json('message') ?: 'Kode OTP salah.')]);
+            return back()->withErrors(['otp' => (string) ($verify->json('message') ?: ('Verifikasi OTP gagal (HTTP '.$verify->status().').'))]);
         }
 
         $data = $pending['data'] ?? [];
@@ -550,7 +550,7 @@ Route::post('/daftar-pelanggan', function (Request $request) {
             ->post(rtrim((string) config('sync.remote_url'), '/').'/api/internal/otp/send');
 
         if (! $send->successful() || ! ($send->json('success'))) {
-            return back()->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send->json('message') ?: 'gateway cloud tidak tersedia')]);
+            return back()->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send->json('message') ?: ('gateway cloud tidak tersedia (HTTP '.$send->status().')'))]);
         }
 
         return back()->with('info', 'Kode OTP baru telah dikirim.');
@@ -600,7 +600,7 @@ Route::post('/daftar-pelanggan', function (Request $request) {
     if (! $send->successful() || ! ($send->json('success'))) {
         session()->forget('customer_register_pending');
 
-        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send->json('message') ?: 'gateway cloud tidak tersedia')]);
+        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send->json('message') ?: ('gateway cloud tidak tersedia (HTTP '.$send->status().')'))]);
     }
 
     return redirect()->route('customer.register', ['step' => 'otp'])->with('info', 'Kode OTP telah dikirim ke WhatsApp Anda. Masukkan kode untuk melanjutkan.');
