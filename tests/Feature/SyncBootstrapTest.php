@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Rbac\Models\Cabang;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -78,5 +80,60 @@ class SyncBootstrapTest extends TestCase
             ->get('/app/sync')
             ->assertOk()
             ->assertSee('Peran Sinkronisasi');
+    }
+
+    public function test_sync_pull_dilewati_saat_bootstrap_sedang_berjalan(): void
+    {
+        config([
+            'sync.enabled' => true,
+            'sync.remote_url' => 'https://cloud.bremspace.test',
+            'sync.api_secret' => 'rahasia-bersama-yang-cukup-panjang',
+        ]);
+        Http::fake();
+
+        $path = storage_path('framework/sync-bootstrap-progress.json');
+        File::put($path, json_encode([
+            'status' => 'running',
+            'updated_at' => now()->toIso8601String(),
+        ], JSON_UNESCAPED_UNICODE));
+
+        try {
+            $this->artisan('sync:pull')
+                ->expectsOutput('Bootstrap cloud sedang berjalan — sync:pull dilewati.')
+                ->assertExitCode(0);
+
+            Http::assertNothingSent();
+        } finally {
+            File::delete($path);
+        }
+    }
+
+    public function test_sync_pull_jalan_lagi_saat_progres_bootstrap_stale(): void
+    {
+        config([
+            'sync.enabled' => true,
+            'sync.remote_url' => 'https://cloud.bremspace.test',
+            'sync.api_secret' => 'rahasia-bersama-yang-cukup-panjang',
+        ]);
+        Http::fake([
+            'https://cloud.bremspace.test/api/internal/sync/pull*' => Http::response([
+                'success' => true,
+                'data' => [],
+            ], 200),
+        ]);
+
+        $path = storage_path('framework/sync-bootstrap-progress.json');
+        File::put($path, json_encode([
+            'status' => 'running',
+            'updated_at' => now()->subMinutes(90)->toIso8601String(),
+        ], JSON_UNESCAPED_UNICODE));
+
+        try {
+            $this->artisan('sync:pull')
+                ->expectsOutputToContain('Sinkronisasi pull selesai')
+                ->assertExitCode(0);
+        } finally {
+            File::delete($path);
+        }
     }
 }

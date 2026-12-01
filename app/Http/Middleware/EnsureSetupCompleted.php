@@ -43,8 +43,22 @@ class EnsureSetupCompleted
             // Super Admin, Owner, atau yang berhak atas pengaturan diarahkan ke wizard dan WAJIB menyelesaikan tanpa bisa di-skip
             if ($user->hasRole(['super-admin', 'owner']) || $user->can('pengaturan.manage')) {
                 $belumSeed = ! File::exists(storage_path('.synced_from_cloud'));
-                if (config('sync.node_role') === 'primary_store' && $belumSeed) {
+                $progresPath = storage_path('framework/sync-bootstrap-progress.json');
+                $bootstrapBerjalan = false;
+                if ($belumSeed && File::exists($progresPath)) {
+                    $decoded = json_decode((string) File::get($progresPath), true);
+                    $bootstrapBerjalan = is_array($decoded) && ($decoded['status'] ?? '') === 'running';
+                }
+
+                // Client boleh dibuka selagi bootstrap jalan di background, selama
+                // data user sudah masuk dan akun bisa login. Hanya redirect ke
+                // client-bootstrap bila bootstrap belum mulai atau gagal.
+                if (config('sync.node_role') === 'primary_store' && $belumSeed && ! $bootstrapBerjalan) {
                     return redirect()->route('client.bootstrap');
+                }
+
+                if ($bootstrapBerjalan) {
+                    return $next($request);
                 }
 
                 return redirect()->route('setup.wizard');

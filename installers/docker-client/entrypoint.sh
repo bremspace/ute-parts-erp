@@ -75,19 +75,14 @@ if [ -n "$DB_HOST" ]; then
 fi
 
 # ------------------------------------------------------------------------------
-# 3. Migrasi struktur, lalu SATU admin lokal. TANPA seeder.
+# 3. Migrasi struktur saja. TANPA seeder dan TANPA admin lokal.
+#    Data (termasuk user) berasal dari cloud via sync:bootstrap. User pertama
+#    yang masuk adalah data user dari cloud, jadi bootstrap boleh jalan di
+#    background sementara client sudah bisa dibuka.
 # ------------------------------------------------------------------------------
 php artisan migrate --force
 # Self-healing: kondisi client lama bisa punya migrasi "ran" tanpa tabel sync.
 php artisan sync:ensure-tables
-
-# Admin dibuat lebih awal supaya user bisa login. Role/cabang mungkin belum ada
-# sebelum bootstrap selesai — script diulang otomatis di akhir bootstrap.
-if [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
-    php /usr/local/bin/bootstrap-client-admin.php
-else
-    echo "[WARN] ADMIN_EMAIL/ADMIN_PASSWORD belum diisi; admin lokal tidak dibuat."
-fi
 
 php artisan storage:link || true
 
@@ -135,9 +130,7 @@ if [ ! -f storage/.synced_from_cloud ] \
     (
         php artisan sync:bootstrap --force >> /var/www/html/storage/logs/bootstrap-client.log 2>&1
         rc=$?
-        if [ "$rc" -eq 0 ] && [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
-            ADMIN_FORCE=true php /usr/local/bin/bootstrap-client-admin.php >> /var/www/html/storage/logs/bootstrap-client.log 2>&1
-        fi
+        # Admin lokal tidak dibuat: user berasal dari cloud (users pertama yang ditarik).
         echo "[INFO] Bootstrap worker selesai (exit=$rc)" >> /var/www/html/storage/logs/bootstrap-client.log
     ) &
 fi

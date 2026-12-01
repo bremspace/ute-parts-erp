@@ -398,6 +398,7 @@ class HybridSyncProcessorService
             'pelanggan.upsert' => $this->handlePelangganUpsert($payload),
             'kategori_produk.upsert' => $this->handleKategoriProdukUpsert($payload),
             'brand.upsert' => $this->handleBrandUpsert($payload),
+            'brands.upsert' => $this->handleBrandUpsert($payload),
             'kualitas_produk.upsert' => $this->handleKualitasProdukUpsert($payload),
             'satuan_unit.upsert' => $this->handleSatuanUnitUpsert($payload),
             'tipe_hp.upsert' => $this->handleTipeHpUpsert($payload),
