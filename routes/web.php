@@ -487,8 +487,8 @@ Route::post('/daftar-pelanggan', function (Request $request) {
         $otpInput = trim((string) $request->input('otp'));
         $raw = json_encode(['phone' => $pending['telepon'], 'code' => $otpInput, 'purpose' => 'register']);
         $ts = (string) time();
-        $sig = hash_hmac('sha256', $raw, (string) config('sync.api_secret'));
-        $verify = Http::timeout(15)->withHeaders([
+        $sig = hash_hmac('sha256', $ts.'.'.$raw, (string) config('sync.api_secret'));
+        $verify = Http::timeout(30)->withHeaders([
             'Accept' => 'application/json',
             'Content-Type' => 'application/json',
             'X-Sync-Node' => (string) config('sync.node_id'),
@@ -539,8 +539,8 @@ Route::post('/daftar-pelanggan', function (Request $request) {
 
         $raw = json_encode(['phone' => $pending['telepon'], 'purpose' => 'register']);
         $ts = (string) time();
-        $sig = hash_hmac('sha256', $raw, (string) config('sync.api_secret'));
-        $send = Http::timeout(15)->withHeaders([
+        $sig = hash_hmac('sha256', $ts.'.'.$raw, (string) config('sync.api_secret'));
+        $send = Http::timeout(30)->withHeaders([
             'Accept' => 'application/json',
             'Content-Type' => 'application/json',
             'X-Sync-Node' => (string) config('sync.node_id'),
@@ -587,8 +587,8 @@ Route::post('/daftar-pelanggan', function (Request $request) {
 
     $raw = json_encode(['phone' => $validated['telepon'], 'purpose' => 'register']);
     $ts = (string) time();
-    $sig = hash_hmac('sha256', $raw, (string) config('sync.api_secret'));
-    $send = Http::timeout(15)->withHeaders([
+    $sig = hash_hmac('sha256', $ts.'.'.$raw, (string) config('sync.api_secret'));
+    $send = Http::timeout(30)->withHeaders([
         'Accept' => 'application/json',
         'Content-Type' => 'application/json',
         'X-Sync-Node' => (string) config('sync.node_id'),
