@@ -18,6 +18,8 @@ use App\Modules\Wms\Models\StockMutationLog;
 use App\Modules\Wms\Models\StokItem;
 use App\Modules\Wms\Models\StokLog;
 use App\Modules\Wms\Models\TipeHp;
+use App\Modules\Wms\Services\ProductImageHostService;
+use App\Modules\Sync\Services\HybridSyncOutboxService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -318,6 +320,9 @@ class ProdukService
         return DB::transaction(function () use ($produkId, $nama, $kategori, $brand, $model, $kondisi, $hargaBeli, $hargaJual, $brandId, $kualitasId, $satuanKode, $tipeHpIds, $hargaTier, $hargaFleksibel, $sn, $kategoriId, $foto, $deskripsi, $produkKompatibelIds, $abcClass, $reorderPoint, $minStock, $maxStock, $isOndemand, $barcode, $metodeHargaBeli, $marginPersen, $multiSatuan, $supplierId, $sku, $barcodeAlt, $opsiSku) {
             $produk = Produk::findOrFail($produkId);
 
+            $oldGambar = $produk->gambar;
+            $oldFoto = $produk->foto;
+
             $satuan = $satuanKode ?: ($produk->satuan ?: 'pcs');
             $satuanRef = $satuanKode ? SatuanUnit::where('kode', $satuanKode)->first() : null;
 
@@ -420,6 +425,8 @@ class ProdukService
             }
 
             $produk->update($updatePayload);
+
+            $this->syncDeletedProductPhotos($produk, $oldGambar, $oldFoto, $updatePayload['gambar'] ?? null, $updatePayload['foto'] ?? null);
 
             // Sync tipe HP kompatibel
             if ($finalTipeHpIds !== null) {
@@ -1254,6 +1261,99 @@ class ProdukService
     /**
      * [H9] Update harga beli (dan jual retail bila ada) ke SEMUA varian SKU.
      */
+    /**
+     * Hapus foto lama dari host gambar (img.uteparts.id) saat diedit di ERP.
+     * Client hanya mengirim trigger (media.delete); cloud yang mengeksekusi delete
+     * lewat token host. Orphan juga dibersihkan GC harian sebagai safety net.
+     */
+    private function syncDeletedProductPhotos(Produk $produk, mixed $oldGambar, mixed $oldFoto, mixed $newGambar, mixed $newFoto): void
+    {
+        $host = app(ProductImageHostService::class);
+        $hostBase = rtrim($host->baseUrl(), '/');
+
+        $toName = static function (mixed $value): ?string {
+            if (! is_string($value) || $value === '') {
+                return null;
+            }
+            $path = parse_url($value, PHP_URL_PATH);
+            $name = basename($path ?: $value);
+
+            return $name !== '' && $name !== '.' && $name !== '..' ? $name : null;
+        };
+
+        $oldUrls = [];
+        if (is_string($oldGambar) && $oldGambar !== '') {
+            $oldUrls[] = $oldGambar;
+        }
+        if (is_array($oldFoto)) {
+            foreach ($oldFoto as $item) {
+                if (is_array($item)) {
+                    foreach (['url', 'thumb', 'path', 'thumb_path'] as $key) {
+                        if (! empty($item[$key])) {
+                            $oldUrls[] = (string) $item[$key];
+                        }
+                    }
+                } elseif (is_string($item) && $item !== '') {
+                    $oldUrls[] = $item;
+                }
+            }
+        } elseif (is_string($oldFoto) && $oldFoto !== '') {
+            $oldUrls[] = $oldFoto;
+        }
+
+        $newUrls = [];
+        if (is_string($newGambar) && $newGambar !== '') {
+            $newUrls[] = $newGambar;
+        }
+        if (is_array($newFoto)) {
+            foreach ($newFoto as $item) {
+                if (is_array($item)) {
+                    foreach (['url', 'thumb', 'path', 'thumb_path'] as $key) {
+                        if (! empty($item[$key])) {
+                            $newUrls[] = (string) $item[$key];
+                        }
+                    }
+                } elseif (is_string($item) && $item !== '') {
+                    $newUrls[] = $item;
+                }
+            }
+        } elseif (is_string($newFoto) && $newFoto !== '') {
+            $newUrls[] = $newFoto;
+        }
+
+        $removed = array_values(array_unique(array_diff($oldUrls, $newUrls)));
+
+        // Hanya file host gambar yang boleh dihapus otomatis.
+        $hostUrls = [];
+        foreach ($removed as $url) {
+            if (str_starts_with($url, $hostBase.'/') || str_starts_with($url, $hostBase)) {
+                $hostUrls[] = $url;
+            }
+        }
+
+        if ($hostUrls === []) {
+            return;
+        }
+
+        if (config('sync.node_role') === 'primary_store') {
+            if (config('sync.enabled') && ! empty(config('sync.remote_url'))) {
+                app(HybridSyncOutboxService::class)->enqueue(
+                    'media.delete',
+                    $produk,
+                    ['urls' => $hostUrls],
+                    null
+                );
+            }
+        } else {
+            foreach ($hostUrls as $url) {
+                $name = $toName($url);
+                if ($name !== null) {
+                    $host->delete($name);
+                }
+            }
+        }
+    }
+
     private function updateHargaBeliSemuaVarian(Produk $produk, float $hargaBeliBaru, ?float $hargaJualBaru): void
     {
         foreach ($produk->skuVariants()->get() as $variant) {

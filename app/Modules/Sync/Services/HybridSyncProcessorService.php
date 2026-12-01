@@ -192,6 +192,7 @@ class HybridSyncProcessorService
             'jurnal.upsert' => $this->handleJurnalUpsert($payload),
             'payroll.upsert' => $this->handlePayrollUpsert($payload),
             'media.upload' => $this->handleMediaUpload($payload),
+            'media.delete' => $this->handleMediaDelete($payload),
             'order.online_status' => $this->handleOrderOnlineStatus($payload),
             'notifikasi_keluar.upsert' => $this->handleNotifikasiKeluarUpsert($payload),
             default => $this->processGeneric($eventType, $payload),
@@ -328,6 +329,30 @@ class HybridSyncProcessorService
      * di node yang memproses transaksi. Prioritas status dipakai supaya
      * kadaluarsa cloud tidak menimpa order yang sudah dibayar/diproses lokal.
      */
+    protected function handleMediaDelete(array $payload): void
+    {
+        $urls = $payload['urls'] ?? [];
+        if (! is_array($urls)) {
+            return;
+        }
+
+        $host = app(ProductImageHostService::class);
+        if (! $host->enabled() || $host->baseUrl() === '') {
+            return;
+        }
+
+        foreach ($urls as $url) {
+            if (! is_string($url) || $url === '') {
+                continue;
+            }
+            $name = basename((string) parse_url($url, PHP_URL_PATH) ?: $url);
+            if ($name === '' || $name === '.' || $name === '..') {
+                continue;
+            }
+            $host->delete($name);
+        }
+    }
+
     protected function handleOrderOnlineStatus(array $payload): void
     {
         $noTransaksi = (string) ($payload['no_transaksi'] ?? '');
