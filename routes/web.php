@@ -507,13 +507,18 @@ Route::post('/login-pelanggan', function (Request $request) {
 
 Route::get('/daftar-pelanggan', fn () => view('auth.customer-register'))->name('customer.register');
 Route::post('/daftar-pelanggan', function (Request $request) {
-    \Illuminate\Support\Facades\Log::info('register post input', $request->all());
+    // Jangan pernah log seluruh input registrasi: ada password & kode OTP di sana.
     $service = app(PelangganService::class);
     $isClient = config('sync.node_role') === 'primary_store' && filled(config('sync.remote_url'));
 
-    // Langkah 2: verifikasi OTP. Akun baru dibuat HANYA setelah OTP cocok.
+    // Langkah 2: verifikasi OTP. Nomor dinyatakan aktif HANYA setelah OTP cocok.
+    // Akun belum dibuat di sini — user mengisi data lengkapnya setelah verifikasi.
     if ($request->filled('otp')) {
         $pending = session('customer_register_pending');
+
+        if (is_array($pending) && ($pending['verified'] ?? false)) {
+            return redirect()->route('customer.register')->with('info', 'Nomor WhatsApp sudah terverifikasi. Silakan lengkapi data pendaftaran.');
+        }
 
         if (! is_array($pending) || empty($pending['expires_at']) || now()->gt($pending['expires_at'])) {
             session()->forget('customer_register_pending');
@@ -557,30 +562,21 @@ Route::post('/daftar-pelanggan', function (Request $request) {
             }
         }
 
-        $data = $pending['data'] ?? [];
-        $data['is_registrasi_mandiri'] = true;
-        $data['telepon_terverifikasi_pada'] = now();
+        // Nomor dinyatakan aktif. Buat akun terjadi di langkah data lengkap,
+        // dan nomor tidak bisa diganti tanpa verifikasi ulang.
+        $pending['verified'] = true;
+        $pending['attempts'] = 0;
+        $pending['telepon_terverifikasi_pada'] = now()->toDateTimeString();
+        $pending['expires_at'] = now()->addMinutes(30)->toDateTimeString();
+        unset($pending['otp_hash']);
+        session(['customer_register_pending' => $pending]);
 
-        try {
-            $pelanggan = $service->create($data);
-        } catch (ValidationException $e) {
-            session()->forget('customer_register_pending');
-
-            return back()->withErrors($e->validator);
-        }
-
-        session()->forget('customer_register_pending');
-
-        if ($pelanggan->status === 'pending') {
-            return redirect()->route('customer.login')->with('info', 'Pendaftaran berhasil diverifikasi. Akun member Anda sedang menunggu persetujuan owner.');
-        }
-
-        return redirect()->route('customer.login')->with('info', 'Pendaftaran berhasil diverifikasi! Akun member Anda sudah aktif.');
+        return redirect()->route('customer.register')->with('info', 'Nomor WhatsApp terverifikasi. Lengkapi data pendaftaran Anda.');
     }
 
     // Kirim ulang OTP untuk sesi registrasi yang masih aktif.
     $pending = session('customer_register_pending');
-    if ($pending && $request->boolean('resend')) {
+    if ($pending && ! ($pending['verified'] ?? false) && $request->boolean('resend')) {
         if (empty($pending['expires_at']) || now()->gt($pending['expires_at'])) {
             session()->forget('customer_register_pending');
 
@@ -625,37 +621,83 @@ Route::post('/daftar-pelanggan', function (Request $request) {
         return back()->with('info', 'Kode OTP baru telah dikirim.');
     }
 
-    // Langkah 1: validasi data, kirim OTP, simpan sesi registrasi (akun belum dibuat).
-    $request->validate([
-        'foto_identitas' => 'nullable|image|max:2048',
-    ]);
+    // Langkah 3: data lengkap — HANYA boleh setelah OTP terverifikasi.
+    if ($request->input('stage') === 'data') {
+        if (! is_array($pending) || ! ($pending['verified'] ?? false)
+            || empty($pending['expires_at']) || now()->gt($pending['expires_at'])) {
+            session()->forget('customer_register_pending');
 
-    $data = $request->only([
-        'nama', 'telepon', 'email', 'password', 'alamat', 'tanggal_lahir', 'referral_kode', 'no_identitas',
-    ]);
-    $data['is_registrasi_mandiri'] = true;
+            return redirect()->route('customer.register')->withErrors(['telepon' => 'Sesi registrasi habis. Verifikasi nomor WhatsApp diperlukan sebelum mengisi data.']);
+        }
 
+        $request->validate([
+            'foto_identitas' => 'nullable|image|max:2048',
+        ]);
+
+        $data = $request->only([
+            'nama', 'email', 'password', 'alamat', 'tanggal_lahir', 'referral_kode', 'no_identitas',
+        ]);
+        // Nomor berasal dari sesi terverifikasi — tidak bisa diubah lewat form.
+        $data['telepon'] = $pending['telepon'];
+        $data['is_registrasi_mandiri'] = true;
+        $data['telepon_terverifikasi_pada'] = $pending['telepon_terverifikasi_pada'] ?? now();
+
+        try {
+            $validated = Validator::make($data, $service->rules(), $service->messages())->validate();
+        } catch (ValidationException $e) {
+            return back()->withInput($request->except('password'))->withErrors($e->validator);
+        }
+
+        if ($request->hasFile('foto_identitas')) {
+            $validated['foto_identitas'] = $request->file('foto_identitas')->store('pelanggan/identitas', 'public');
+        } else {
+            $validated['foto_identitas'] = null;
+        }
+
+        $kandidat = $service->kandidatTelepon($validated['telepon']);
+        if ($kandidat !== [] && Pelanggan::whereIn('telepon', $kandidat)->exists()) {
+            session()->forget('customer_register_pending');
+
+            return back()->withInput($request->except('password'))->withErrors(['telepon' => $service->messages()['telepon.unique']]);
+        }
+
+        try {
+            $pelanggan = $service->create($validated);
+        } catch (ValidationException $e) {
+            session()->forget('customer_register_pending');
+
+            return back()->withErrors($e->validator);
+        }
+
+        session()->forget('customer_register_pending');
+
+        if ($pelanggan->status === 'pending') {
+            return redirect()->route('customer.login')->with('info', 'Pendaftaran berhasil. Akun member Anda sedang menunggu persetujuan owner.');
+        }
+
+        return redirect()->route('customer.login')->with('info', 'Pendaftaran berhasil! Akun member Anda sudah aktif.');
+    }
+
+    // Langkah 1: nomor WhatsApp saja. OTP dikirim SEBELUM data lain diminta.
     try {
-        $validated = Validator::make($data, $service->rules(), $service->messages())->validate();
+        $phoneValidated = Validator::make(
+            $request->only(['telepon']),
+            ['telepon' => $service->rules()['telepon']],
+            $service->messages()
+        )->validate();
     } catch (ValidationException $e) {
-        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode', 'no_identitas'))->withErrors($e->validator);
+        return back()->withInput($request->only('telepon'))->withErrors($e->validator);
     }
 
-    $validated['telepon'] = $service->normalizePhone($validated['telepon']);
+    $telepon = $service->normalizePhone($phoneValidated['telepon']);
 
-    if ($request->hasFile('foto_identitas')) {
-        $validated['foto_identitas'] = $request->file('foto_identitas')->store('pelanggan/identitas', 'public');
-    } else {
-        $validated['foto_identitas'] = null;
-    }
-
-    $kandidat = $service->kandidatTelepon($validated['telepon']);
+    $kandidat = $service->kandidatTelepon($telepon);
     if ($kandidat !== [] && Pelanggan::whereIn('telepon', $kandidat)->exists()) {
-        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))->withErrors(['telepon' => $service->messages()['telepon.unique']]);
+        return back()->withInput($request->only('telepon'))->withErrors(['telepon' => $service->messages()['telepon.unique']]);
     }
 
     if ($isClient) {
-        $raw = json_encode(['phone' => $validated['telepon'], 'purpose' => 'register']);
+        $raw = json_encode(['phone' => $telepon, 'purpose' => 'register']);
         $ts = (string) time();
         $sig = hash_hmac('sha256', $ts.'.'.$raw, (string) config('sync.api_secret'));
         $send = Http::timeout(30)->withHeaders([
@@ -668,17 +710,14 @@ Route::post('/daftar-pelanggan', function (Request $request) {
             ->post(rtrim((string) config('sync.remote_url'), '/').'/api/internal/otp/send');
 
         if (! $send->successful() || ! ($send->json('success'))) {
-            if (! empty($validated['foto_identitas'])) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($validated['foto_identitas']);
-            }
             session()->forget('customer_register_pending');
 
-            return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode', 'no_identitas'))->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send->json('message') ?: ('gateway cloud tidak tersedia (HTTP '.$send->status().')'))]);
+            return back()->withInput($request->only('telepon'))->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send->json('message') ?: ('gateway cloud tidak tersedia (HTTP '.$send->status().')'))]);
         }
 
         session(['customer_register_pending' => [
-            'data' => $validated,
-            'telepon' => $validated['telepon'],
+            'telepon' => $telepon,
+            'verified' => false,
             'expires_at' => now()->addMinutes(5)->toDateTimeString(),
             'attempts' => 0,
         ]]);
@@ -686,29 +725,26 @@ Route::post('/daftar-pelanggan', function (Request $request) {
         $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         session(['customer_register_pending' => [
-            'data' => $validated,
-            'telepon' => $validated['telepon'],
+            'telepon' => $telepon,
+            'verified' => false,
             'otp_hash' => Hash::make($otp),
             'expires_at' => now()->addMinutes(5)->toDateTimeString(),
             'attempts' => 0,
         ]]);
 
         $send = app(\App\Modules\Notifikasi\Services\WhatsAppGatewayService::class)->kirim(
-            $validated['telepon'],
+            $telepon,
             'Kode OTP registrasi Anda: '.$otp.'. Berlaku 5 menit.'
         );
 
         if (! ($send['ok'] ?? false)) {
-            if (! empty($validated['foto_identitas'])) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($validated['foto_identitas']);
-            }
             session()->forget('customer_register_pending');
 
-            return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode', 'no_identitas'))->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send['error'] ?? 'gateway WA tidak tersedia')]);
+            return back()->withInput($request->only('telepon'))->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send['error'] ?? 'gateway WA tidak tersedia')]);
         }
     }
 
-    return redirect()->route('customer.register', ['step' => 'otp'])->with('info', 'Kode OTP telah dikirim ke WhatsApp Anda. Masukkan kode untuk melanjutkan.');
+    return redirect()->route('customer.register')->with('info', 'Kode OTP telah dikirim ke WhatsApp Anda. Masukkan 6 digit kode untuk verifikasi.');
 })->middleware('throttle:10,1')->name('customer.register.post');
 
 Route::post('/logout-pelanggan', function () {

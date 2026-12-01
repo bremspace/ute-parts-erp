@@ -43,11 +43,21 @@
                 </div>
             @endif
 
-            @if(session('customer_register_pending'))
-                <form action="{{ route('customer.register.post') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+            @php
+                $regPending = session('customer_register_pending');
+                if (is_array($regPending)
+                    && (empty($regPending['expires_at']) || \Illuminate\Support\Carbon::parse($regPending['expires_at'])->isPast())) {
+                    $regPending = null;
+                }
+                $regVerified = is_array($regPending) && ($regPending['verified'] ?? false);
+            @endphp
+
+            @if(is_array($regPending) && ! $regVerified)
+                {{-- Langkah 2 dari 3: verifikasi OTP --}}
+                <form action="{{ route('customer.register.post') }}" method="POST" class="space-y-4">
                     @csrf
                     <div class="mb-2 p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-700 text-xs">
-                        Kode OTP telah dikirim ke WhatsApp Anda. Masukkan 6 digit kode untuk melanjutkan.
+                        Langkah 2 dari 3 — Kode OTP telah dikirim ke WhatsApp <strong>{{ $regPending['telepon'] ?? '' }}</strong>. Masukkan 6 digit kode untuk verifikasi.
                     </div>
                     <div>
                         <label for="otp" class="block text-xs font-semibold text-ink-700 mb-1.5">Kode OTP</label>
@@ -55,7 +65,7 @@
                             class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-mono tracking-widest text-center" />
                     </div>
                     <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 hover:from-up-primary-dark text-white font-bold text-sm shadow-lg shadow-up-primary/20 transition-[transform,background-color] duration-150 cursor-pointer active:scale-[0.97] min-h-[44px]">
-                        Verifikasi OTP & Buat Akun
+                        Verifikasi Nomor WhatsApp
                     </button>
                 </form>
 
@@ -66,19 +76,18 @@
                         Kirim Ulang OTP
                     </button>
                 </form>
-            @else
+            @elseif($regVerified)
+                {{-- Langkah 3 dari 3: data lengkap, nomor sudah terverifikasi --}}
                 <form action="{{ route('customer.register.post') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
+                    <input type="hidden" name="stage" value="data" />
+                    <div class="mb-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 text-xs">
+                        Langkah 3 dari 3 — Nomor WhatsApp <strong>{{ $regPending['telepon'] ?? '' }}</strong> sudah terverifikasi. Lengkapi data di bawah untuk membuat akun.
+                    </div>
                     <div>
                         <label for="nama" class="block text-xs font-semibold text-ink-700 mb-1.5">Nama Lengkap</label>
                         <input type="text" id="nama" name="nama" value="{{ old('nama') }}" required autofocus placeholder="Nama Anda"
                             class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-medium" />
-                    </div>
-                    <div>
-                        <label for="telepon" class="block text-xs font-semibold text-ink-700 mb-1.5">Nomor HP / WhatsApp</label>
-                        <input type="text" id="telepon" name="telepon" value="{{ old('telepon') }}" required placeholder="08xx-xxxx-xxxx"
-                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-medium" />
-                        <p class="text-[11px] text-ink-400 mt-1">Nomor ini dipakai untuk login & verifikasi akun member.</p>
                     </div>
                     <div>
                         <label for="no_identitas" class="block text-xs font-semibold text-ink-700 mb-1.5">Nomor Identitas (KTP/NIK) <span class="text-ink-400 font-normal">(opsional)</span></label>
@@ -106,7 +115,24 @@
                     </div>
 
                     <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 hover:from-up-primary-dark text-white font-bold text-sm shadow-lg shadow-up-primary/20 transition-[transform,background-color] duration-150 cursor-pointer active:scale-[0.97] min-h-[44px]">
-                        Kirim Kode OTP & Daftar
+                        Selesaikan Pendaftaran
+                    </button>
+                </form>
+            @else
+                {{-- Langkah 1 dari 3: nomor WhatsApp --}}
+                <form action="{{ route('customer.register.post') }}" method="POST" class="space-y-4">
+                    @csrf
+                    <div class="mb-2 p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-700 text-xs">
+                        Langkah 1 dari 3 — Masukkan nomor WhatsApp aktif. Kode OTP akan dikirim segera.
+                    </div>
+                    <div>
+                        <label for="telepon" class="block text-xs font-semibold text-ink-700 mb-1.5">Nomor HP / WhatsApp</label>
+                        <input type="text" id="telepon" name="telepon" value="{{ old('telepon') }}" required autofocus placeholder="08xx-xxxx-xxxx"
+                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-medium" />
+                        <p class="text-[11px] text-ink-400 mt-1">Nomor ini dipakai untuk login & verifikasi akun member.</p>
+                    </div>
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 hover:from-up-primary-dark text-white font-bold text-sm shadow-lg shadow-up-primary/20 transition-[transform,background-color] duration-150 cursor-pointer active:scale-[0.97] min-h-[44px]">
+                        Kirim Kode OTP
                     </button>
                 </form>
             @endif
