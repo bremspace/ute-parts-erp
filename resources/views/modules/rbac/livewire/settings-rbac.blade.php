@@ -4417,11 +4417,13 @@
                                                     $eventAktif = $waTpl->isEnabled($eventKey);
                                                     $eventKustom = $waTpl->isCustomized($eventKey);
                                                 @endphp
-                                                <button
-                                                    type="button"
-                                                    wire:click="previewWaTemplate('{{ $eventKey }}')"
-                                                    class="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left transition-colors {{ $waTemplatePreviewEvent === $eventKey ? 'bg-up-primary/15 border border-up-primary/30' : 'hover:bg-white/5 border border-transparent' }}"
-                                                >
+                                                <div class="flex items-center gap-2">
+                                                    <input type="checkbox" wire:model.live="waTemplateForm.events.{{ $eventKey }}.enabled" class="accent-up-mint w-4 h-4 rounded shrink-0" title="On/Off event ini" />
+                                                    <button
+                                                        type="button"
+                                                        wire:click="previewWaTemplate('{{ $eventKey }}')"
+                                                        class="flex-1 flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left transition-colors {{ $waTemplatePreviewEvent === $eventKey ? 'bg-up-primary/15 border border-up-primary/30' : 'hover:bg-white/5 border border-transparent' }}"
+                                                    >
                                                     <span class="flex items-center gap-2 min-w-0">
                                                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ $eventAktif ? 'bg-up-mint' : 'bg-up-red/70' }}"></span>
                                                         <span class="text-[11px] text-ink-200 truncate">{{ $event['label'] }}</span>
@@ -4435,6 +4437,7 @@
                                                         </span>
                                                     </span>
                                                 </button>
+                                                </div>
                                             @endforeach
                                         </div>
                                     </div>
