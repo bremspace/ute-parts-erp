@@ -57,7 +57,28 @@
             <span wire:loading.remove wire:target="simpanPengaturanPrinter">💾 Simpan Peta Printer</span>
             <span wire:loading wire:target="simpanPengaturanPrinter">Menyimpan…</span>
         </button>
-        <div x-data="{ status: '', async refresh(){ if(!window.PrintAgent) return; try{ const list=await window.PrintAgent.printers(); if(list.length) $wire.setClientPrinters(list); status=list.length+' printer'; }catch(e){ status=''; } } }"
+        <div x-data="{
+                status: localStorage.getItem('bremspace_agent_status') || '',
+                async refresh(){
+                    if(!window.PrintAgent) return;
+                    try{
+                        const list = await window.PrintAgent.printers();
+                        if(list.length){
+                            this.status = list.length + ' printer';
+                            localStorage.setItem('bremspace_agent_status', this.status);
+                            // Kirim ke server hanya saat daftar berubah, agar
+                            // Livewire tidak me-render ulang status tiap load.
+                            const cached = localStorage.getItem('bremspace_printer_list') || '';
+                            if(list.join('|') !== cached){
+                                localStorage.setItem('bremspace_printer_list', list.join('|'));
+                                await $wire.setClientPrinters(list);
+                            }
+                        } else {
+                            this.status = ''; localStorage.removeItem('bremspace_agent_status');
+                        }
+                    }catch(e){ this.status = ''; localStorage.removeItem('bremspace_agent_status'); }
+                }
+             }"
              class="flex items-center gap-2" x-init="refresh()">
             <span class="text-[10px]" :class="status.includes('printer') ? 'text-up-mint' : 'text-up-amber'" x-text="status || 'Print Agent tidak aktif'"></span>
         </div>
