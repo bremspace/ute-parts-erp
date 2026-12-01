@@ -43,6 +43,29 @@ function withTimeout(promise, ms, label) {
 window.QzPrint = {
   _connected: false,
   _connecting: null,
+  _securityReady: false,
+
+  /** Pasang certificate + signature promise QZ (sekali). */
+  setupSecurity(qz) {
+    if (this._securityReady || ! qz || ! qz.security) return;
+    try {
+      qz.security.setCertificatePromise(function (resolve, reject) {
+        fetch('/app/qz/digital-certificate.txt', { cache: 'no-store' })
+          .then(function (r) { r.ok ? resolve(r.text()) : reject(r.text()); });
+      });
+      qz.security.setSignatureAlgorithm('SHA512');
+      qz.security.setSignaturePromise(function (toSign) {
+        return function (resolve, reject) {
+          fetch('/app/qz/sign?request=' + encodeURIComponent(toSign), { cache: 'no-store' })
+            .then(function (r) { r.ok ? resolve(r.text()) : reject(r.text()); });
+        };
+      });
+      qz.security.rejectOnCertFailure = true;
+      this._securityReady = true;
+    } catch (e) {
+      console.warn('QZ security setup failed', e);
+    }
+  },
 
   /** QZ Tray aktif & websocket tersambung? (tanpa memaksa connect) */
   isReady() {
@@ -61,14 +84,10 @@ window.QzPrint = {
     this._connecting = (async () => {
       const qz = await loadQzScript();
 
-      // QZ butuh handler sertifikat; default-nya reject → kirim null & tetap lanjut.
-      try {
-        qz.security.certHandler = function (resolve) { resolve(null); };
-        qz.security.rejectOnCertFailure = false;
-        qz.security.setSignaturePromise(function () {
-          return function (resolve) { resolve(''); };
-        });
-      } catch (e) { /* versi lama mungkin beda API */ }
+      // [AUDIT] Trust permanen: kirim sertifikat demo yang sudah di-install
+      // di QZ Tray + tanda tangan SHA512 dari server. Tanpa ini request
+      // dianggap anonymous → notifikasi "Untrusted" tiap cetak.
+      this.setupSecurity(qz);
 
       if (qz.websocket.isActive()) {
         this._connected = true;
