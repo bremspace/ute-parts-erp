@@ -24,12 +24,15 @@
                 </select>
                 <button type="button" wire:click="deteksiPrinter" wire:loading.attr="disabled"
                     class="px-3 py-2 rounded-xl bg-up-primary hover:bg-up-primary/90 text-white text-xs font-bold cursor-pointer transition active:scale-95 disabled:opacity-50 whitespace-nowrap">
-                    <span wire:loading.remove wire:target="deteksiPrinter">Deteksi</span>
+                    <span wire:loading.remove wire:target="deteksiPrinter">Deteksi Server</span>
                     <span wire:loading wire:target="deteksiPrinter">...</span>
                 </button>
                 <button
                     type="button"
                     x-data="{
+                        busy: false,
+                        found: [],
+                        // Baca device yang SUDAH diizinkan (tanpa dialog)
                         async detectClient(){
                             const found = [];
                             try {
@@ -46,18 +49,77 @@
                                     (await navigator.bluetooth.getDevices()).forEach(d => found.push(d.name || 'Bluetooth Printer'));
                                 }
                             } catch (e) {}
+                            this.found = found;
                             $wire.setClientPrinters(found);
+                            return found;
+                        },
+                        // Memicu dialog izin browser (butuh klik user) lalu daftarkan device
+                        async pairClient(){
+                            if (this.busy) return;
+                            if (!navigator.usb && !navigator.bluetooth && !navigator.serial) {
+                                alert('Browser ini tidak mendukung WebUSB/WebBluetooth/WebSerial. Gunakan Chrome/Edge.');
+                                return;
+                            }
+                            this.busy = true;
+                            const added = [];
+                            try {
+                                if (navigator.usb && navigator.usb.requestDevice) {
+                                    try {
+                                        const d = await navigator.usb.requestDevice({ filters: [] });
+                                        if (d) added.push(d.productName || 'USB Printer');
+                                    } catch (e) { /* user batal atau tidak ada USB */ }
+                                }
+                                if (navigator.bluetooth && navigator.bluetooth.requestDevice) {
+                                    try {
+                                        const d = await navigator.bluetooth.requestDevice({
+                                            acceptAllDevices: true,
+                                            optionalServices: [
+                                                '000018f0-0000-1000-8000-00805f9b34fb',
+                                                'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+                                                '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+                                                '0000ff00-0000-1000-8000-00805f9b34fb',
+                                                '0000fee7-0000-1000-8000-00805f9b34fb',
+                                            ]
+                                        });
+                                        if (d) added.push(d.name || 'Bluetooth Printer');
+                                    } catch (e) { /* user batal */ }
+                                }
+                                if (navigator.serial && navigator.serial.requestPort) {
+                                    try {
+                                        const p = await navigator.serial.requestPort();
+                                        if (p) {
+                                            const info = p.getInfo ? p.getInfo() : {};
+                                            added.push(info.usbProductId ? 'Serial USB ' + info.usbProductId : 'Serial Printer');
+                                        }
+                                    } catch (e) { /* user batal */ }
+                                }
+                            } finally {
+                                this.busy = false;
+                            }
+                            const all = await this.detectClient();
+                            if (added.length) {
+                                alert('Terhubung: ' + added.join(', ') + '\\nTotal terdaftar: ' + all.length);
+                            } else if (!all.length) {
+                                alert('Tidak ada printer dipilih. Pastikan printer menyala, lalu ulangi.');
+                            }
                         }
                     }"
                     x-init="detectClient()"
-                    @click="detectClient()"
-                    class="px-3 py-2 rounded-xl bg-up-mint/15 hover:bg-up-mint/25 text-up-mint border border-up-mint/30 text-xs font-bold cursor-pointer transition active:scale-95 whitespace-nowrap"
-                    title="Deteksi printer yang sudah diizinkan di browser ini"
+                    @click="pairClient()"
+                    :disabled="busy"
+                    class="px-3 py-2 rounded-xl bg-up-mint/15 hover:bg-up-mint/25 text-up-mint border border-up-mint/30 text-xs font-bold cursor-pointer transition active:scale-95 disabled:opacity-50 whitespace-nowrap"
+                    title="Buka dialog izin browser untuk memilih printer USB/Bluetooth yang terpasang di PC"
                 >
-                    Deteksi Browser
+                    <span x-text="busy ? 'Pilih di browser...' : 'Sambungkan Printer'"></span>
                 </button>
             </div>
-            <p class="text-[10px] text-ink-400 mt-1">Klik "Deteksi" untuk scan printer terinstall. Atau ketik manual di bawah.</p>
+            <p class="text-[10px] text-ink-400 mt-1">
+                Klik <strong>Sambungkan Printer</strong> → pilih printer di dialog browser (izinkan sekali).
+                "Deteksi Server" hanya bekerja bila aplikasi jalan langsung di OS (bukan Docker).
+            </p>
+            <p class="text-[10px] text-up-amber mt-1" x-data x-show="!navigator.usb && !navigator.bluetooth && !navigator.serial">
+                ⚠ Browser ini tidak mendukung WebUSB/WebBluetooth. Gunakan Chrome/Edge (HTTPS/localhost).
+            </p>
             <input type="text"
                 wire:model.live.debounce.300ms="{{ $f }}.thermal_printer_name"
                 class="w-full mt-1.5 px-3 py-2 rounded-xl glass-input text-xs text-white"
