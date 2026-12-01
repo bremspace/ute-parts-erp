@@ -14,6 +14,7 @@ use App\Modules\Rbac\Models\Konfigurasi;
 use App\Modules\Workflow\Models\ApprovalRequest;
 use App\Modules\Workflow\Models\ApprovalRule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -232,6 +233,17 @@ class PelangganDanLoyaltiReconciliationTest extends TestCase
             ]
         );
 
+        $otp = null;
+        config(['services.wa' => ['url' => 'https://wa.test/send', 'token' => 'tok']]);
+        Http::fake([
+            'https://wa.test/send' => function ($req) use (&$otp) {
+                preg_match('/(\d{6})/', (string) ($req['message'] ?? ''), $m);
+                $otp = $m[1] ?? null;
+
+                return Http::response(['status' => true], 200);
+            },
+        ]);
+
         $this->post('/daftar-pelanggan', [
             'nama' => 'Penyusup Tier',
             'telepon' => '081377788899',
@@ -242,6 +254,8 @@ class PelangganDanLoyaltiReconciliationTest extends TestCase
             'kode_agen' => 'HACK-001',
             'status' => 'aktif',
         ])->assertRedirect();
+
+        $this->post('/daftar-pelanggan', ['otp' => $otp])->assertRedirect();
 
         $p = Pelanggan::where('nama', 'Penyusup Tier')->firstOrFail();
 

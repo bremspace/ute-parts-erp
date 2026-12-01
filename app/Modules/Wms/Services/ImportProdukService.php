@@ -2889,7 +2889,8 @@ class ImportProdukService
         $detectedCabangId = $this->cabangTunggalDariRows($metaRows, $cabangId);
         // Queue worker tidak punya session — context job lebih dipercaya.
         $cabangId = $cabangId ?? $detectedCabangId ?? currentCabangId() ?? session('cabang_id') ?? auth()->user()?->cabang_id ?? $this->resolveCabangDefault();
-        [$existingSkuDb, $existingBarcodeDb] = $this->preloadExistingDb($metaRows);
+        $preloadRows = $isCsv ? $this->streamRows($resolvedPath, $columnMapping) : $rowsForCommit;
+        [$existingSkuDb, $existingBarcodeDb] = $this->preloadExistingDb($preloadRows);
         $konteks = [
             'skuDalamFile' => [],
             'barcodeDalamFile' => [],
