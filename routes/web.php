@@ -15,6 +15,10 @@ use App\Modules\Crm\Livewire\LeadKanban;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Crm\Services\PelangganService;
+use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Validator;
 use App\Modules\Dashboard\Livewire\DashboardIndex;
 use App\Modules\Hr\Livewire\AbsensiMobileScanPage;
 use App\Modules\Hr\Livewire\BagiHasilPage;
@@ -33,7 +37,6 @@ use App\Modules\Marketplace\Livewire\KnowledgeBasePage;
 use App\Modules\Marketplace\Livewire\ShopPage;
 use App\Modules\Marketplace\Livewire\WebKonsumenSettings;
 use App\Modules\Marketplace\Services\WebKonsumenService;
-use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
 use App\Modules\Omnichannel\Controllers\OmnichannelController;
 use App\Modules\Omnichannel\Livewire\OmnichannelCommandCenter;
 use App\Modules\Pos\Controllers\QrisNotificationController;
@@ -72,12 +75,7 @@ use App\Modules\Workflow\Livewire\ApprovalInbox;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 // ===== Zona Marketplace (public storefront, light mode) =====
@@ -91,6 +89,47 @@ Route::get('/shop/{slug}', ShopPage::class)->name('shop.detail');
 Route::get('/panduan', KnowledgeBasePage::class)->name('panduan.index');
 Route::get('/panduan/{slug}', KnowledgeBasePage::class)->name('panduan.detail');
 Route::get('/estimasi-biaya', EstimasiBiayaServisPage::class)->name('estimasi.biaya');
+
+Route::get('/sitemap.xml', function () {
+    $urls = [];
+    $add = function (string $loc) use (&$urls): void {
+        if ($loc !== '' && ! in_array($loc, $urls, true)) {
+            $urls[] = $loc;
+        }
+    };
+
+    $add(url('/'));
+    $add(route('shop'));
+    $add(route('panduan.index'));
+    $add(route('estimasi.biaya'));
+
+    foreach (\App\Modules\Wms\Models\KategoriProduk::query()->where('is_active', true)->whereNotNull('slug')->pluck('slug') as $slug) {
+        $add(route('shop.kategori', ['kategori' => $slug]));
+    }
+
+    foreach (\App\Modules\Wms\Models\TipeHp::query()->where('is_active', true)->pluck('model')->unique() as $model) {
+        if ($model) {
+            $add(route('shop.tipe', ['hpModel' => \Illuminate\Support\Str::slug((string) $model)]));
+        }
+    }
+
+    foreach (\App\Modules\Wms\Models\Produk::query()->where('is_active', true)->whereNotNull('slug')->pluck('slug') as $slug) {
+        $add(route('shop.detail', ['slug' => $slug]));
+    }
+
+    foreach (\App\Modules\Marketplace\Models\WebArticle::query()->where('is_published', true)->pluck('slug') as $slug) {
+        $add(route('panduan.detail', ['slug' => $slug]));
+    }
+
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+    $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    foreach ($urls as $loc) {
+        $xml .= '  <url><loc>' . htmlspecialchars($loc, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc></url>' . "\n";
+    }
+    $xml .= '</urlset>';
+
+    return response($xml, 200)->header('Content-Type', 'application/xml; charset=UTF-8');
+})->name('sitemap');
 
 // Tracking servis publik (PRD §4.3: link status via token, dengan verifikasi 5 digit no HP atau login)
 Route::match(['GET', 'POST'], '/tracking', function (Request $request) {
@@ -468,7 +507,7 @@ Route::post('/login-pelanggan', function (Request $request) {
 
 Route::get('/daftar-pelanggan', fn () => view('auth.customer-register'))->name('customer.register');
 Route::post('/daftar-pelanggan', function (Request $request) {
-    Log::info('register post input', $request->all());
+    \Illuminate\Support\Facades\Log::info('register post input', $request->all());
     $service = app(PelangganService::class);
     $isClient = config('sync.node_role') === 'primary_store' && filled(config('sync.remote_url'));
 
@@ -596,13 +635,6 @@ Route::post('/daftar-pelanggan', function (Request $request) {
     ]);
     $data['is_registrasi_mandiri'] = true;
 
-    $kandidatAwal = filled($data['telepon'] ?? null) ? $service->kandidatTelepon($service->normalizePhone((string) $data['telepon'])) : [];
-    $existingAwal = $kandidatAwal !== [] ? Pelanggan::whereIn('telepon', $kandidatAwal)->first() : null;
-    if ($existingAwal && blank($existingAwal->password)) {
-        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))
-            ->withErrors(['telepon' => 'Nomor HP sudah terdaftar namun belum memiliki kata sandi. Silakan aktivasi akun terlebih dahulu.']);
-    }
-
     try {
         $validated = Validator::make($data, $service->rules(), $service->messages())->validate();
     } catch (ValidationException $e) {
@@ -618,13 +650,8 @@ Route::post('/daftar-pelanggan', function (Request $request) {
     }
 
     $kandidat = $service->kandidatTelepon($validated['telepon']);
-    $existing = $kandidat !== [] ? Pelanggan::whereIn('telepon', $kandidat)->first() : null;
-    if ($existing) {
-        $msg = blank($existing->password)
-            ? 'Nomor HP sudah terdaftar namun belum memiliki kata sandi. Silakan aktivasi akun terlebih dahulu.'
-            : $service->messages()['telepon.unique'];
-
-        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))->withErrors(['telepon' => $msg]);
+    if ($kandidat !== [] && Pelanggan::whereIn('telepon', $kandidat)->exists()) {
+        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))->withErrors(['telepon' => $service->messages()['telepon.unique']]);
     }
 
     if ($isClient) {
@@ -642,7 +669,7 @@ Route::post('/daftar-pelanggan', function (Request $request) {
 
         if (! $send->successful() || ! ($send->json('success'))) {
             if (! empty($validated['foto_identitas'])) {
-                Storage::disk('public')->delete($validated['foto_identitas']);
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($validated['foto_identitas']);
             }
             session()->forget('customer_register_pending');
 
@@ -666,14 +693,14 @@ Route::post('/daftar-pelanggan', function (Request $request) {
             'attempts' => 0,
         ]]);
 
-        $send = app(WhatsAppGatewayService::class)->kirim(
+        $send = app(\App\Modules\Notifikasi\Services\WhatsAppGatewayService::class)->kirim(
             $validated['telepon'],
             'Kode OTP registrasi Anda: '.$otp.'. Berlaku 5 menit.'
         );
 
         if (! ($send['ok'] ?? false)) {
             if (! empty($validated['foto_identitas'])) {
-                Storage::disk('public')->delete($validated['foto_identitas']);
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($validated['foto_identitas']);
             }
             session()->forget('customer_register_pending');
 
