@@ -466,6 +466,7 @@ Route::post('/login-pelanggan', function (Request $request) {
 
 Route::get('/daftar-pelanggan', fn () => view('auth.customer-register'))->name('customer.register');
 Route::post('/daftar-pelanggan', function (Request $request) {
+    \Illuminate\Support\Facades\Log::info('register post input', $request->all());
     $service = app(PelangganService::class);
     $isClient = config('sync.node_role') === 'primary_store' && filled(config('sync.remote_url'));
 
