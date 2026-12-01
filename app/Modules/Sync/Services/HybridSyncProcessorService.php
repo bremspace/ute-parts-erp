@@ -628,6 +628,67 @@ class HybridSyncProcessorService
         return null;
     }
 
+    protected function resolveProdukGambar(array $payload, ?Produk $produk): mixed
+    {
+        if (! array_key_exists('gambar', $payload)) {
+            return $produk?->gambar;
+        }
+
+        $incoming = $payload['gambar'];
+        if ($incoming === null) {
+            return null;
+        }
+
+        $hostEnabled = app(ProductImageHostService::class)->enabled();
+        if (is_string($incoming) && (str_starts_with($incoming, 'http://') || str_starts_with($incoming, 'https://'))) {
+            return $incoming;
+        }
+
+        // Host gambar aktif: path lokal tidak boleh menimpa URL host yang sudah ada.
+        if ($hostEnabled) {
+            return $produk?->gambar;
+        }
+
+        return $incoming;
+    }
+
+    protected function resolveProdukFoto(array $payload, ?Produk $produk): mixed
+    {
+        if (! array_key_exists('foto', $payload)) {
+            return $produk?->foto;
+        }
+
+        $incoming = $payload['foto'];
+        if ($incoming === null) {
+            return null;
+        }
+
+        $hostEnabled = app(ProductImageHostService::class)->enabled();
+        if (! is_array($incoming)) {
+            return $hostEnabled ? ($produk?->foto) : $incoming;
+        }
+
+        if (! $hostEnabled) {
+            return $incoming;
+        }
+
+        // Host aktif: hanya terima item yang sudah berupa URL absolut.
+        // Path lokal akan dikonversi oleh media.upload; jangan timpa URL host.
+        $filtered = [];
+        foreach ($incoming as $item) {
+            if (is_array($item)) {
+                $url = (string) ($item['url'] ?? $item['path'] ?? '');
+                if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
+                    $filtered[] = $item;
+                }
+            } elseif (is_string($item) && (str_starts_with($item, 'http://') || str_starts_with($item, 'https://'))) {
+                $filtered[] = $item;
+            }
+        }
+
+        return $filtered !== [] ? $filtered : ($produk?->foto);
+    }
+
     protected function resolveProdukId(array $payload): ?int
     {
         $refs = is_array($payload['_refs']['produk_id'] ?? null) ? $payload['_refs']['produk_id'] : [];
@@ -857,8 +918,8 @@ class HybridSyncProcessorService
             'metode_harga_beli' => $payload['metode_harga_beli'] ?? $produk->metode_harga_beli ?? 'average',
             'harga_jual_retail' => $payload['harga_jual_retail'] ?? $produk->harga_jual_retail ?? 0,
             'margin_persen' => $payload['margin_persen'] ?? $produk->margin_persen,
-            'gambar' => array_key_exists('gambar', $payload) ? $payload['gambar'] : $produk->gambar,
-            'foto' => array_key_exists('foto', $payload) ? $payload['foto'] : $produk->foto,
+            'gambar' => $this->resolveProdukGambar($payload, $produk),
+            'foto' => $this->resolveProdukFoto($payload, $produk),
             'meta_title' => $payload['meta_title'] ?? $produk->meta_title,
             'meta_description' => $payload['meta_description'] ?? $produk->meta_description,
             'kompatibilitas_hp' => $payload['kompatibilitas_hp'] ?? $produk->kompatibilitas_hp,
