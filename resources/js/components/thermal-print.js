@@ -1,3 +1,5 @@
+import './qz-print.js'; // QZ Tray — raw print ke printer Windows/PC (transport pertama)
+
 /**
  * Thermal Receipt Preview & Print — paper-efficient Opsi B layout.
  * Header alamat+telepon digabung, QR kecil di blok No. TRX, footer padat.
@@ -1335,6 +1337,16 @@ function thermalPrinter(config = {}) {
     // Return { label, name } pada transport pertama yang berhasil, atau throw.
     async printViaAny(bytes) {
       const attempts = [];
+
+      // 0. QZ Tray — kirim byte mentah ke printer Windows/PC terinstall.
+      //    Tanpa dialog browser; hanya dicoba bila QZ sudah pernah terdeteksi
+      //    (flag ute_qz_available di-set saat deteksi) agar tidak timeout tiap cetak.
+      if (localStorage.getItem('ute_qz_available') === '1') {
+        attempts.push(async () => {
+          const name = await window.QzPrint.print(bytes, this.data.thermal_printer_name || '');
+          return { label: 'QZ', name: 'QZ: ' + name };
+        });
+      }
 
       // 1. WebUSB — hanya jika sudah pernah di-grant (auto, tanpa gesture)
       if (this.usbDevice && this.usbEndpointOut) {

@@ -112,7 +112,44 @@
                 >
                     <span x-text="busy ? 'Pilih di browser...' : 'Sambungkan Printer'"></span>
                 </button>
+                <div x-data="{ busy: false, ok: false, msg: '' }" class="contents">
+                <button
+                    type="button"
+                    @click="
+                        busy = true; msg = '';
+                        try {
+                            const r = await window.QzPrint.probe();
+                            if (r.ok) {
+                                ok = true;
+                                localStorage.setItem('ute_qz_available', '1');
+                                $wire.setClientPrinters(r.printers);
+                                msg = r.printers.length + ' printer via QZ Tray';
+                            } else {
+                                ok = false;
+                                localStorage.removeItem('ute_qz_available');
+                                msg = r.error;
+                            }
+                        } catch (e) {
+                            ok = false;
+                            localStorage.removeItem('ute_qz_available');
+                            msg = e && e.message ? e.message : String(e);
+                        } finally { busy = false; }
+                    "
+                    :disabled="busy"
+                    class="px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition active:scale-95 disabled:opacity-50"
+                    :class="ok ? 'bg-up-mint/15 hover:bg-up-mint/25 text-up-mint border-up-mint/30' : 'bg-up-amber/10 hover:bg-up-amber/20 text-up-amber border-up-amber/30'"
+                    title="Deteksi QZ Tray (aplikasi print di PC) untuk cetak langsung ke printer Windows"
+                >
+                    <span x-text="busy ? 'Deteksi QZ...' : (ok ? 'QZ: ' + msg : 'Deteksi QZ Tray')"></span>
+                </button>
+                <p class="text-[10px] text-ink-400 mt-1 w-full" x-show="msg && !ok" x-text="'QZ: ' + msg"></p>
+                </div>
             </div>
+            <p class="text-[10px] text-ink-400 mt-1">
+                <strong>QZ Tray</strong> (rekomendasi): install dari <span class="font-mono">qz.io</span>, jalankan aplikasinya,
+                lalu klik <strong>Deteksi QZ Tray</strong>. Bisa cetak langsung ke printer Windows tanpa dialog browser.
+                Alternatif: <strong>Sambungkan Printer</strong> (WebUSB/Bluetooth) atau ketik nama manual.
+            </p>
             <p class="text-[10px] text-ink-400 mt-1">
                 Klik <strong>Sambungkan Printer</strong> → pilih printer di dialog browser (izinkan sekali).
                 "Deteksi Server" hanya bekerja bila aplikasi jalan langsung di OS (bukan Docker).
