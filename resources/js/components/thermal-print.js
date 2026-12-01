@@ -1418,6 +1418,17 @@ function thermalPrinter(config = {}) {
         // Build struk dulu — sama untuk semua transport
         const paperWidth = Number(paperSize) === 80 ? 80 : 58;
         const payload = { ...this.data, paper_width: paperWidth, font_size: this.data.font_size || 'small' };
+
+        // [AUDIT] Printer non-thermal (inkjet/laser) tidak bisa mencetak byte ESC/POS.
+        // Mode 'html' mengirim URL struk HTML ke QZ → driver Windows yang render.
+        if ((this.data.thermal_print_mode || '') === 'html' && this.data.no_transaksi) {
+          const url = location.origin + '/app/print/struk-html/' + encodeURIComponent(this.data.no_transaksi);
+          const name = await window.QzPrint.printUrl(url, this.data.thermal_printer_name || '');
+          this.pairedPrinterName = name;
+          this.showToast('Struk dicetak via ' + name + ' (HTML)');
+          return;
+        }
+
         const esc = new window.EscPos(paperWidth);
         bytes = esc.buildReceipt(payload, paperWidth);
 
