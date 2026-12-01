@@ -83,7 +83,11 @@ class TransaksiCloudPosSyncObserver
             return false;
         }
 
-        return in_array($sumber, ['pos_cloud', 'pos', 'kasir', 'toko'], true)
+        // [AUDIT] Transaksi sumber 'pos'/'kasir'/'toko' sudah dipublish
+        // TransaksiPosSyncObserver sebagai 'transaksi.pos'. Observer ini hanya
+        // boleh menangani transaksi berasal dari cloud (pos_cloud / VPS-),
+        // kalau tidak event 'transaksi.void' & 'transaksi.pos' dobel.
+        return $sumber === 'pos_cloud'
             || str_starts_with((string) $transaksi->no_transaksi, 'VPS-');
     }
 }

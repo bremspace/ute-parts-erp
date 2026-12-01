@@ -1745,7 +1745,9 @@ class SettingsRbac extends Component
             return;
         }
 
-        $cfg = $service->config();
+        // [AUDIT] Reset dari form saat ini, bukan config DB: edit user yang
+        // belum disimpan tidak boleh hilang sebelum klik Simpan.
+        $cfg = is_array($this->waTemplateForm) ? $this->waTemplateForm : $service->config();
         unset($cfg['events'][$event]['template']);
         if ($event === 'servis_status') {
             unset($cfg['events'][$event]['overrides']);
@@ -1771,7 +1773,7 @@ class SettingsRbac extends Component
         }
 
         $service = app(WaTemplateService::class);
-        $cfg = $service->config();
+        $cfg = is_array($this->waTemplateForm) ? $this->waTemplateForm : $service->config();
         $cfg['events']['servis_status']['overrides'][$status] = '';
 
         $hasil = $service->save($cfg);

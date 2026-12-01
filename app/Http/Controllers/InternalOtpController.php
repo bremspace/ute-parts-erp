@@ -3,12 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Modules\Crm\Services\PelangganService;
-use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
+use App\Modules\Notifikasi\Jobs\KirimOtpWaJob;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 
 class InternalOtpController extends Controller
 {
@@ -20,6 +21,12 @@ class InternalOtpController extends Controller
         ]);
 
         $phone = app(PelangganService::class)->normalizePhone($data['phone']);
+        if ($phone === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nomor telepon tidak valid.',
+            ], 422);
+        }
         $purpose = $data['purpose'] ?? 'register';
 
         $rateKey = 'otp:send:'.$phone;
@@ -39,23 +46,13 @@ class InternalOtpController extends Controller
             'attempts' => 0,
         ], now()->addMinutes(5));
 
-        $send = app(WhatsAppGatewayService::class)->kirim(
-            $phone,
-            'Kode OTP registrasi Anda: '.$otp.'. Berlaku 5 menit.'
-        );
-
-        if (! $send['ok']) {
-            Cache::forget($key);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal mengirim OTP: '.($send['error'] ?? 'gateway WA tidak tersedia'),
-            ], 502);
-        }
+        // [AUDIT] Kirim WA lewat queue — request tidak boleh blokir 15 detik
+        // menunggu gateway. Error gateway tidak dibalikkan ke caller (bocor URL/host).
+        KirimOtpWaJob::dispatch($phone, $otp, $purpose);
 
         return response()->json([
             'success' => true,
-            'message' => 'Kode OTP telah dikirim.',
+            'message' => 'Kode OTP sedang dikirim.',
             'expires_in' => 300,
         ]);
     }

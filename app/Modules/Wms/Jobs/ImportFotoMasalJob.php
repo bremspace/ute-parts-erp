@@ -49,12 +49,15 @@ class ImportFotoMasalJob implements ShouldQueue
         }
 
         $totalItems = count($this->items);
+        // [AUDIT] Pertahankan flag cancel_requested bila Stop ditekan sebelum
+        // job sempat start (init task callback rawan menimpa detail).
+        $initialDetail = is_array($log->detail) ? $log->detail : [];
         $log->update([
             'status' => 'proses',
             'total_baris' => $totalItems,
             'sukses' => 0,
             'gagal' => 0,
-            'detail' => [
+            'detail' => array_merge([
                 'current_sku' => null,
                 'current_nama' => null,
                 'current_baris' => 0,
@@ -63,7 +66,10 @@ class ImportFotoMasalJob implements ShouldQueue
                 'gagal' => 0,
                 'skip' => 0,
                 'recent' => [],
-            ],
+            ], [
+                'cancel_requested' => (bool) ($initialDetail['cancel_requested'] ?? false),
+                'fatal' => $initialDetail['fatal'] ?? null,
+            ]),
         ]);
 
         $sukses = 0;
@@ -75,7 +81,8 @@ class ImportFotoMasalJob implements ShouldQueue
         try {
             foreach ($this->items as $idx => $item) {
                 $currentLog = ImportLog::find($this->importLogId);
-                if ($currentLog && ($currentLog->detail['cancel_requested'] ?? false)) {
+                $cancelRequested = $currentLog && ($currentLog->detail['cancel_requested'] ?? false);
+                if ($cancelRequested) {
                     $this->cancelled = true;
                     $this->cancelReason = 'Import dibatalkan oleh pengguna.';
                     break;
@@ -276,11 +283,15 @@ class ImportFotoMasalJob implements ShouldQueue
                 // Update ticker progress real-time per item / small batches
                 $updateInterval = $totalItems > 500 ? 10 : ($totalItems > 100 ? 5 : 1);
                 if ($nomor % $updateInterval === 0 || $nomor === $totalItems) {
+                    // [AUDIT] Baca ulang flag: Stop bisa ditekan saat item berjalan.
+                    $freshLog = ImportLog::find($this->importLogId);
+                    $stillCancel = $freshLog && ($freshLog->detail['cancel_requested'] ?? false);
                     $log->update([
                         'total_baris' => $totalItems,
                         'sukses' => $sukses,
                         'gagal' => $gagal,
                         'detail' => [
+                            'cancel_requested' => (bool) $stillCancel,
                             'current_sku' => $sku,
                             'current_nama' => Str::limit($produkNama.' ('.$filename.')', 70),
                             'current_baris' => $nomor,
