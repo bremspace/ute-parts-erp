@@ -17,6 +17,7 @@ use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use App\Modules\Dashboard\Livewire\DashboardIndex;
 use App\Modules\Hr\Livewire\AbsensiMobileScanPage;
@@ -483,11 +484,24 @@ Route::post('/daftar-pelanggan', function (Request $request) {
             return redirect()->route('customer.register')->withErrors(['otp' => 'Terlalu banyak percobaan OTP. Silakan daftar ulang.']);
         }
 
-        if (! Hash::check(trim((string) $request->input('otp')), (string) ($pending['otp_hash'] ?? ''))) {
+        $otpInput = trim((string) $request->input('otp'));
+        $raw = json_encode(['phone' => $pending['telepon'], 'code' => $otpInput, 'purpose' => 'register']);
+        $ts = (string) time();
+        $sig = hash_hmac('sha256', $raw, (string) config('sync.api_secret'));
+        $verify = Http::timeout(15)->withHeaders([
+            'Accept' => 'application/json',
+            'Content-Type' => 'application/json',
+            'X-Sync-Node' => (string) config('sync.node_id'),
+            'X-Sync-Timestamp' => $ts,
+            'X-Sync-Signature' => $sig,
+        ])->withBody($raw, 'application/json')
+            ->post(rtrim((string) config('sync.remote_url'), '/').'/api/internal/otp/verify');
+
+        if (! $verify->successful() || ! ($verify->json('success'))) {
             $pending['attempts'] = ($pending['attempts'] ?? 0) + 1;
             session(['customer_register_pending' => $pending]);
 
-            return back()->withErrors(['otp' => 'Kode OTP salah.']);
+            return back()->withErrors(['otp' => (string) ($verify->json('message') ?: 'Kode OTP salah.')]);
         }
 
         $data = $pending['data'] ?? [];
@@ -519,19 +533,24 @@ Route::post('/daftar-pelanggan', function (Request $request) {
             return redirect()->route('customer.register')->withErrors(['telepon' => 'Sesi registrasi habis. Silakan daftar ulang.']);
         }
 
-        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $pending['otp_hash'] = Hash::make($otp);
         $pending['expires_at'] = now()->addMinutes(5)->toDateTimeString();
         $pending['attempts'] = 0;
         session(['customer_register_pending' => $pending]);
 
-        $send = app(WhatsAppGatewayService::class)->kirim(
-            (string) ($pending['telepon'] ?? ''),
-            'Kode OTP registrasi Anda: '.$otp.'. Berlaku 5 menit.'
-        );
+        $raw = json_encode(['phone' => $pending['telepon'], 'purpose' => 'register']);
+        $ts = (string) time();
+        $sig = hash_hmac('sha256', $raw, (string) config('sync.api_secret'));
+        $send = Http::timeout(15)->withHeaders([
+            'Accept' => 'application/json',
+            'Content-Type' => 'application/json',
+            'X-Sync-Node' => (string) config('sync.node_id'),
+            'X-Sync-Timestamp' => $ts,
+            'X-Sync-Signature' => $sig,
+        ])->withBody($raw, 'application/json')
+            ->post(rtrim((string) config('sync.remote_url'), '/').'/api/internal/otp/send');
 
-        if (! ($send['ok'] ?? false)) {
-            return back()->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send['error'] ?? 'gateway WA tidak tersedia')]);
+        if (! $send->successful() || ! ($send->json('success'))) {
+            return back()->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send->json('message') ?: 'gateway cloud tidak tersedia')]);
         }
 
         return back()->with('info', 'Kode OTP baru telah dikirim.');
@@ -566,15 +585,22 @@ Route::post('/daftar-pelanggan', function (Request $request) {
         'attempts' => 0,
     ]]);
 
-    $send = app(WhatsAppGatewayService::class)->kirim(
-        $validated['telepon'],
-        'Kode OTP registrasi Anda: '.$otp.'. Berlaku 5 menit.'
-    );
+    $raw = json_encode(['phone' => $validated['telepon'], 'purpose' => 'register']);
+    $ts = (string) time();
+    $sig = hash_hmac('sha256', $raw, (string) config('sync.api_secret'));
+    $send = Http::timeout(15)->withHeaders([
+        'Accept' => 'application/json',
+        'Content-Type' => 'application/json',
+        'X-Sync-Node' => (string) config('sync.node_id'),
+        'X-Sync-Timestamp' => $ts,
+        'X-Sync-Signature' => $sig,
+    ])->withBody($raw, 'application/json')
+        ->post(rtrim((string) config('sync.remote_url'), '/').'/api/internal/otp/send');
 
-    if (! ($send['ok'] ?? false)) {
+    if (! $send->successful() || ! ($send->json('success'))) {
         session()->forget('customer_register_pending');
 
-        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send['error'] ?? 'gateway WA tidak tersedia')]);
+        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send->json('message') ?: 'gateway cloud tidak tersedia')]);
     }
 
     return redirect()->route('customer.register', ['step' => 'otp'])->with('info', 'Kode OTP telah dikirim ke WhatsApp Anda. Masukkan kode untuk melanjutkan.');
