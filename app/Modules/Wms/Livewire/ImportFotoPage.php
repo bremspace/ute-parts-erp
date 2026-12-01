@@ -50,6 +50,8 @@ class ImportFotoPage extends Component
 
     public ?array $activeFotoImportLog = null;
 
+    public bool $fotoStopRequested = false;
+
     public array $resolusiErrorFoto = [];
 
     public string $fotoErrorFilterTab = 'semua';
@@ -279,6 +281,33 @@ class ImportFotoPage extends Component
         $this->dispatch('alert', [
             'type' => 'success',
             'message' => $totalItems <= 10 ? 'Import foto produk selesai diproses!' : 'Import foto sedang diproses oleh sistem di latar belakang.',
+        ]);
+    }
+
+    public function stopFotoProcessing(): void
+    {
+        if (! $this->fotoImportLogId) {
+            return;
+        }
+
+        $log = ImportLog::find($this->fotoImportLogId);
+        if (! $log || $log->status !== 'proses') {
+            return;
+        }
+
+        $detail = is_array($log->detail) ? $log->detail : [];
+        $detail['cancel_requested'] = true;
+        $detail['fatal'] = 'Pembatalan diminta oleh pengguna. Proses akan berhenti setelah item berjalan selesai.';
+
+        $log->update([
+            'detail' => $detail,
+        ]);
+
+        $this->fotoStopRequested = true;
+
+        $this->dispatch('alert', [
+            'type' => 'warning',
+            'message' => 'Permintaan stop dikirim. Import akan berhenti di item berikutnya.',
         ]);
     }
 

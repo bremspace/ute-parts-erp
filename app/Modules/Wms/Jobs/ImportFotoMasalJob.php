@@ -21,6 +21,8 @@ class ImportFotoMasalJob implements ShouldQueue
 
     public int $timeout = 1800; // 30 menit untuk pemrosesan gambar besar
 
+    private bool $cancelled = false;
+
     /**
      * @param  array<int, array{temp_path: string, filename: string, sku: string, produk_id: int, produk_nama: string, is_primary?: bool}>  $items
      */
@@ -71,6 +73,12 @@ class ImportFotoMasalJob implements ShouldQueue
 
         try {
             foreach ($this->items as $idx => $item) {
+                $currentLog = ImportLog::find($this->importLogId);
+                if (! $currentLog || $currentLog->status !== 'proses' || ($currentLog->detail['cancel_requested'] ?? false)) {
+                    $this->cancelled = true;
+                    break;
+                }
+
                 $nomor = $idx + 1;
                 $filename = $item['filename'] ?? basename((string) ($item['temp_path'] ?? ''));
                 $sku = $item['sku'] ?? '-';
@@ -285,6 +293,28 @@ class ImportFotoMasalJob implements ShouldQueue
                 if ($nomor % 10 === 0 && function_exists('gc_collect_cycles')) {
                     gc_collect_cycles();
                 }
+            }
+
+            if ($this->cancelled) {
+                $log->update([
+                    'total_baris' => $totalItems,
+                    'sukses' => $sukses,
+                    'gagal' => $gagal,
+                    'status' => 'gagal',
+                    'detail' => [
+                        'fatal' => 'Import dibatalkan oleh pengguna.',
+                        'current_baris' => $nomor ?? 0,
+                        'total_baris' => $totalItems,
+                        'sukses' => $sukses,
+                        'gagal' => $gagal,
+                        'skip' => $skip,
+                        'recent' => $recentLog,
+                    ],
+                ]);
+
+                $this->cleanTempDir();
+
+                return;
             }
 
             // Simpan detail hasil: jika lebih dari 500 item, ringkas log untuk efisiensi RAM/DB
