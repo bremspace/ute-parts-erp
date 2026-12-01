@@ -19,17 +19,17 @@
                     <p class="text-[10px] text-ink-400">{{ $p['ket'] }}</p>
                 </div>
                 <div class="flex items-center gap-2 flex-1 min-w-0">
+                    @php $pval = (string) ($printerForm[$p['field']] ?? ''); @endphp
                     <select wire:model.live="printerForm.{{ $p['field'] }}"
                             class="flex-1 min-w-0 px-3 py-2 rounded-xl glass-input text-xs text-white bg-ink-900/60 border border-white/10">
                         <option value="">— Pakai printer default browser —</option>
+                        @if($pval !== '' && ! in_array($pval, $detectedPrinters, true))
+                            <option value="{{ $pval }}" class="bg-ink-900 text-white">{{ $pval }} (tersimpan)</option>
+                        @endif
                         @foreach($detectedPrinters as $pn)
                             <option value="{{ $pn }}" class="bg-ink-900 text-white">{{ $pn }}</option>
                         @endforeach
                     </select>
-                    <input type="text" wire:model.live="printerForm.{{ $p['field'] }}"
-                           placeholder="Atau ketik nama printer"
-                           class="w-40 px-3 py-2 rounded-xl glass-input text-xs text-white"
-                           title="Nama printer persis seperti di Windows/CUPS/QZ">
                 </div>
             </div>
         @endforeach
@@ -68,7 +68,7 @@
                 class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-ink-200 font-bold text-xs border border-white/10 cursor-pointer disabled:opacity-50">
             🔍 Deteksi Server
         </button>
-        <div x-data="{ status: '', busy: false }" class="contents" x-init="(async()=>{ if (window.PrintAgent && await window.PrintAgent.available()) status='Agen aktif'; })()">
+        <div x-data="{ status: '', busy: false, async refresh(){ if (!window.PrintAgent) return; try { const list = await window.PrintAgent.printers(); if (list.length) $wire.setClientPrinters(list); status = list.length + ' printer dari Agen'; } catch (e) { status = ''; } } }" class="contents" x-init="refresh()">
             <button type="button" :disabled="busy" @click="
                 busy = true;
                 try {
