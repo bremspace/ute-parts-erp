@@ -588,7 +588,7 @@
                         @endphp
 
                         @canany(['pengaturan.manage', 'user.view'])
-                        <div x-data="{ open: {{ (request('tab') === 'users' || request('tab') === 'role' || request('tab') === 'cabang' || !request()->has('tab')) ? 'true' : 'false' }} }">
+                        <div x-data="{ open: {{ (request()->is('app/pengaturan*') && (request('tab') === 'users' || request('tab') === 'role' || request('tab') === 'cabang' || !request()->has('tab'))) ? 'true' : 'false' }} }">
                             <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-ink-500 dark:text-ink-300 hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer">
                                 <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>Akses &amp; Pengguna</span>
                                 <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-90': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
