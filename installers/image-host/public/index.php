@@ -392,19 +392,22 @@ if ($uri === '/' || $uri === '/panel') {
     echo '<button type="button" class="ghost" onclick="selectAllFiles(false)">Batal Pilih</button>';
     echo '</div>';
     echo '<input class="search" id="fileSearch" placeholder="Cari SKU / nama file..." oninput="filterFiles()">';
-    echo '<table id="fileTable"><thead><tr><th style="width:32px"><input type="checkbox" id="selectAll" onchange="toggleAll(this.checked)"></th><th>Nama</th><th>URL</th><th>Ukuran</th><th></th></tr></thead><tbody>';
+    echo '<table id="fileTable"><thead><tr><th style="width:32px"><input type="checkbox" id="selectAll" onchange="toggleAll(this.checked)"></th><th>Preview</th><th>Nama</th><th>URL</th><th>Ukuran</th><th></th></tr></thead><tbody>';
     foreach (glob(FILE_DIR.'/*') ?: [] as $path) {
         if (! is_file($path)) {
             continue;
         }
         $name = basename($path);
-        echo '<tr><td><input type="checkbox" name="names[]" value="'.htmlspecialchars($name).'" class="file-cb"></td><td>'.htmlspecialchars($name).'</td><td><a href="/produk/'.rawurlencode($name).'" target="_blank">buka</a></td><td>'.(int) filesize($path).'</td><td>';
+        echo '<tr><td><input type="checkbox" name="names[]" value="'.htmlspecialchars($name).'" class="file-cb"></td>';
+        echo '<td><a href="/produk/'.rawurlencode($name).'" target="_blank"><img src="/produk/'.rawurlencode($name).'" alt="'.htmlspecialchars($name).'" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #1f2937" loading="lazy"></a></td>';
+        echo '<td>'.htmlspecialchars($name).'</td><td><a href="/produk/'.rawurlencode($name).'" target="_blank">buka</a></td><td>'.(int) filesize($path).'</td><td>';
         if (in_array((string) $user['role'], ['admin', 'uploader'], true)) {
             echo '<form method="post" style="display:inline"><input type="hidden" name="action" value="delete"><input type="hidden" name="name" value="'.htmlspecialchars($name).'"><button>Hapus</button></form>';
         }
         echo '</td></tr>';
     }
     echo '</tbody></table><p class="muted" id="fileCount"></p></form>';
+    echo '<script>function toggleAll(v){document.querySelectorAll(".file-cb").forEach(function(c){c.checked=v;});}function selectAllFiles(v){toggleAll(v);}function filterFiles(){var q=document.getElementById("fileSearch").value.toLowerCase();var rows=document.querySelectorAll("#fileTable tbody tr");var n=0;rows.forEach(function(r){var show=r.innerText.toLowerCase().indexOf(q)>-1;r.style.display=show?"":"none";if(show)n++;});document.getElementById("fileCount").textContent=n+" file";}filterFiles();</script>';
     echo '<script>function toggleAll(v){document.querySelectorAll(".file-cb").forEach(function(c){c.checked=v;});}function selectAllFiles(v){toggleAll(v);}function filterFiles(){var q=document.getElementById("fileSearch").value.toLowerCase();var rows=document.querySelectorAll("#fileTable tbody tr");var n=0;rows.forEach(function(r){var show=r.innerText.toLowerCase().indexOf(q)>-1;r.style.display=show?"":"none";if(show)n++;});document.getElementById("fileCount").textContent=n+" file";}filterFiles();</script>';
 
     if ($user['role'] === 'admin') {
