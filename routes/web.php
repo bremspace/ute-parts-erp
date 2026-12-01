@@ -15,6 +15,9 @@ use App\Modules\Crm\Livewire\LeadKanban;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Crm\Services\PelangganService;
+use App\Support\NomorTeleponIndonesia;
+use App\Support\PublicUrl;
+use App\Support\SyncInternalClient;
 use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -505,8 +508,19 @@ Route::post('/login-pelanggan', function (Request $request) {
     return back()->withInput($request->only('telepon'))->withErrors(['telepon' => 'Nomor HP/Username atau kata sandi tidak cocok.']);
 })->middleware('throttle:10,1')->name('customer.login.post');
 
-Route::get('/daftar-pelanggan', fn () => view('auth.customer-register'))->name('customer.register');
+Route::get('/daftar-pelanggan', function () {
+    // Registrasi konsumen selalu terjadi di cloud (gateway WA & link publik).
+    if (SyncInternalClient::isClientNode()) {
+        return redirect()->away(PublicUrl::to('/daftar-pelanggan'));
+    }
+
+    return view('auth.customer-register');
+})->name('customer.register');
 Route::post('/daftar-pelanggan', function (Request $request) {
+    if (SyncInternalClient::isClientNode()) {
+        return redirect()->away(PublicUrl::to('/daftar-pelanggan'));
+    }
+
     // Jangan pernah log seluruh input registrasi: ada password & kode OTP di sana.
     $service = app(PelangganService::class);
     $isClient = config('sync.node_role') === 'primary_store' && filled(config('sync.remote_url'));
@@ -683,10 +697,17 @@ Route::post('/daftar-pelanggan', function (Request $request) {
     }
 
     // Langkah 1: nomor WhatsApp saja. OTP dikirim SEBELUM data lain diminta.
+    // Cek unik dilakukan manual di bawah supaya bisa membedakan akun lama
+    // tanpa password (pesan aktivasi) dari akun yang sudah aktif.
+    $teleponRule = implode('|', array_filter(
+        explode('|', (string) $service->rules()['telepon']),
+        static fn (string $rule): bool => ! str_starts_with($rule, 'unique:')
+    ));
+
     try {
         $phoneValidated = Validator::make(
             $request->only(['telepon']),
-            ['telepon' => $service->rules()['telepon']],
+            ['telepon' => $teleponRule],
             $service->messages()
         )->validate();
     } catch (ValidationException $e) {
@@ -698,13 +719,18 @@ Route::post('/daftar-pelanggan', function (Request $request) {
     // Tolak nomor ber-awal 62 yang panjangnya di luar rentang HP Indonesia.
     // Data lama seperti 6281299505350867 (16 digit) adalah typo, bukan nomor
     // berbeda — jangan biarkan nomor validnya ikut terdaftar sebagai akun baru.
-    if (! \App\Support\NomorTeleponIndonesia::validIndonesia($telepon) || strlen($telepon) > 15) {
+    if (! NomorTeleponIndonesia::validIndonesia($telepon) || strlen($telepon) > 15) {
         return back()->withInput($request->only('telepon'))->withErrors(['telepon' => 'Nomor WhatsApp tidak valid.']);
     }
 
     $kandidat = $service->kandidatTelepon($telepon);
-    if ($kandidat !== [] && Pelanggan::whereIn('telepon', $kandidat)->exists()) {
-        return back()->withInput($request->only('telepon'))->withErrors(['telepon' => $service->messages()['telepon.unique']]);
+    $duplikat = $kandidat !== [] ? Pelanggan::whereIn('telepon', $kandidat)->first() : null;
+    if ($duplikat) {
+        $pesan = empty($duplikat->password)
+            ? 'Akun dengan nomor ini belum memiliki kata sandi. Ambil kode aktivasi di CS toko, lalu aktifkan akun Anda.'
+            : $service->messages()['telepon.unique'];
+
+        return back()->withInput($request->only('telepon'))->withErrors(['telepon' => $pesan]);
     }
 
     if ($isClient) {
@@ -772,8 +798,18 @@ Route::post('/logout-pelanggan', function () {
 // Aktivasi akun member yang belum pernah memiliki kata sandi (mis. akun dibuat
 // kasir/teknisi saat walk-in). Kode 6 digit dibangkitkan staff di CRM, disampaikan
 // ke member, lalu member menyetel kata sandinya sendiri di sini.
-Route::get('/aktivasi-akun', fn () => view('auth.customer-activate'))->name('customer.activation');
+Route::get('/aktivasi-akun', function () {
+    if (SyncInternalClient::isClientNode()) {
+        return redirect()->away(PublicUrl::to('/aktivasi-akun'));
+    }
+
+    return view('auth.customer-activate');
+})->name('customer.activation');
 Route::post('/aktivasi-akun', function (Request $request) {
+    if (SyncInternalClient::isClientNode()) {
+        return redirect()->away(PublicUrl::to('/aktivasi-akun'));
+    }
+
     $data = $request->validate([
         'telepon' => 'required|string|max:30',
         'kode' => 'required|string|size:6',
