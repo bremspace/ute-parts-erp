@@ -9,7 +9,14 @@ Jika Windows menampilkan peringatan SmartScreen:
    klik "More info" -> "Run anyway".
 
 AGEN AKAN OTOMATIS JALAN SAAT LOGIN.
-Tidak ada jendela aplikasi. Proses nya: BremspacePrintAgent.exe.
+Agen muncul sebagai ikon di POJOK KANAN BAWAH (system tray).
+Saat pertama jalan, muncul notifikasi: "Bremspace Print Agent aktif".
+
+CARA MELIHAT STATUS
+- Ikon di pojok kanan bawah (system tray): klik dua kali atau klik kanan -> "Buka Status".
+- Atau buka Start Menu -> "Bremspace Print Agent".
+Akan muncul jendela: status AKTIF, endpoint, dan daftar printer.
+Klik kanan ikon -> "Keluar" untuk menghentikan.
 
 CEK AGEN
 Buka browser: http://127.0.0.1:19190/health

@@ -8,6 +8,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
+using System.Windows.Forms;
 
 namespace Bremspace.PrintAgent
 {
@@ -20,13 +21,71 @@ namespace Bremspace.PrintAgent
         private static float posY;
         private static Image currentImage;
         private static MemoryStream imageStream;
+        private static TcpListener listener;
+        private static NotifyIcon tray;
+        private static volatile bool running = true;
 
         [STAThread]
         private static void Main()
         {
-            TcpListener listener = new TcpListener(IPAddress.Loopback, Port);
-            listener.Start();
-            while (true)
+            Application.EnableVisualStyles();
+
+            listener = new TcpListener(IPAddress.Loopback, Port);
+            try
+            {
+                listener.Start();
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "Bremspace Print Agent sudah berjalan.\nCari ikon di system tray (pojok kanan bawah).",
+                    "Bremspace Print Agent",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return;
+            }
+
+            tray = new NotifyIcon();
+            tray.Icon = SystemIcons.Application;
+            tray.Text = "Bremspace Print Agent — aktif";
+            tray.Visible = true;
+
+            MenuItem itemStatus = new MenuItem("Buka Status", OnOpenStatus);
+            MenuItem itemExit = new MenuItem("Keluar", OnExit);
+            tray.ContextMenu = new ContextMenu(new MenuItem[] { itemStatus, itemExit });
+            tray.DoubleClick += OnOpenStatus;
+            tray.ShowBalloonTip(6000, "Bremspace Print Agent", "Agent aktif di port 19190. Printer siap dipakai.", ToolTipIcon.Info);
+
+            Thread serverThread = new Thread(ServerLoop);
+            serverThread.IsBackground = true;
+            serverThread.Start();
+
+            Application.Run();
+
+            running = false;
+            try { listener.Stop(); } catch (Exception) { }
+            tray.Visible = false;
+            tray.Dispose();
+        }
+
+        private static void OnOpenStatus(object sender, EventArgs e)
+        {
+            using (StatusForm form = new StatusForm())
+            {
+                form.ShowDialog();
+            }
+        }
+
+        private static void OnExit(object sender, EventArgs e)
+        {
+            running = false;
+            try { listener.Stop(); } catch (Exception) { }
+            Application.ExitThread();
+        }
+
+        private static void ServerLoop()
+        {
+            while (running)
             {
                 try
                 {
@@ -35,7 +94,7 @@ namespace Bremspace.PrintAgent
                 }
                 catch (Exception)
                 {
-                    Thread.Sleep(200);
+                    if (running) Thread.Sleep(200);
                 }
             }
         }
@@ -49,7 +108,6 @@ namespace Bremspace.PrintAgent
                 NetworkStream stream = client.GetStream();
                 byte[] buffer = new byte[8192];
                 MemoryStream request = new MemoryStream();
-                int headerEnd = -1;
 
                 while (true)
                 {
@@ -57,7 +115,7 @@ namespace Bremspace.PrintAgent
                     if (read <= 0) break;
                     request.Write(buffer, 0, read);
                     byte[] all = request.ToArray();
-                    headerEnd = IndexOf(all, Encoding.ASCII.GetBytes("\r\n\r\n"));
+                    int headerEnd = IndexOf(all, Encoding.ASCII.GetBytes("\r\n\r\n"));
                     if (headerEnd >= 0)
                     {
                         int contentLength = 0;
@@ -380,6 +438,54 @@ namespace Bremspace.PrintAgent
             stream.Write(headerBytes, 0, headerBytes.Length);
             if (bytes.Length > 0) stream.Write(bytes, 0, bytes.Length);
             stream.Flush();
+        }
+
+        private class StatusForm : Form
+        {
+            private readonly ListBox listBox;
+
+            public StatusForm()
+            {
+                Text = "Bremspace Print Agent — Status";
+                Size = new Size(420, 300);
+                StartPosition = FormStartPosition.CenterScreen;
+                FormBorderStyle = FormBorderStyle.FixedDialog;
+                MaximizeBox = false;
+                MinimizeBox = false;
+
+                Label info = new Label();
+                info.Text = "Status: AKTIF\nEndpoint: http://127.0.0.1:19190\nPrinter terdeteksi di Windows:";
+                info.Location = new Point(16, 16);
+                info.Size = new Size(380, 60);
+                Controls.Add(info);
+
+                listBox = new ListBox();
+                listBox.Location = new Point(16, 84);
+                listBox.Size = new Size(370, 150);
+                Controls.Add(listBox);
+
+                Button refresh = new Button();
+                refresh.Text = "Refresh";
+                refresh.Location = new Point(16, 246);
+                refresh.Size = new Size(110, 30);
+                refresh.Click += RefreshPrinters;
+                Controls.Add(refresh);
+
+                Button close = new Button();
+                close.Text = "Tutup";
+                close.Location = new Point(276, 246);
+                close.Size = new Size(110, 30);
+                close.Click += delegate { Close(); };
+                Controls.Add(close);
+
+                RefreshPrinters(this, EventArgs.Empty);
+            }
+
+            private void RefreshPrinters(object sender, EventArgs e)
+            {
+                listBox.Items.Clear();
+                foreach (string name in PrinterSettings.InstalledPrinters) listBox.Items.Add(name);
+            }
         }
     }
 }
