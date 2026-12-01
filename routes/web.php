@@ -506,6 +506,7 @@ Route::post('/daftar-pelanggan', function (Request $request) {
 
         $data = $pending['data'] ?? [];
         $data['is_registrasi_mandiri'] = true;
+        $data['telepon_terverifikasi_pada'] = now();
 
         try {
             $pelanggan = $service->create($data);
@@ -557,18 +558,28 @@ Route::post('/daftar-pelanggan', function (Request $request) {
     }
 
     // Langkah 1: validasi data, kirim OTP, simpan sesi registrasi (akun belum dibuat).
+    $request->validate([
+        'foto_identitas' => 'nullable|image|max:2048',
+    ]);
+
     $data = $request->only([
-        'nama', 'telepon', 'email', 'password', 'alamat', 'tanggal_lahir', 'referral_kode',
+        'nama', 'telepon', 'email', 'password', 'alamat', 'tanggal_lahir', 'referral_kode', 'no_identitas',
     ]);
     $data['is_registrasi_mandiri'] = true;
 
     try {
         $validated = Validator::make($data, $service->rules(), $service->messages())->validate();
     } catch (ValidationException $e) {
-        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))->withErrors($e->validator);
+        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode', 'no_identitas'))->withErrors($e->validator);
     }
 
     $validated['telepon'] = $service->normalizePhone($validated['telepon']);
+
+    if ($request->hasFile('foto_identitas')) {
+        $validated['foto_identitas'] = $request->file('foto_identitas')->store('pelanggan/identitas', 'public');
+    } else {
+        $validated['foto_identitas'] = null;
+    }
 
     $kandidat = $service->kandidatTelepon($validated['telepon']);
     if ($kandidat !== [] && Pelanggan::whereIn('telepon', $kandidat)->exists()) {
@@ -598,9 +609,12 @@ Route::post('/daftar-pelanggan', function (Request $request) {
         ->post(rtrim((string) config('sync.remote_url'), '/').'/api/internal/otp/send');
 
     if (! $send->successful() || ! ($send->json('success'))) {
+        if (! empty($validated['foto_identitas'])) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($validated['foto_identitas']);
+        }
         session()->forget('customer_register_pending');
 
-        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send->json('message') ?: ('gateway cloud tidak tersedia (HTTP '.$send->status().')'))]);
+        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode', 'no_identitas'))->withErrors(['telepon' => 'Gagal mengirim OTP: '.($send->json('message') ?: ('gateway cloud tidak tersedia (HTTP '.$send->status().')'))]);
     }
 
     return redirect()->route('customer.register', ['step' => 'otp'])->with('info', 'Kode OTP telah dikirim ke WhatsApp Anda. Masukkan kode untuk melanjutkan.');
