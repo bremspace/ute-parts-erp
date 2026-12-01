@@ -24,8 +24,6 @@ class ImportFotoMasalJob implements ShouldQueue
     private bool $cancelled = false;
     private string $cancelReason = 'Import dibatalkan oleh pengguna.';
 
-    private string $cancelReason = 'Import dibatalkan oleh pengguna.';
-
     /**
      * @param  array<int, array{temp_path: string, filename: string, sku: string, produk_id: int, produk_nama: string, is_primary?: bool}>  $items
      */
@@ -83,11 +81,6 @@ class ImportFotoMasalJob implements ShouldQueue
                     break;
                 }
 
-                if (! $currentLog || $currentLog->status !== 'proses') {
-                    $this->cancelled = true;
-                    $this->cancelReason = 'Status import berubah atau log tidak ditemukan.';
-                    break;
-                }
 
                 $nomor = $idx + 1;
                 $filename = $item['filename'] ?? basename((string) ($item['temp_path'] ?? ''));
