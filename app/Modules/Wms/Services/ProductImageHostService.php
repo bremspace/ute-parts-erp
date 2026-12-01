@@ -72,6 +72,48 @@ class ProductImageHostService
         ];
     }
 
+    /**
+     * Hapus satu file dari host gambar.
+     *
+     * @return bool true jika file tidak ada lagi di host.
+     */
+    public function delete(string $name): bool
+    {
+        if (! $this->enabled() || $this->baseUrl() === '') {
+            return false;
+        }
+
+        $name = basename($name);
+        if ($name === '' || $name === '.' || $name === '..') {
+            return false;
+        }
+
+        try {
+            $response = Http::timeout((int) config('imagehost.timeout', 20))
+                ->withHeaders([
+                    'Authorization' => 'Bearer '.$this->token(),
+                    'Accept' => 'application/json',
+                ])
+                ->post($this->baseUrl().'/api/delete', ['name' => $name]);
+
+            if ($response->successful() && ($response->json('success') ?? false)) {
+                return true;
+            }
+
+            // Beberapa host memakai DELETE /api/files/{name}.
+            $response = Http::timeout((int) config('imagehost.timeout', 20))
+                ->withHeaders([
+                    'Authorization' => 'Bearer '.$this->token(),
+                    'Accept' => 'application/json',
+                ])
+                ->delete($this->baseUrl().'/api/files/'.rawurlencode($name));
+
+            return $response->successful() && ($response->json('success') ?? false);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     /** @return array<int, array<string, mixed>> */
     public function files(): array
     {

@@ -242,6 +242,28 @@ if ($uri === '/api/files') {
     json_out(['success' => true, 'data' => ['files' => $files, 'count' => count($files)]]);
 }
 
+if ($uri === '/api/delete' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $actor = tokenAuth();
+    if ($actor === null) {
+        json_out(['success' => false, 'message' => 'Token tidak valid.'], 401);
+    }
+
+    $name = basename((string) ($_POST['name'] ?? ''));
+    if ($name === '' || $name === '.' || $name === '..' || ! preg_match('/\.(webp|jpe?g|png)$/i', $name)) {
+        json_out(['success' => false, 'message' => 'Nama file tidak valid.'], 422);
+    }
+
+    $path = FILE_DIR.'/'.$name;
+    if (is_file($path)) {
+        if (! @unlink($path)) {
+            json_out(['success' => false, 'message' => 'Gagal menghapus file.'], 500);
+        }
+        log_act($actor, 'delete', '', $name);
+    }
+
+    json_out(['success' => true, 'message' => 'File dihapus.']);
+}
+
 // ---------------- Panel ----------------
 if ($uri === '/logout') {
     session_destroy();
