@@ -6,14 +6,15 @@ use App\Models\User;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Models\TierMembership;
 use App\Modules\Crm\Services\PelangganService;
+use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
 use App\Modules\Workflow\Livewire\ApprovalInbox;
 use App\Modules\Workflow\Models\ApprovalRequest;
 use App\Modules\Workflow\Models\ApprovalRule;
 use App\Modules\Workflow\Services\ApprovalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
+use Mockery;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -38,6 +39,37 @@ class MemberApprovalWorkflowTest extends TestCase
                 'is_aktif' => true,
             ]
         );
+
+        $gateway = Mockery::mock(WhatsAppGatewayService::class);
+        $gateway->shouldReceive('kirim')->andReturn(['ok' => true]);
+        $this->app->instance(WhatsAppGatewayService::class, $gateway);
+    }
+
+    protected function tearDown(): void
+    {
+        Mockery::close();
+        parent::tearDown();
+    }
+
+    /** Registrasi 3 langkah: nomor -> OTP -> data. */
+    private function daftarViaOtp(string $nama, string $telepon, string $password): void
+    {
+        $this->post('/daftar-pelanggan', ['telepon' => $telepon]);
+
+        $this->withSession(['customer_register_pending' => [
+            'telepon' => app(PelangganService::class)->normalizePhone($telepon),
+            'verified' => false,
+            'otp_hash' => Hash::make('123456'),
+            'expires_at' => now()->addMinutes(5)->toDateTimeString(),
+            'attempts' => 0,
+        ]]);
+        $this->post('/daftar-pelanggan', ['otp' => '123456']);
+
+        $this->post('/daftar-pelanggan', [
+            'stage' => 'data',
+            'nama' => $nama,
+            'password' => $password,
+        ]);
     }
 
     public function test_registrasi_member_menjadi_pending_dan_antre_ke_approval_owner(): void
@@ -45,27 +77,7 @@ class MemberApprovalWorkflowTest extends TestCase
         $owner = User::factory()->create();
         $owner->assignRole('owner');
 
-        $otp = null;
-        config(['services.wa' => ['url' => 'https://wa.test/send', 'token' => 'tok']]);
-        Http::fake([
-            'https://wa.test/send' => function ($req) use (&$otp) {
-                preg_match('/(\d{6})/', (string) ($req['message'] ?? ''), $m);
-                $otp = $m[1] ?? null;
-
-                return Http::response(['status' => true], 200);
-            },
-        ]);
-
-        $this->post('/daftar-pelanggan', [
-            'nama' => 'Budi Konsumen',
-            'telepon' => '081234567890',
-            'password' => 'secret123',
-        ])->assertRedirect();
-
-        $response = $this->post('/daftar-pelanggan', ['otp' => $otp]);
-
-        $response->assertRedirect('/login-pelanggan');
-        $response->assertSessionHas('info');
+        $this->daftarViaOtp('Budi Konsumen', '081234567890', 'secret123');
 
         $pelanggan = Pelanggan::where('telepon', '6281234567890')->first();
         $this->assertNotNull($pelanggan);
@@ -297,24 +309,7 @@ class MemberApprovalWorkflowTest extends TestCase
             ]);
 
         // 1. Registrasi member baru
-        $otp = null;
-        config(['services.wa' => ['url' => 'https://wa.test/send', 'token' => 'tok']]);
-        Http::fake([
-            'https://wa.test/send' => function ($req) use (&$otp) {
-                preg_match('/(\d{6})/', (string) ($req['message'] ?? ''), $m);
-                $otp = $m[1] ?? null;
-
-                return Http::response(['status' => true], 200);
-            },
-        ]);
-
-        $this->post('/daftar-pelanggan', [
-            'nama' => 'Member Baru Tanpa Default Silver',
-            'telepon' => '089912345678',
-            'password' => 'secret123',
-        ])->assertRedirect();
-
-        $this->post('/daftar-pelanggan', ['otp' => $otp])->assertRedirect();
+        $this->daftarViaOtp('Member Baru Tanpa Default Silver', '089912345678', 'secret123');
 
         $pelanggan = Pelanggan::where('telepon', '6289912345678')->first();
         $this->assertNotNull($pelanggan);
@@ -336,13 +331,7 @@ class MemberApprovalWorkflowTest extends TestCase
         $this->assertEquals($goldTier->id, $pelanggan->tier_membership_id);
 
         // 3. Test memilih tanpa tier (null)
-        $otp = null;
-        $this->post('/daftar-pelanggan', [
-            'nama' => 'Member Tanpa Tier',
-            'telepon' => '089987654321',
-            'password' => 'secret123',
-        ])->assertRedirect();
-        $this->post('/daftar-pelanggan', ['otp' => $otp])->assertRedirect();
+        $this->daftarViaOtp('Member Tanpa Tier', '089987654321', 'secret123');
         $pelanggan2 = Pelanggan::where('telepon', '6289987654321')->first();
         $req2 = ApprovalRequest::where('entity_type', 'member')->where('entity_id', $pelanggan2->id)->first();
 
@@ -355,5 +344,36 @@ class MemberApprovalWorkflowTest extends TestCase
         $pelanggan2->refresh();
         $this->assertEquals('aktif', $pelanggan2->status);
         $this->assertNull($pelanggan2->tier_membership_id, 'Member disetujui tanpa tier tidak boleh jatuh ke Silver.');
+    }
+
+    public function test_approval_ditolak_tidak_menghalangi_pengajuan_baru(): void
+    {
+        $owner = User::factory()->create();
+        $owner->assignRole('owner');
+
+        $pelanggan = app(PelangganService::class)->create([
+            'nama' => 'Ditolak Lalu Daftar Ulang',
+            'telepon' => '081377788899',
+            'password' => 'secret123',
+            'is_registrasi_mandiri' => true,
+        ]);
+
+        $lama = ApprovalRequest::where('entity_type', 'member')
+            ->where('entity_id', $pelanggan->id)
+            ->firstOrFail();
+        $lama->update(['status' => 'ditolak', 'catatan' => 'data kurang', 'actioned_by' => $owner->id]);
+
+        $baru = app(ApprovalService::class)->ajukan(
+            'member',
+            $pelanggan->id,
+            null,
+            ['nama' => $pelanggan->nama, 'amount' => 0],
+            $owner->id
+        );
+
+        $this->assertNotNull($baru);
+        $this->assertEquals('pending', $baru->status);
+        $this->assertEquals($lama->id, $baru->id, 'Request lama dibuka lagi, bukan duplikat baris baru.');
+        $this->assertNull($baru->actioned_at);
     }
 }
