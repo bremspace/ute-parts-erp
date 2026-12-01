@@ -521,7 +521,8 @@ if ($uri === '/' || $uri === '/panel') {
         }
         $name = basename($path);
         echo '<tr><td><input type="checkbox" name="names[]" value="'.htmlspecialchars($name).'" class="file-cb"></td>';
-        echo '<td><a href="/produk/'.rawurlencode($name).'" target="_blank"><img src="/produk/'.rawurlencode($name).'" alt="'.htmlspecialchars($name).'" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #1f2937" loading="lazy"></a></td>';
+        $v = (int) @filemtime($path);
+        echo '<td><a href="/produk/'.rawurlencode($name).'?v='.$v.'" target="_blank"><img src="/produk/'.rawurlencode($name).'?v='.$v.'" alt="'.htmlspecialchars($name).'" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #1f2937" loading="lazy"></a></td>';
         echo '<td>'.htmlspecialchars($name).'</td><td><a href="/produk/'.rawurlencode($name).'" target="_blank">buka</a></td><td>'.(int) filesize($path).'</td><td>';
         if (in_array((string) $user['role'], ['admin', 'uploader'], true)) {
             echo '<button type="button" onclick="deleteOne(\''.addslashes($name).'\')">Hapus</button>';
