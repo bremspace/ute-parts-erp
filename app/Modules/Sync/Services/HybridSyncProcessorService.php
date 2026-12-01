@@ -974,13 +974,16 @@ class HybridSyncProcessorService
             return;
         }
 
+        $kategoriMatchers = [];
+        if (! empty($payload['slug'])) {
+            $kategoriMatchers[] = ['slug' => $payload['slug']];
+        } elseif (! empty($payload['nama'])) {
+            $kategoriMatchers[] = ['nama' => $payload['nama']];
+        }
         $kategori = $this->resolveTargetModel(
             KategoriProduk::class,
             $payload,
-            [
-                ['slug' => $payload['slug'] ?? null],
-                ['nama' => $payload['nama'] ?? null],
-            ]
+            $kategoriMatchers
         );
 
         if (! empty($payload['deleted'])) {
@@ -1164,13 +1167,23 @@ class HybridSyncProcessorService
             return;
         }
 
-        $tipeHp = $this->resolveTargetModel(TipeHp::class, $payload, [
-            ['kode_produk' => $payload['kode_produk'] ?? null],
-            [
+        $tipeHpMatchers = [];
+        if (! empty($payload['kode_produk'])) {
+            $tipeHpMatchers[] = [
+                'kode_produk' => $payload['kode_produk'],
                 'merk' => $payload['merk'] ?? null,
                 'model' => $payload['model'] ?? null,
-            ],
-        ]);
+                'nama' => $payload['nama'] ?? null,
+            ];
+        } else {
+            $tipeHpMatchers[] = [
+                'nama' => $payload['nama'] ?? null,
+                'merk' => $payload['merk'] ?? null,
+                'model' => $payload['model'] ?? null,
+            ];
+        }
+
+        $tipeHp = $this->resolveTargetModel(TipeHp::class, $payload, $tipeHpMatchers);
 
         if (! empty($payload['deleted'])) {
             $tipeHp?->delete();
