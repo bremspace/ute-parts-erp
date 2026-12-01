@@ -326,6 +326,20 @@ if ($uri === '/' || $uri === '/panel') {
                 @unlink(FILE_DIR.'/'.$name);
                 log_act((string) $user['username'], 'delete', '', $name);
                 echo '<card>Dihapus: '.htmlspecialchars($name).'</card>';
+            } elseif ($action === 'delete_bulk' && in_array($role, ['admin', 'uploader'], true)) {
+                $names = array_values(array_filter(array_map('basename', (array) ($_POST['names'] ?? [])), fn ($n) => $n !== '' && $n !== '.' && $n !== '..'));
+                $deleted = 0;
+                foreach ($names as $name) {
+                    if (! preg_match('/\.(webp|jpe?g|png)$/i', $name)) {
+                        continue;
+                    }
+                    $path = FILE_DIR.'/'.$name;
+                    if (is_file($path) && @unlink($path)) {
+                        log_act((string) $user['username'], 'delete', '', $name);
+                        $deleted++;
+                    }
+                }
+                echo '<card>Dihapus massal: '.$deleted.' file.</card>';
             } elseif ($action === 'save_domains' && $role === 'admin') {
                 set_setting('allowed_domains', (string) ($_POST['domains'] ?? ''));
                 writeHotlink();
@@ -369,20 +383,29 @@ if ($uri === '/' || $uri === '/panel') {
     echo 'SKU <input name="sku" placeholder="039438" required> Index <input type="number" name="index" value="1" min="1" style="width:70px"> ';
     echo '<label><input type="checkbox" name="thumb" value="1"> thumbnail</label> <input type="file" name="file" accept="image/*" required> <button>Upload</button></form></card>';
 
-    echo '<card><h3>Daftar file</h3><input class="search" id="fileSearch" placeholder="Cari SKU / nama file..." oninput="filterFiles()"><table id="fileTable"><thead><tr><th>Nama</th><th>URL</th><th>Ukuran</th><th></th></tr></thead><tbody>';
+    echo '<card><h3>Daftar file</h3>';
+    echo '<form method="post" id="bulkDeleteForm" onsubmit="return confirm(\'Hapus file terpilih?\')">';
+    echo '<input type="hidden" name="action" value="delete_bulk">';
+    echo '<div class="inline" style="margin-bottom:8px">';
+    echo '<button type="submit" class="ghost">Hapus Terpilih</button>';
+    echo '<button type="button" class="ghost" onclick="selectAllFiles(true)">Pilih Semua</button>';
+    echo '<button type="button" class="ghost" onclick="selectAllFiles(false)">Batal Pilih</button>';
+    echo '</div>';
+    echo '<input class="search" id="fileSearch" placeholder="Cari SKU / nama file..." oninput="filterFiles()">';
+    echo '<table id="fileTable"><thead><tr><th style="width:32px"><input type="checkbox" id="selectAll" onchange="toggleAll(this.checked)"></th><th>Nama</th><th>URL</th><th>Ukuran</th><th></th></tr></thead><tbody>';
     foreach (glob(FILE_DIR.'/*') ?: [] as $path) {
         if (! is_file($path)) {
             continue;
         }
         $name = basename($path);
-        echo '<tr><td>'.htmlspecialchars($name).'</td><td><a href="/produk/'.rawurlencode($name).'" target="_blank">buka</a></td><td>'.(int) filesize($path).'</td><td>';
+        echo '<tr><td><input type="checkbox" name="names[]" value="'.htmlspecialchars($name).'" class="file-cb"></td><td>'.htmlspecialchars($name).'</td><td><a href="/produk/'.rawurlencode($name).'" target="_blank">buka</a></td><td>'.(int) filesize($path).'</td><td>';
         if (in_array((string) $user['role'], ['admin', 'uploader'], true)) {
             echo '<form method="post" style="display:inline"><input type="hidden" name="action" value="delete"><input type="hidden" name="name" value="'.htmlspecialchars($name).'"><button>Hapus</button></form>';
         }
         echo '</td></tr>';
     }
-    echo '</tbody></table><p class="muted" id="fileCount"></p></card>';
-    echo '<script>function filterFiles(){var q=document.getElementById("fileSearch").value.toLowerCase();var rows=document.querySelectorAll("#fileTable tbody tr");var n=0;rows.forEach(function(r){var show=r.innerText.toLowerCase().indexOf(q)>-1;r.style.display=show?"":"none";if(show)n++;});document.getElementById("fileCount").textContent=n+" file";}filterFiles();</script>';
+    echo '</tbody></table><p class="muted" id="fileCount"></p></form>';
+    echo '<script>function toggleAll(v){document.querySelectorAll(".file-cb").forEach(function(c){c.checked=v;});}function selectAllFiles(v){toggleAll(v);}function filterFiles(){var q=document.getElementById("fileSearch").value.toLowerCase();var rows=document.querySelectorAll("#fileTable tbody tr");var n=0;rows.forEach(function(r){var show=r.innerText.toLowerCase().indexOf(q)>-1;r.style.display=show?"":"none";if(show)n++;});document.getElementById("fileCount").textContent=n+" file";}filterFiles();</script>';
 
     if ($user['role'] === 'admin') {
         echo '<card><h3>Domain hotlink yang diizinkan</h3><form method="post"><input type="hidden" name="action" value="save_domains"><input name="domains" style="width:70%" value="'.htmlspecialchars(setting('allowed_domains', 'uteparts.id,www.uteparts.id,localhost,127.0.0.1')).'"><button>Simpan</button></form>';
