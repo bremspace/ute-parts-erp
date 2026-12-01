@@ -244,11 +244,6 @@
                 <button type="button" id="btn-print-label" onclick="window.print()" class="btn btn-primary" style="cursor:pointer; position:relative; z-index:9999;">
                     🖨️ Cetak Label ({{ $produks->count() }} Produk)
                 </button>
-                <button type="button" id="btn-print-label-qz"
-                        data-printer="{{ e($labelConfig['thermal_printer_name'] ?? '') }}"
-                        class="btn btn-primary" style="cursor:pointer; position:relative; z-index:9999; background:#1FBF8F; color:#06231a;">
-                    ⚡ Kirim ke Printer Label Default (QZ)
-                </button>
                 <button type="button" id="btn-print-label-agent"
                         data-printer="{{ e($labelConfig['thermal_printer_name'] ?? '') }}"
                         class="btn btn-primary" style="cursor:pointer; position:relative; z-index:9999; background:#5B4FE9; color:#fff;">
@@ -325,48 +320,9 @@
         </div>
     </div>
 
-    <script src="{{ asset('vendor/qz-tray.js') }}"></script>
     <script src="{{ asset('js/print-agent.js') }}"></script>
     <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         document.getElementById('btn-print-label')?.addEventListener('click', function() { setTimeout(function() { window.print(); }, 100); });
-
-        // [AUDIT] Kirim label ke printer default QZ (peta printer).
-        document.getElementById('btn-print-label-qz')?.addEventListener('click', async function() {
-            const btn = this;
-            const printer = btn.dataset.printer || '';
-            if (!window.qz) { alert('QZ Tray belum dimuat.'); return; }
-            btn.disabled = true;
-            try {
-                if (!qz.websocket.isActive()) {
-                    // Trust permanen — sama seperti qz-print.js
-                    qz.security.setCertificatePromise(function (resolve, reject) {
-                        fetch('/app/qz/digital-certificate.txt', { cache: 'no-store' })
-                            .then(function (r) { r.ok ? resolve(r.text()) : reject(r.text()); });
-                    });
-                    qz.security.setSignatureAlgorithm('SHA512');
-                    qz.security.setSignaturePromise(function (toSign) {
-                        return function (resolve, reject) {
-                            fetch('/app/qz/sign?request=' + encodeURIComponent(toSign), { cache: 'no-store' })
-                                .then(function (r) { r.ok ? resolve(r.text()) : reject(r.text()); });
-                        };
-                    });
-                    await qz.websocket.connect({ host: 'localhost', usingSecure: true, retries: 1 });
-                }
-                const name = printer || await qz.printers.getDefault();
-                if (!name) throw new Error('Belum ada printer default QZ.');
-                const html = document.querySelector('.labels-grid')?.outerHTML || document.body.innerHTML;
-                const config = qz.configs.create(name, {
-                    copies: {{ (int) ($labelConfig['copies'] ?? 1) }},
-                    units: 'mm',
-                    margin: 0,
-                });
-                await qz.print(config, [{ type: 'html', data: html }]);
-            } catch (e) {
-                alert('Gagal kirim ke QZ: ' + (e && e.message ? e.message : e));
-            } finally {
-                btn.disabled = false;
-            }
-        });
 
         async function labelCardToPng(card) {
             const svg = card.querySelector('svg');

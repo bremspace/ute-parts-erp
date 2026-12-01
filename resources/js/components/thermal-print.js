@@ -1,5 +1,3 @@
-import './qz-print.js'; // QZ Tray — raw print ke printer Windows/PC (transport pertama)
-
 /**
  * Thermal Receipt Preview & Print — paper-efficient Opsi B layout.
  * Header alamat+telepon digabung, QR kecil di blok No. TRX, footer padat.
@@ -1403,16 +1401,6 @@ function thermalPrinter(config = {}) {
     async printViaAny(bytes) {
       const attempts = [];
 
-      // 0. QZ Tray — kirim byte mentah ke printer Windows/PC terinstall.
-      //    Tanpa dialog browser; hanya dicoba bila QZ sudah pernah terdeteksi
-      //    (flag ute_qz_available di-set saat deteksi) agar tidak timeout tiap cetak.
-      if (localStorage.getItem('ute_qz_available') === '1') {
-        attempts.push(async () => {
-          const name = await window.QzPrint.print(bytes, this.data.thermal_printer_name || '');
-          return { label: 'QZ', name: 'QZ: ' + name };
-        });
-      }
-
       // 1. WebUSB — hanya jika sudah pernah di-grant (auto, tanpa gesture)
       if (this.usbDevice && this.usbEndpointOut) {
         attempts.push(async () => {
@@ -1498,16 +1486,6 @@ function thermalPrinter(config = {}) {
           });
           this.pairedPrinterName = printer;
           this.showToast('Struk dicetak via Agent → ' + printer);
-          return;
-        }
-
-        // [AUDIT] Printer non-thermal (inkjet/laser) tidak bisa mencetak byte ESC/POS.
-        // Mode 'html' mengirim URL struk HTML ke QZ → driver Windows yang render.
-        if (mode === 'html' && this.data.no_transaksi) {
-          const url = location.origin + '/app/print/struk-html/' + encodeURIComponent(this.data.no_transaksi);
-          const name = await window.QzPrint.printUrl(url, this.data.thermal_printer_name || '');
-          this.pairedPrinterName = name;
-          this.showToast('Struk dicetak via ' + name + ' (HTML)');
           return;
         }
 
