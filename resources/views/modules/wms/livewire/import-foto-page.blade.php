@@ -531,6 +531,17 @@
                         </div>
                     </div>
 
+                    @if($isProses)
+                        <div class="flex justify-end">
+                            <button type="button"
+                                    wire:click="stopFotoProcessing"
+                                    onclick="return confirm('Batalkan import foto yang sedang berjalan?')"
+                                    class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-up-red/90 hover:bg-up-red border border-up-red/40 shadow-lg shadow-up-red/20 transition-all duration-150">
+                                Stop Import
+                            </button>
+                        </div>
+                    @endif
+
                     <!-- 4 Metric Cards Grid -->
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 font-mono text-center">
                         <div class="p-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5">
