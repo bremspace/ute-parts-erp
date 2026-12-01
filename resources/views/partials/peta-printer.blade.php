@@ -66,13 +66,11 @@
                         if(list.length){
                             this.status = list.length + ' printer';
                             localStorage.setItem('bremspace_agent_status', this.status);
-                            // Kirim ke server hanya saat daftar berubah, agar
-                            // Livewire tidak me-render ulang status tiap load.
-                            const cached = localStorage.getItem('bremspace_printer_list') || '';
-                            if(list.join('|') !== cached){
-                                localStorage.setItem('bremspace_printer_list', list.join('|'));
-                                await $wire.setClientPrinters(list);
-                            }
+                            // detectedPrinters adalah state Livewire per request —
+                            // harus dikirim ulang setiap halaman dimuat, kalau tidak
+                            // dropdown kosong walau status 7 printer.
+                            localStorage.setItem('bremspace_printer_list', list.join('|'));
+                            await $wire.setClientPrinters(list);
                         } else {
                             this.status = ''; localStorage.removeItem('bremspace_agent_status');
                         }
