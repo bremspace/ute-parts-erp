@@ -7,7 +7,7 @@
             <x-prism.barcode-scan-input placeholder="Scan barcode tiket / cari no. tiket, HP, nama..." model="search" title="Scan Barcode / QR Tiket Servis" />
         </div>
 
-        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none py-1 -my-1 flex-nowrap sm:flex-wrap">
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none py-1 -my-1 flex-wrap sm:flex-wrap">
             <select wire:model.live="filterStatus" class="flex-1 sm:flex-initial px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium min-h-[44px]">
                 <option value="" class="bg-ink-900">Semua Status</option>
                 @foreach($stateMachineColumns as $kode => $col)
@@ -55,7 +55,7 @@
                 class="flex items-center gap-0.5 rounded-xl bg-white/5 border border-white/10 p-0.5 flex-shrink-0"
                 role="tablist"
                 aria-label="Mode tampilan papan servis"
-                x-init="(() => { const saved = localStorage.getItem('servis-board-view-mode'); if (saved === 'list' || saved === 'kanban') { if ($wire.viewMode !== saved) { $wire.setViewMode(saved); } } })()"
+                x-init="(() => { const saved = localStorage.getItem('servis-board-view-mode'); if (saved === 'list' || saved === 'kanban') { if ($wire.viewMode !== saved) { $wire.setViewMode(saved); } } else if (window.innerWidth < 768) { $wire.setViewMode('list'); } })()"
             >
                 <button
                     type="button"
@@ -601,10 +601,10 @@
         </div>
     @else
     <!-- ===== KANBAN BOARD ===== -->
-    <x-prism.dual-scroll wire:key="board-kanban" class="flex-1 min-h-0 overflow-y-hidden pb-1 touch-pan-x">
+    <x-prism.dual-scroll wire:key="board-kanban" class="flex-1 min-h-0 overflow-y-hidden pb-1 touch-pan-x snap-x snap-mandatory">
         <div class="flex gap-3 sm:gap-4 h-full min-w-max px-0.5 items-start">
             @foreach($stateMachineColumns as $status => $col)
-                <div class="w-[82vw] sm:w-[320px] lg:w-[280px] snap-center flex-shrink-0 flex flex-col rounded-2xl glass-panel overflow-hidden h-[calc(100dvh-13.5rem)] sm:h-[calc(100dvh-12.5rem)] lg:h-[calc(100dvh-11.5rem)] min-h-[380px]"
+                <div class="w-[72vw] sm:w-[320px] lg:w-[280px] snap-center flex-shrink-0 flex flex-col rounded-2xl glass-panel overflow-hidden h-[calc(100dvh-13.5rem)] sm:h-[calc(100dvh-12.5rem)] lg:h-[calc(100dvh-11.5rem)] min-h-[380px]"
                      @dragover.prevent="overCol = '{{ $status }}'"
                      @dragleave="overCol = null"
                      @drop.prevent="if (dragId) { $wire.dropTicket(dragId, '{{ $status }}'); dragId = null; overCol = null; }">
