@@ -4,12 +4,17 @@ namespace App\Console\Commands;
 
 use App\Modules\Sync\Providers\SyncServiceProvider;
 use App\Modules\Sync\Services\HybridSyncProcessorService;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
 class SyncPullCommand extends Command
 {
+    /** Sama dengan ambang stale progres di ClientBootstrap (timeout worker 3600s + margin). */
+    private const BOOTSTRAP_STALE_SECONDS = 4200;
+
     /**
      * The name and signature of the console command.
      */
@@ -26,6 +31,14 @@ class SyncPullCommand extends Command
     public function handle(HybridSyncProcessorService $processor): int
     {
         SyncServiceProvider::refreshRuntimeConfigIfChanged();
+
+        // Bootstrap seed penuh sedang menulis tabel yang sama. Tunda pull agar
+        // tidak ada dua writer yang memproses sync_uuid bersamaan.
+        if ($this->bootstrapSedangJalan()) {
+            $this->info('Bootstrap cloud sedang berjalan — sync:pull dilewati.');
+
+            return Command::SUCCESS;
+        }
 
         if (! config('sync.enabled')) {
             $this->warn('Hybrid sync sedang dinonaktifkan (SYNC_ENABLED=false).');
@@ -145,5 +158,31 @@ class SyncPullCommand extends Command
         $this->info("Sinkronisasi pull selesai: {$totalProcessed} diproses, {$totalFailed} gagal.");
 
         return Command::SUCCESS;
+    }
+
+    private function bootstrapSedangJalan(): bool
+    {
+        $path = storage_path('framework/sync-bootstrap-progress.json');
+        if (! File::exists($path)) {
+            return false;
+        }
+
+        $progress = json_decode((string) File::get($path), true);
+        if (! is_array($progress) || ($progress['status'] ?? null) !== 'running') {
+            return false;
+        }
+
+        $updated = $progress['updated_at'] ?? null;
+        if ($updated === null) {
+            return true;
+        }
+
+        try {
+            // Progres mandeg lebih lama dari timeout worker = worker mati;
+            // jangan biarkan guard ini mem-blok pull selamanya.
+            return Carbon::parse((string) $updated)->gte(now()->subSeconds(self::BOOTSTRAP_STALE_SECONDS));
+        } catch (\Throwable) {
+            return true;
+        }
     }
 }

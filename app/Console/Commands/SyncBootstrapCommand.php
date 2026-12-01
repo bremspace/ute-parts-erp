@@ -55,7 +55,10 @@ class SyncBootstrapCommand extends Command
         $tablesResponse = $this->signedGet($remoteUrl.'/api/internal/sync/bootstrap', [], $nodeId, $secret);
         if ($tablesResponse === null || ! $tablesResponse->successful()) {
             $status = $tablesResponse?->status();
-            $pesan = 'Gagal mengambil daftar tabel bootstrap dari cloud'.($status ? ' (HTTP '.$status.')' : ' (cloud tidak dapat dihubungi)');
+            $detail = $tablesResponse?->json('message');
+            $pesan = 'Gagal mengambil daftar tabel bootstrap dari cloud'
+                .($status ? ' (HTTP '.$status.')' : ' (cloud tidak dapat dihubungi)')
+                .($detail ? ' — '.(string) $detail : '');
             $this->tulisProgressGagal($pesan);
             $this->error($pesan);
 
@@ -63,6 +66,17 @@ class SyncBootstrapCommand extends Command
         }
 
         $tables = collect($tablesResponse->json('data.tables', []));
+
+        // [CLIENT-FIRST] User/cabang ditarik lebih dulu agar akun bisa login dan
+        // UI bisa dipakai selagi bootstrap berjalan di background. Tabel lain
+        // mengikuti urutan dari cloud.
+        $prioritas = ['users' => 0, 'cabang' => 1, 'user_cabang' => 2];
+        $tables = $tables->sortBy(function ($info) use ($prioritas) {
+            $nama = (string) ($info['table'] ?? '');
+
+            return $prioritas[$nama] ?? 100;
+        })->values();
+
         $onlyTable = $this->option('table');
         $force = (bool) $this->option('force');
         $isFresh = ! Schema::hasTable('produk') || DB::table('produk')->count() === 0;
