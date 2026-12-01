@@ -606,14 +606,16 @@ class HybridSyncProcessorService
 
     protected function resolveProdukId(array $payload): ?int
     {
+        $refs = is_array($payload['_refs']['produk_id'] ?? null) ? $payload['_refs']['produk_id'] : [];
+
         return $this->resolveForeignId(
             Produk::class,
             $payload,
             'produk_id',
             'produk_sync_uuid',
             [
-                ['slug' => $payload['produk_slug'] ?? null],
-                ['barcode' => $payload['produk_barcode'] ?? null],
+                ['slug' => $payload['produk_slug'] ?? ($refs['slug'] ?? null)],
+                ['barcode' => $payload['produk_barcode'] ?? ($refs['barcode'] ?? null)],
             ],
             withTrashed: true
         );
@@ -628,8 +630,9 @@ class HybridSyncProcessorService
             }
         }
 
-        if (! empty($payload['sku_variant_sku'])) {
-            $query = SkuVariant::where('sku', (string) $payload['sku_variant_sku']);
+        $skuVariantSku = $payload['sku_variant_sku'] ?? ($payload['_refs']['sku_variant_id']['sku'] ?? null);
+        if (! empty($skuVariantSku)) {
+            $query = SkuVariant::where('sku', (string) $skuVariantSku);
             if ($produkId) {
                 $query->where('produk_id', $produkId);
             }
@@ -1162,6 +1165,7 @@ class HybridSyncProcessorService
         }
 
         $tipeHp = $this->resolveTargetModel(TipeHp::class, $payload, [
+            ['kode_produk' => $payload['kode_produk'] ?? null],
             [
                 'merk' => $payload['merk'] ?? null,
                 'model' => $payload['model'] ?? null,
