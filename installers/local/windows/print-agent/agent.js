@@ -16,16 +16,17 @@ const path = require('path');
 const PORT = Number(process.env.BREMSPACE_PRINT_AGENT_PORT || 19190);
 const SCRIPT = path.join(__dirname, 'print.ps1');
 
-function cors(res) {
-  const origin = 'http://localhost';
-  res.setHeader('Access-Control-Allow-Origin', origin);
+function cors(req, res) {
+  // Agent hanya listen di 127.0.0.1, aman menerima origin mana pun
+  // (dipakai dari http://localhost dan https://uteparts.id).
+  res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   res.setHeader('Cache-Control', 'no-store');
 }
 
-function send(res, code, obj) {
-  cors(res);
+function send(req, res, code, obj) {
+  cors(req, res);
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(obj));
 }
@@ -79,15 +80,15 @@ async function printJob(job) {
 }
 
 const server = http.createServer(async (req, res) => {
-  if (req.method === 'OPTIONS') { cors(res); res.writeHead(204); return res.end(); }
+  if (req.method === 'OPTIONS') { cors(req, res); res.writeHead(204); return res.end(); }
 
   const url = new URL(req.url || '/', 'http://localhost');
   try {
     if (url.pathname === '/health') {
-      return send(res, 200, { ok: true, service: 'bremspace-print-agent', version: 1 });
+      return send(req, res, 200, { ok: true, service: 'bremspace-print-agent', version: 1 });
     }
     if (url.pathname === '/printers' && req.method === 'GET') {
-      return send(res, 200, { ok: true, printers: await printers() });
+      return send(req, res, 200, { ok: true, printers: await printers() });
     }
     if (url.pathname === '/print' && req.method === 'POST') {
       let body = '';
@@ -97,11 +98,11 @@ const server = http.createServer(async (req, res) => {
       }
       let job;
       try { job = JSON.parse(body || '{}'); } catch (_) { throw new Error('JSON tidak valid'); }
-      return send(res, 200, await printJob(job));
+      return send(req, res, 200, await printJob(job));
     }
-    return send(res, 404, { ok: false, error: 'Not found' });
+    return send(req, res, 404, { ok: false, error: 'Not found' });
   } catch (e) {
-    return send(res, 500, { ok: false, error: e.message || String(e) });
+    return send(req, res, 500, { ok: false, error: e.message || String(e) });
   }
 });
 

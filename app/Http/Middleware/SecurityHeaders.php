@@ -87,7 +87,7 @@ class SecurityHeaders
             // ada ~59 inline event handler (onclick=window.print() dll) di halaman print/error/2FA.
             // Untuk menghapusnya, migrasikan handler tsb ke addEventListener + nonce.
             "script-src-attr 'unsafe-inline'",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net",
             "font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com https://fonts.bunny.net",
             "img-src 'self' data: https:",
             // Local Print Agent selalu diizinkan (dipakai juga saat membuka cloud
