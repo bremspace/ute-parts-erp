@@ -57,3 +57,7 @@ Bremspace-ERP-Installer.zip
 /Installer docker/PROJECT FOLDER/
 
 /strix_runs/
+
+# QZ Tray signing keys (per-machine)
+/storage/app/qz/*
+

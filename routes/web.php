@@ -909,6 +909,44 @@ Route::get('/pengaturan/{tab?}', function (?string $tab = null) {
 Route::prefix('app')->middleware(['auth'])->group(function () {
     Route::get('/client-bootstrap', ClientBootstrap::class)->name('client.bootstrap');
 
+    // [AUDIT] QZ Tray signing — sertifikat publik & tanda tangan request
+    Route::get('/qz/digital-certificate.txt', function () {
+        $path = storage_path('app/qz/digital-certificate.txt');
+        if (! is_file($path)) {
+            abort(404);
+        }
+
+        return response(file_get_contents($path), 200)
+            ->header('Content-Type', 'text/plain; charset=UTF-8')
+            ->header('Cache-Control', 'no-store');
+    })->name('qz.certificate');
+
+    Route::get('/qz/sign', function (Illuminate\Http\Request $request) {
+        $toSign = (string) $request->query('request', '');
+        if ($toSign === '' || strlen($toSign) > 8192) {
+            return response('Invalid request', 400);
+        }
+
+        $keyPath = storage_path('app/qz/private-key.pem');
+        if (! is_file($keyPath)) {
+            return response('Signing key missing', 500);
+        }
+
+        $privateKey = openssl_pkey_get_private(file_get_contents($keyPath));
+        if ($privateKey === false) {
+            return response('Invalid signing key', 500);
+        }
+
+        $signature = null;
+        if (! openssl_sign($toSign, $signature, $privateKey, OPENSSL_ALGO_SHA512)) {
+            return response('Signing failed', 500);
+        }
+
+        return response(base64_encode($signature), 200)
+            ->header('Content-Type', 'text/plain; charset=UTF-8')
+            ->header('Cache-Control', 'no-store');
+    })->middleware('throttle:120,1')->name('qz.sign');
+
     // [AUDIT] HTML struk untuk QZ / browser — dipakai printer non-thermal
     Route::get('/print/struk-html/{noTransaksi}', function (string $noTransaksi) {
         $trx = \App\Modules\Pos\Models\Transaksi::where('no_transaksi', $noTransaksi)

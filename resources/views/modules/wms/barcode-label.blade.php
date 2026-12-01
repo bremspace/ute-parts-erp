@@ -332,9 +332,18 @@
             btn.disabled = true;
             try {
                 if (!qz.websocket.isActive()) {
-                    qz.security.certHandler = function (resolve) { resolve(null); };
-                    qz.security.rejectOnCertFailure = false;
-                    qz.security.setSignaturePromise(function () { return function (resolve) { resolve(''); }; });
+                    // Trust permanen — sama seperti qz-print.js
+                    qz.security.setCertificatePromise(function (resolve, reject) {
+                        fetch('/app/qz/digital-certificate.txt', { cache: 'no-store' })
+                            .then(function (r) { r.ok ? resolve(r.text()) : reject(r.text()); });
+                    });
+                    qz.security.setSignatureAlgorithm('SHA512');
+                    qz.security.setSignaturePromise(function (toSign) {
+                        return function (resolve, reject) {
+                            fetch('/app/qz/sign?request=' + encodeURIComponent(toSign), { cache: 'no-store' })
+                                .then(function (r) { r.ok ? resolve(r.text()) : reject(r.text()); });
+                        };
+                    });
                     await qz.websocket.connect({ host: 'localhost', usingSecure: true, retries: 1 });
                 }
                 const name = printer || await qz.printers.getDefault();
