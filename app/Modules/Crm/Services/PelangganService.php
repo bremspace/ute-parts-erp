@@ -239,6 +239,9 @@ class PelangganService
             'nama' => $isUpdate ? 'sometimes|required|string|max:255' : 'required|string|max:255',
             'telepon' => $teleponRule,
             'email' => $emailRule,
+            'no_identitas' => 'nullable|string|max:32',
+            'foto_identitas' => 'nullable|string|max:255',
+            'telepon_terverifikasi_pada' => 'nullable|date',
             'password' => 'sometimes|nullable|string|min:6',
             'alamat' => 'nullable|string',
             'tanggal_lahir' => 'nullable|date',
@@ -314,6 +317,9 @@ class PelangganService
             'password' => $validated['password'] ?? null,
             'alamat' => $validated['alamat'] ?? null,
             'tanggal_lahir' => $validated['tanggal_lahir'] ?? null,
+            'no_identitas' => $validated['no_identitas'] ?? null,
+            'foto_identitas' => $validated['foto_identitas'] ?? null,
+            'telepon_terverifikasi_pada' => $validated['telepon_terverifikasi_pada'] ?? null,
             'tier_membership_id' => $tierMembershipId,
             'is_reseller' => $isReseller,
             'tipe_konsumen' => $tipeKonsumen,
@@ -446,6 +452,15 @@ class PelangganService
         }
         if (array_key_exists('tanggal_lahir', $validated)) {
             $updateData['tanggal_lahir'] = $validated['tanggal_lahir'] ?: null;
+        }
+        if (array_key_exists('no_identitas', $validated)) {
+            $updateData['no_identitas'] = $validated['no_identitas'] ?: null;
+        }
+        if (array_key_exists('foto_identitas', $validated)) {
+            $updateData['foto_identitas'] = $validated['foto_identitas'] ?: null;
+        }
+        if (array_key_exists('telepon_terverifikasi_pada', $validated)) {
+            $updateData['telepon_terverifikasi_pada'] = $validated['telepon_terverifikasi_pada'] ?: null;
         }
         if (array_key_exists('tier_membership_id', $validated)) {
             $updateData['tier_membership_id'] = $validated['tier_membership_id'] ?: null;

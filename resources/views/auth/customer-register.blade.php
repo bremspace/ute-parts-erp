@@ -44,7 +44,7 @@
             @endif
 
             @if(session('customer_register_pending'))
-                <form action="{{ route('customer.register.post') }}" method="POST" class="space-y-4">
+                <form action="{{ route('customer.register.post') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
                     <div class="mb-2 p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-700 text-xs">
                         Kode OTP telah dikirim ke WhatsApp Anda. Masukkan 6 digit kode untuk melanjutkan.
@@ -67,7 +67,7 @@
                     </button>
                 </form>
             @else
-                <form action="{{ route('customer.register.post') }}" method="POST" class="space-y-4">
+                <form action="{{ route('customer.register.post') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
                     <div>
                         <label for="nama" class="block text-xs font-semibold text-ink-700 mb-1.5">Nama Lengkap</label>
@@ -79,6 +79,16 @@
                         <input type="text" id="telepon" name="telepon" value="{{ old('telepon') }}" required placeholder="08xx-xxxx-xxxx"
                             class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-medium" />
                         <p class="text-[11px] text-ink-400 mt-1">Nomor ini dipakai untuk login & verifikasi akun member.</p>
+                    </div>
+                    <div>
+                        <label for="no_identitas" class="block text-xs font-semibold text-ink-700 mb-1.5">Nomor Identitas (KTP/NIK) <span class="text-ink-400 font-normal">(opsional)</span></label>
+                        <input type="text" id="no_identitas" name="no_identitas" value="{{ old('no_identitas') }}" maxlength="32" placeholder="16 digit NIK"
+                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-mono" />
+                    </div>
+                    <div>
+                        <label for="foto_identitas" class="block text-xs font-semibold text-ink-700 mb-1.5">Foto Identitas <span class="text-ink-400 font-normal">(dari kamera HP, opsional)</span></label>
+                        <input type="file" id="foto_identitas" name="foto_identitas" accept="image/*" capture="environment"
+                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm" />
                     </div>
                     <div>
                         <label for="password" class="block text-xs font-semibold text-ink-700 mb-1.5">Kata Sandi</label>
