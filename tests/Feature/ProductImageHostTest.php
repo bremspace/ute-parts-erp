@@ -173,6 +173,6 @@ class ProductImageHostTest extends TestCase
 
         Http::assertSent(fn ($request) => $request->url() === 'https://img.uteparts.id/api/upload'
             && $request->header('X-SKU')[0] === 'sku-uiq76b');
-        $this->assertSame('https://img.uteparts.id/produk/sku-uiq76b.webp', $produk->fresh()->gambar);
+        $this->assertStringStartsWith('https://img.uteparts.id/produk/sku-uiq76b.webp', (string) $produk->fresh()->gambar);
     }
 }

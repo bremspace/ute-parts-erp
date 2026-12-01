@@ -596,6 +596,13 @@ Route::post('/daftar-pelanggan', function (Request $request) {
     ]);
     $data['is_registrasi_mandiri'] = true;
 
+    $kandidatAwal = filled($data['telepon'] ?? null) ? $service->kandidatTelepon($service->normalizePhone((string) $data['telepon'])) : [];
+    $existingAwal = $kandidatAwal !== [] ? Pelanggan::whereIn('telepon', $kandidatAwal)->first() : null;
+    if ($existingAwal && blank($existingAwal->password)) {
+        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))
+            ->withErrors(['telepon' => 'Nomor HP sudah terdaftar namun belum memiliki kata sandi. Silakan aktivasi akun terlebih dahulu.']);
+    }
+
     try {
         $validated = Validator::make($data, $service->rules(), $service->messages())->validate();
     } catch (ValidationException $e) {
@@ -611,8 +618,13 @@ Route::post('/daftar-pelanggan', function (Request $request) {
     }
 
     $kandidat = $service->kandidatTelepon($validated['telepon']);
-    if ($kandidat !== [] && Pelanggan::whereIn('telepon', $kandidat)->exists()) {
-        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))->withErrors(['telepon' => $service->messages()['telepon.unique']]);
+    $existing = $kandidat !== [] ? Pelanggan::whereIn('telepon', $kandidat)->first() : null;
+    if ($existing) {
+        $msg = blank($existing->password)
+            ? 'Nomor HP sudah terdaftar namun belum memiliki kata sandi. Silakan aktivasi akun terlebih dahulu.'
+            : $service->messages()['telepon.unique'];
+
+        return back()->withInput($request->only('nama', 'telepon', 'email', 'alamat', 'referral_kode'))->withErrors(['telepon' => $msg]);
     }
 
     if ($isClient) {

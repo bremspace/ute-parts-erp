@@ -53,7 +53,7 @@ class EnsureSetupCompleted
                 // Client boleh dibuka selagi bootstrap jalan di background, selama
                 // data user sudah masuk dan akun bisa login. Hanya redirect ke
                 // client-bootstrap bila bootstrap belum mulai atau gagal.
-                if (config('sync.node_role') === 'primary_store' && $belumSeed && ! $bootstrapBerjalan) {
+                if (config('sync.enabled') && config('sync.node_role') === 'primary_store' && $belumSeed && ! $bootstrapBerjalan) {
                     return redirect()->route('client.bootstrap');
                 }
 
