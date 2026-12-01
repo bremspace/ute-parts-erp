@@ -300,7 +300,7 @@
                     printerName: localStorage.getItem('ute_ble_printer_name') || null,
                     toggleDirect() {
                         this.autoDirect = !this.autoDirect;
-                        localStorage.setItem('ute_auto_direct_print', this.autoDirect ? '1' : '0');
+                        localStorage.setItem('ute_auto_direct_print', this.autoDirect ? '1' : '0'); localStorage.setItem('ute_pos_auto_direct_print', this.autoDirect ? 'true' : 'false');
                     }
                 }"
             >
