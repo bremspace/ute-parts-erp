@@ -183,6 +183,10 @@ class QrisNotificationController extends Controller
                 ->first();
 
             if ($pendingMp) {
+                // [AUDIT] Ikat notifikasi ke order konkret sebelum dipakai
+                // endpoint polling. Cache per-nominal saja tidak aman.
+                Cache::put("qris_payment_{$pendingMp->no_transaksi}", $paymentData, 300);
+
                 app(DuitkuPaymentProcessor::class)->prosesLunas(
                     $pendingMp->no_transaksi,
                     $nominal,
@@ -190,6 +194,7 @@ class QrisNotificationController extends Controller
                     'qris'
                 );
                 Cache::forget("qris_payment_{$nominal}");
+                Cache::forget("qris_payment_{$pendingMp->no_transaksi}");
                 $orderMatched = $pendingMp->no_transaksi;
                 Log::info("Order marketplace {$pendingMp->no_transaksi} otomatis dilunasi via QRIS webhook", [
                     'nominal' => $nominal,
@@ -309,19 +314,26 @@ class QrisNotificationController extends Controller
     public function checkStatus(Request $request): JsonResponse
     {
         $nominal = (int) $request->query('nominal', 0);
+        $noTransaksi = trim((string) $request->query('no_transaksi', ''));
 
-        if ($nominal <= 0) {
+        if ($nominal <= 0 && $noTransaksi === '') {
             return response()->json([
                 'paid' => false,
-                'message' => 'Nominal tidak valid.',
+                'message' => 'Nominal atau nomor transaksi wajib diisi.',
             ], 400);
         }
 
-        $payment = Cache::get("qris_payment_{$nominal}");
+        // [AUDIT] Utamakan cache terikat-order. Fallback nominal HANYA untuk
+        // kompatibilitas forwarder lama, dan hasilnya sengaja dibatasi boolean.
+        // Jangan kembalikan payload mentah (text/title/waktu) — risiko bocor data.
+        $payment = $noTransaksi !== ''
+            ? Cache::get("qris_payment_{$noTransaksi}")
+            : Cache::get("qris_payment_{$nominal}");
 
         return response()->json([
             'paid' => ! empty($payment),
-            'data' => $payment,
+            'no_transaksi' => $noTransaksi !== '' ? $noTransaksi : null,
+            // sengaja tidak mengembalikan `data` mentah
         ]);
     }
 

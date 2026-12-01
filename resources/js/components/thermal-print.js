@@ -1302,8 +1302,11 @@ function thermalPrinter(config = {}) {
         await this.serialPort.open({ baudRate: 9600 });
       }
       const writer = this.serialPort.writable.getWriter();
-      await writer.write(bytes);
-      writer.releaseLock();
+      try {
+        await writer.write(bytes);
+      } finally {
+        writer.releaseLock(); // lepas lock walau write gagal
+      }
     },
 
     async saveDefaultPrinter(name, deviceId = '') {
@@ -1421,10 +1424,14 @@ function thermalPrinter(config = {}) {
         // Coba transport yang tersambung (USB/Serial/BT/CUPS) tanpa dialog
         const used = await this.printViaAny(bytes);
         this.pairedPrinterName = used.name;
-        localStorage.setItem('ute_ble_printer_name', used.name);
-
-        if (this.data.thermal_printer_name !== used.name) {
-          await this.saveDefaultPrinter(used.name, this.printer.device?.id || '');
+        // [AUDIT] Hanya simpan ke storage BLE bila transport benar-benar BLE.
+        // Nama "QZ: X"/"CUPS: X" bukan device BLE — menyimpannya merusak
+        // silent reconnect & retry cetak berikutnya.
+        if (used.label === 'Bluetooth') {
+          localStorage.setItem('ute_ble_printer_name', used.name);
+          if (this.data.thermal_printer_name !== used.name) {
+            await this.saveDefaultPrinter(used.name, this.printer.device?.id || '');
+          }
         }
         this.showToast('Struk dicetak via ' + used.label);
       } catch (e) {

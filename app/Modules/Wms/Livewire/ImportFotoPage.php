@@ -256,31 +256,22 @@ class ImportFotoPage extends Component
         $this->fotoImportLogId = $log->id;
         $this->fotoStep = 'processing';
 
-        if ($totalItems <= 10) {
-            ImportFotoMasalJob::dispatchSync(
-                $log->id,
-                $matched,
-                auth()->id(),
-                $this->fotoMode,
-                $this->fotoTempDir,
-                $this->resolusiErrorFoto
-            );
-        } else {
-            ImportFotoMasalJob::dispatch(
-                $log->id,
-                $matched,
-                auth()->id(),
-                $this->fotoMode,
-                $this->fotoTempDir,
-                $this->resolusiErrorFoto
-            );
-        }
+        // [AUDIT] Selalu antre via queue — jangan dispatchSinkron di request
+        // (memblokir UI & FPM walau ≤10 foto).
+        ImportFotoMasalJob::dispatch(
+            $log->id,
+            $matched,
+            auth()->id(),
+            $this->fotoMode,
+            $this->fotoTempDir,
+            $this->resolusiErrorFoto
+        );
 
         $this->cekStatusFotoImport();
 
         $this->dispatch('alert', [
             'type' => 'success',
-            'message' => $totalItems <= 10 ? 'Import foto produk selesai diproses!' : 'Import foto sedang diproses oleh sistem di latar belakang.',
+            'message' => 'Import foto sedang diproses oleh sistem di latar belakang.',
         ]);
     }
 

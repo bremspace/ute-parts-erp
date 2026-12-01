@@ -104,6 +104,18 @@ class HybridSyncProcessorService
                 'message' => 'Sudah diproses sebelumnya (idempotent skip).',
             ];
         }
+        // [AUDIT] Event yang sedang diproses worker lain tidak boleh diambil
+        // pull manual — efek samping (stok/jurnal) bisa dobel.
+        if ($existing && $existing->status === 'processing') {
+            $processedAt = $existing->getAttribute('processed_at');
+            if ($processedAt && $processedAt->greaterThan(now()->subMinutes(5))) {
+                return [
+                    'success' => true,
+                    'data' => ['sync_uuid' => $syncUuid, 'status' => 'processing'],
+                    'message' => 'Sedang diproses worker lain (skip).',
+                ];
+            }
+        }
 
         $payloadHash = hash('sha256', (string) json_encode($payload));
 
@@ -260,9 +272,10 @@ class HybridSyncProcessorService
                 $isThumb
             );
 
-            // Cache-busting: URL host tetap sama (SKU+index), tapi versi berubah
+            // Cache-busting: URL host tetap sama (SKU+index), tapi versi unik
             // agar browser/CDN tidak menampilkan gambar lama setelah overwrite.
-            $version = (string) time();
+            // microtime+uniqid mencegah tabrakan 2 upload SKU+index sama dalam 1 detik.
+            $version = (string) (int) (microtime(true) * 1000).'-'.substr(uniqid('', true), -6);
             if (! empty($uploaded['url'])) {
                 $uploaded['url'] .= '?v='.$version;
             }
