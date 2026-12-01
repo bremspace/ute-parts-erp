@@ -248,10 +248,8 @@ class HybridSyncProcessorService
             }
 
             $sku = $produk?->skuVariants()->value('sku') ?: $produk?->barcode ?: 'produk-'.$produkId;
-            $index = 1;
-            if (preg_match('/[_\-\s](\d+)$/', pathinfo($path, PATHINFO_FILENAME), $m)) {
-                $index = max(1, (int) $m[1]);
-            }
+            $index = max(1, (int) ($payload['index'] ?? 1));
+            $isPrimary = (bool) ($payload['is_primary'] ?? ($index === 1));
             $isThumb = str_ends_with($path, '-thumb.webp') || str_ends_with($path, '_thumb.webp');
             $uploaded = $host->upload(
                 ProductImageService::sanitizeSku((string) $sku),
@@ -268,23 +266,42 @@ class HybridSyncProcessorService
                     $foto = json_decode($foto, true);
                 }
                 if (is_array($foto)) {
-                    foreach ($foto as &$item) {
-                        if (! is_array($item)) {
-                            continue;
+                    $targetIndex = $index - 1;
+                    if (array_key_exists($targetIndex, $foto) && is_array($foto[$targetIndex])) {
+                        $foto[$targetIndex]['url'] = $uploaded['url'];
+                        $foto[$targetIndex]['thumb'] = $uploaded['thumb'];
+                        $foto[$targetIndex]['path'] = null;
+                        $foto[$targetIndex]['thumb_path'] = null;
+                    } else {
+                        // Fallback: update item whose path/url contains the uploaded local path.
+                        foreach ($foto as $i => &$item) {
+                            if (! is_array($item)) {
+                                continue;
+                            }
+                            $itemUrl = (string) ($item['url'] ?? $item['path'] ?? '');
+                            if ($itemUrl !== '' && (str_ends_with($itemUrl, $path) || $itemUrl === '/storage/'.$path)) {
+                                $foto[$i]['url'] = $uploaded['url'];
+                                $foto[$i]['thumb'] = $uploaded['thumb'];
+                                $foto[$i]['path'] = null;
+                                $foto[$i]['thumb_path'] = null;
+                            }
                         }
-                        $itemUrl = (string) ($item['url'] ?? $item['path'] ?? '');
-                        if ($itemUrl !== '' && (str_ends_with($itemUrl, $path) || $itemUrl === '/storage/'.$path)) {
-                            $item['url'] = $uploaded['url'];
-                            $item['thumb'] = $uploaded['thumb'];
-                            $item['path'] = null;
-                            $item['thumb_path'] = null;
-                        }
+                        unset($item);
                     }
-                    unset($item);
                     $produk->update(['foto' => $foto]);
                 }
-                if (isset($payload['_meta']['gambar']) && $payload['_meta']['gambar'] !== '') {
+
+                if ($isPrimary || $index === 1 || ! empty($payload['_meta']['gambar'])) {
                     $produk->update(['gambar' => $uploaded['url']]);
+                }
+
+                // Beri tahu client (sync_uuid) agar metadata lokal ikut URL host.
+                // Dilakukan di luar guard agar outbox terisi.
+                SyncExecutionGuard::unsuppress();
+                try {
+                    $produk->touch();
+                } finally {
+                    SyncExecutionGuard::suppress();
                 }
             }
 

@@ -30,8 +30,6 @@ class SyncMediaService
         $queued = 0;
         $skipped = 0;
 
-        // Hanya produk yang benar-benar punya file lokal yang perlu dikirim.
-        // Urutkan dari ID terbesar: upload baru selalu masuk halaman pertama.
         $produk = Produk::query()
             ->where(function ($q) {
                 $q->where('gambar', 'like', '/storage/%')
@@ -43,9 +41,10 @@ class SyncMediaService
 
         foreach ($produk as $row) {
             $scanned++;
-            $paths = $this->pathsFromProduk($row);
+            $items = $this->photoItemsWithIndex($row);
 
-            foreach (array_unique($paths) as $path) {
+            foreach ($items as $item) {
+                $path = $item['path'];
                 if (! Storage::disk('public')->exists($path)) {
                     continue;
                 }
@@ -80,6 +79,8 @@ class SyncMediaService
                         'base64' => base64_encode($bytes),
                         'produk_id' => (int) $row->id,
                         'produk_sync_uuid' => $row->getAttribute('sync_uuid') ?: null,
+                        'index' => $item['index'],
+                        'is_primary' => $item['is_primary'],
                         '_meta' => $attributes,
                     ]
                 );
@@ -92,10 +93,14 @@ class SyncMediaService
         return ['scanned' => $scanned, 'queued' => $queued, 'skipped' => $skipped];
     }
 
-    /** @return array<int, string> */
-    private function pathsFromProduk(Produk $produk): array
+    /**
+     * @return array<int, array{index: int, path: string, is_primary: bool}>
+     */
+    private function photoItemsWithIndex(Produk $produk): array
     {
-        $paths = [];
+        $items = [];
+        $index = 1;
+
         $foto = $produk->foto;
         if (is_string($foto)) {
             $decoded = json_decode($foto, true);
@@ -103,29 +108,61 @@ class SyncMediaService
         }
 
         if (is_array($foto)) {
-            foreach ($foto as $item) {
+            foreach (array_values($foto) as $i => $item) {
+                $position = $i + 1;
                 if (is_array($item)) {
                     foreach (['path', 'thumb_path', 'url', 'thumb'] as $key) {
                         $path = $this->toStoragePath($item[$key] ?? null);
                         if ($path !== null) {
-                            $paths[] = $path;
+                            $items[] = [
+                                'index' => $position,
+                                'path' => $path,
+                                'is_primary' => (bool) ($item['is_primary'] ?? ($position === 1)),
+                            ];
+                            break;
                         }
                     }
                 } else {
                     $path = $this->toStoragePath($item);
                     if ($path !== null) {
-                        $paths[] = $path;
+                        $items[] = [
+                            'index' => $position,
+                            'path' => $path,
+                            'is_primary' => $position === 1,
+                        ];
                     }
                 }
+                $index++;
             }
         }
 
-        $path = $this->toStoragePath($produk->gambar);
-        if ($path !== null) {
-            $paths[] = $path;
+        $gambarPath = $this->toStoragePath($produk->gambar);
+        if ($gambarPath !== null) {
+            $already = false;
+            foreach ($items as $item) {
+                if ($item['path'] === $gambarPath) {
+                    $already = true;
+                    break;
+                }
+            }
+            if (! $already) {
+                $items[] = [
+                    'index' => 1,
+                    'path' => $gambarPath,
+                    'is_primary' => true,
+                ];
+            }
         }
 
-        return array_values(array_filter($paths));
+        // Unique paths, keep first index.
+        $unique = [];
+        foreach ($items as $item) {
+            if (! isset($unique[$item['path']])) {
+                $unique[$item['path']] = $item;
+            }
+        }
+
+        return array_values($unique);
     }
 
     private function toStoragePath(mixed $value): ?string
