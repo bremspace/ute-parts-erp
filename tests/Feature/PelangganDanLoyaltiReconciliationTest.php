@@ -14,7 +14,6 @@ use App\Modules\Rbac\Models\Konfigurasi;
 use App\Modules\Workflow\Models\ApprovalRequest;
 use App\Modules\Workflow\Models\ApprovalRule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -233,20 +232,25 @@ class PelangganDanLoyaltiReconciliationTest extends TestCase
             ]
         );
 
-        $otp = null;
-        config(['services.wa' => ['url' => 'https://wa.test/send', 'token' => 'tok']]);
-        Http::fake([
-            'https://wa.test/send' => function ($req) use (&$otp) {
-                preg_match('/(\d{6})/', (string) ($req['message'] ?? ''), $m);
-                $otp = $m[1] ?? null;
+        $gateway = \Mockery::mock(\App\Modules\Notifikasi\Services\WhatsAppGatewayService::class);
+        $gateway->shouldReceive('kirim')->andReturn(['ok' => true]);
+        $this->app->instance(\App\Modules\Notifikasi\Services\WhatsAppGatewayService::class, $gateway);
 
-                return Http::response(['status' => true], 200);
-            },
-        ]);
-
+        // Langkah 1: nomor WA
+        $this->post('/daftar-pelanggan', ['telepon' => '081377788899']);
+        // Langkah 2: OTP
+        $this->withSession(['customer_register_pending' => [
+            'telepon' => '6281377788899',
+            'verified' => false,
+            'otp_hash' => \Illuminate\Support\Facades\Hash::make('123456'),
+            'expires_at' => now()->addMinutes(5)->toDateTimeString(),
+            'attempts' => 0,
+        ]]);
+        $this->post('/daftar-pelanggan', ['otp' => '123456']);
+        // Langkah 3: data + field jahil yang harus diabaikan service
         $this->post('/daftar-pelanggan', [
+            'stage' => 'data',
             'nama' => 'Penyusup Tier',
-            'telepon' => '081377788899',
             'password' => 'rahasia123',
             'tipe_konsumen' => 'agen',
             'is_reseller' => 1,
@@ -254,8 +258,6 @@ class PelangganDanLoyaltiReconciliationTest extends TestCase
             'kode_agen' => 'HACK-001',
             'status' => 'aktif',
         ])->assertRedirect();
-
-        $this->post('/daftar-pelanggan', ['otp' => $otp])->assertRedirect();
 
         $p = Pelanggan::where('nama', 'Penyusup Tier')->firstOrFail();
 

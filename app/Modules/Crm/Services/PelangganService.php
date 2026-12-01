@@ -16,6 +16,7 @@ use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\SkuVariant;
 use App\Modules\Workflow\Services\ApprovalService;
 use App\Support\NomorTeleponIndonesia;
+use App\Support\SyncInternalClient;
 use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -106,6 +107,18 @@ class PelangganService
      */
     public function buatKodeAktivasi(Pelanggan $pelanggan): string
     {
+        // Kode & notifikasi aktivasi dibuat di cloud agar langsung bisa dipakai
+        // lewat link publik (tanpa menunggu sync outbox).
+        if (SyncInternalClient::isClientNode()) {
+            $hasil = SyncInternalClient::post('/api/internal/member/aktivasi-kode', [
+                'telepon' => $pelanggan->telepon,
+                'pelanggan_sync_uuid' => $pelanggan->sync_uuid,
+            ]);
+            if ($hasil !== null && ! empty($hasil['kode'])) {
+                return (string) $hasil['kode'];
+            }
+        }
+
         PelangganKodeAktivasi::where('pelanggan_id', $pelanggan->id)
             ->whereNull('dipakai_at')
             ->delete();

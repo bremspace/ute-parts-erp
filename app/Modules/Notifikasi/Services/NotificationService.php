@@ -7,6 +7,8 @@ use App\Modules\Notifikasi\Jobs\KirimNotifikasiJob;
 use App\Modules\Notifikasi\Models\NotifikasiKeluar;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Workflow\Models\ApprovalRequest;
+use App\Support\PublicUrl;
+use App\Support\SyncInternalClient;
 use Illuminate\Support\Facades\Queue;
 
 class NotificationService
@@ -26,8 +28,30 @@ class NotificationService
         string $konten,
         array $payload = [],
         ?int $kampanyeBroadcastId = null
-    ): NotifikasiKeluar {
+    ): ?NotifikasiKeluar {
         $audience = $this->resolveAudience($payload);
+
+        // Node toko tidak punya gateway WA publik. Semua notifikasi konsumen
+        // dikirim dari cloud agar pengirim & link (aktivasi/login) konsisten.
+        $cloudDelegationFailed = false;
+        if ($tipe === 'wa' && $audience === 'pelanggan' && empty($payload['_dari_cloud'])
+            && SyncInternalClient::isClientNode()) {
+            $konten = $this->keUrlPublik($konten);
+            $payload = $this->payloadUrlPublik($payload);
+
+            $terkirim = SyncInternalClient::post('/api/internal/member/notifikasi', [
+                'tujuan' => $tujuan,
+                'judul' => $judul,
+                'konten' => $konten,
+                'payload' => $payload,
+                'kampanye_broadcast_id' => $kampanyeBroadcastId,
+            ]);
+
+            if ($terkirim !== null) {
+                return null; // dikirim & dicatat di cloud
+            }
+            $cloudDelegationFailed = true;
+        }
 
         $kategori = $payload['kategori'] ?? $this->deteksiKategori($judul, $konten, $payload);
         $cabangId = $payload['cabang_id'] ?? (session()->has('cabang_id') ? session('cabang_id') : null);
@@ -63,6 +87,11 @@ class NotificationService
                 $waSkipped = true;
                 $waError = 'DINONAKTIFKAN: template WA "'.$waTemplateKey.'" sedang dimatikan (master/grup/event).';
             }
+        }
+
+        if ($cloudDelegationFailed) {
+            $waSkipped = true;
+            $waError = 'Gagal mendelegasikan notifikasi konsumen ke cloud.';
         }
 
         $payloadUrl = $payload['action_url'] ?? $payload['url'] ?? null;
@@ -393,5 +422,37 @@ class NotificationService
             'sistem' => '/app/pengaturan',
             default => null,
         };
+    }
+
+    private function keUrlPublik(string $value): string
+    {
+        $lokal = rtrim((string) config('app.url', ''), '/');
+        $publik = PublicUrl::base();
+
+        if ($lokal === '' || $publik === '' || $lokal === $publik) {
+            return $value;
+        }
+
+        return str_replace($lokal, $publik, $value);
+    }
+
+    /** @param array<string, mixed> $payload @return array<string, mixed> */
+    private function payloadUrlPublik(array $payload): array
+    {
+        foreach (['url', 'action_url'] as $key) {
+            if (isset($payload[$key]) && is_string($payload[$key])) {
+                $payload[$key] = $this->keUrlPublik($payload[$key]);
+            }
+        }
+
+        if (isset($payload['wa_vars']) && is_array($payload['wa_vars'])) {
+            foreach ($payload['wa_vars'] as $key => $value) {
+                if (is_string($value)) {
+                    $payload['wa_vars'][$key] = $this->keUrlPublik($value);
+                }
+            }
+        }
+
+        return $payload;
     }
 }

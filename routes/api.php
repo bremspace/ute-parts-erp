@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HealthCheckController;
+use App\Http\Controllers\InternalMemberNotificationController;
 use App\Http\Controllers\InternalOtpController;
 use App\Modules\Akunting\Controllers\AkuntingController;
 use App\Modules\Crm\Controllers\CrmController;
@@ -317,4 +318,9 @@ Route::prefix('internal/sync')->middleware(['throttle:300,1'])->group(function (
 Route::prefix('internal/otp')->middleware(['throttle:30,1', 'verify.sync'])->group(function () {
     Route::post('/send', [InternalOtpController::class, 'send']);
     Route::post('/verify', [InternalOtpController::class, 'verify']);
+});
+
+Route::prefix('internal/member')->middleware(['throttle:60,1', 'verify.sync'])->group(function () {
+    Route::post('/notifikasi', [InternalMemberNotificationController::class, '__invoke']);
+    Route::post('/aktivasi-kode', [InternalMemberNotificationController::class, 'activationCode']);
 });
