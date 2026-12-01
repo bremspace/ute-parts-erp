@@ -83,6 +83,43 @@ function log_act(string $actor, string $action, string $sku = '', string $filena
     $s->execute([$actor, $action, $sku, $filename, $_SERVER['REMOTE_ADDR'] ?? '-', date('Y-m-d H:i:s')]);
 }
 
+function cf_config(): array
+{
+    return [
+        'zone' => trim(setting('cf_zone_id', '')),
+        'token' => trim(setting('cf_api_token', '')),
+    ];
+}
+
+function cf_purge_urls(array $urls): bool
+{
+    $cfg = cf_config();
+    if ($cfg['zone'] === '' || $cfg['token'] === '' || $urls === []) {
+        return false;
+    }
+
+    $payload = json_encode(['files' => array_values(array_unique($urls))]);
+    $ch = curl_init('https://api.cloudflare.com/client/v4/zones/'.rawurlencode($cfg['zone']).'/purge_cache');
+    if ($ch === false) {
+        return false;
+    }
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => [
+            'Authorization: Bearer '.$cfg['token'],
+            'Content-Type: application/json',
+        ],
+        CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_TIMEOUT => 20,
+    ]);
+    $resp = curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    return $code >= 200 && $code < 300;
+}
+
 function tokenAuth(): ?string
 {
     $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
@@ -325,10 +362,12 @@ if ($uri === '/' || $uri === '/panel') {
                 $name = basename((string) ($_POST['name'] ?? ''));
                 @unlink(FILE_DIR.'/'.$name);
                 log_act((string) $user['username'], 'delete', '', $name);
+                cf_purge_urls([baseUrl().$name]);
                 echo '<card>Dihapus: '.htmlspecialchars($name).'</card>';
             } elseif ($action === 'delete_bulk' && in_array($role, ['admin', 'uploader'], true)) {
                 $names = array_values(array_filter(array_map('basename', (array) ($_POST['names'] ?? [])), fn ($n) => $n !== '' && $n !== '.' && $n !== '..'));
                 $deleted = 0;
+                $purgeUrls = [];
                 foreach ($names as $name) {
                     if (! preg_match('/\.(webp|jpe?g|png)$/i', $name)) {
                         continue;
@@ -336,10 +375,43 @@ if ($uri === '/' || $uri === '/panel') {
                     $path = FILE_DIR.'/'.$name;
                     if (is_file($path) && @unlink($path)) {
                         log_act((string) $user['username'], 'delete', '', $name);
+                        $purgeUrls[] = baseUrl().$name;
                         $deleted++;
                     }
                 }
+                if ($purgeUrls !== []) {
+                    cf_purge_urls($purgeUrls);
+                }
                 echo '<card>Dihapus massal: '.$deleted.' file.</card>';
+            } elseif ($action === 'save_cf' && $role === 'admin') {
+                set_setting('cf_zone_id', trim((string) ($_POST['cf_zone_id'] ?? '')));
+                set_setting('cf_api_token', trim((string) ($_POST['cf_api_token'] ?? '')));
+                echo '<card>Config Cloudflare disimpan.</card>';
+            } elseif ($action === 'purge_cache' && $role === 'admin') {
+                $urls = array_filter(array_map('trim', explode("\n", (string) ($_POST['purge_urls'] ?? ''))));
+                if ($urls === []) {
+                    // purge everything
+                    $cfg = cf_config();
+                    if ($cfg['zone'] !== '' && $cfg['token'] !== '') {
+                        $ch = curl_init('https://api.cloudflare.com/client/v4/zones/'.rawurlencode($cfg['zone']).'/purge_cache');
+                        curl_setopt_array($ch, [
+                            CURLOPT_POST => true,
+                            CURLOPT_RETURNTRANSFER => true,
+                            CURLOPT_HTTPHEADER => ['Authorization: Bearer '.$cfg['token'], 'Content-Type: application/json'],
+                            CURLOPT_POSTFIELDS => json_encode(['purge_everything' => true]),
+                            CURLOPT_TIMEOUT => 20,
+                        ]);
+                        $resp = curl_exec($ch);
+                        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                        curl_close($ch);
+                        echo $code >= 200 && $code < 300 ? '<card class="ok">Cache Cloudflare di-purge (semua).</card>' : '<card class="bad">Gagal purge: HTTP '.$code.'</card>';
+                    } else {
+                        echo '<card class="bad">Config Cloudflare belum diisi.</card>';
+                    }
+                } else {
+                    $ok = cf_purge_urls($urls);
+                    echo $ok ? '<card class="ok">Purge URL terpilih selesai.</card>' : '<card class="bad">Gagal purge URL (config?)</card>';
+                }
             } elseif ($action === 'save_domains' && $role === 'admin') {
                 set_setting('allowed_domains', (string) ($_POST['domains'] ?? ''));
                 writeHotlink();
@@ -409,8 +481,6 @@ if ($uri === '/' || $uri === '/panel') {
     echo '</tbody></table><p class="muted" id="fileCount"></p></form>';
     echo '<form id="singleDeleteForm" method="post" style="display:none"><input type="hidden" name="action" value="delete"><input type="hidden" name="name" id="singleDeleteName"></form>';
     echo '<script>function toggleAll(v){document.querySelectorAll(".file-cb").forEach(function(c){c.checked=v;});}function selectAllFiles(v){toggleAll(v);}function deleteOne(name){if(confirm("Hapus "+name+"?")){document.getElementById("singleDeleteName").value=name;document.getElementById("singleDeleteForm").submit();}}function filterFiles(){var q=document.getElementById("fileSearch").value.toLowerCase();var rows=document.querySelectorAll("#fileTable tbody tr");var n=0;rows.forEach(function(r){var show=r.innerText.toLowerCase().indexOf(q)>-1;r.style.display=show?"":"none";if(show)n++;});document.getElementById("fileCount").textContent=n+" file";}filterFiles();</script>';
-    echo '<script>function toggleAll(v){document.querySelectorAll(".file-cb").forEach(function(c){c.checked=v;});}function selectAllFiles(v){toggleAll(v);}function filterFiles(){var q=document.getElementById("fileSearch").value.toLowerCase();var rows=document.querySelectorAll("#fileTable tbody tr");var n=0;rows.forEach(function(r){var show=r.innerText.toLowerCase().indexOf(q)>-1;r.style.display=show?"":"none";if(show)n++;});document.getElementById("fileCount").textContent=n+" file";}filterFiles();</script>';
-    echo '<script>function toggleAll(v){document.querySelectorAll(".file-cb").forEach(function(c){c.checked=v;});}function selectAllFiles(v){toggleAll(v);}function filterFiles(){var q=document.getElementById("fileSearch").value.toLowerCase();var rows=document.querySelectorAll("#fileTable tbody tr");var n=0;rows.forEach(function(r){var show=r.innerText.toLowerCase().indexOf(q)>-1;r.style.display=show?"":"none";if(show)n++;});document.getElementById("fileCount").textContent=n+" file";}filterFiles();</script>';
 
     if ($user['role'] === 'admin') {
         echo '<card><h3>Domain hotlink yang diizinkan</h3><form method="post"><input type="hidden" name="action" value="save_domains"><input name="domains" style="width:70%" value="'.htmlspecialchars(setting('allowed_domains', 'uteparts.id,www.uteparts.id,localhost,127.0.0.1')).'"><button>Simpan</button></form>';
@@ -433,6 +503,22 @@ if ($uri === '/' || $uri === '/panel') {
             echo '<div>'.htmlspecialchars((string) $u2['username']).' — '.htmlspecialchars((string) $u2['role']).'</div>';
         }
         echo '</card>';
+    }
+
+    if ($user['role'] === 'admin') {
+        $cfZone = setting('cf_zone_id', '');
+        $cfToken = setting('cf_api_token', '');
+        echo '<card><h3>Cloudflare Cache (Purge)</h3>';
+        echo '<form method="post" class="inline">';
+        echo '<input type="hidden" name="action" value="save_cf">';
+        echo 'Zone ID <input name="cf_zone_id" style="width:260px" value="'.htmlspecialchars($cfZone).'" placeholder="zone id"> ';
+        echo 'API Token <input type="password" name="cf_api_token" style="width:260px" value="'.htmlspecialchars($cfToken).'" placeholder="token"> ';
+        echo '<button>Simpan CF Config</button></form>';
+        echo '<form method="post" class="inline" style="margin-top:8px" onsubmit="return confirm(\'Purge seluruh cache Cloudflare?\')">';
+        echo '<input type="hidden" name="action" value="purge_cache">';
+        echo '<textarea name="purge_urls" style="width:100%;min-height:60px" placeholder="Opsional: daftar URL per baris. Kosong = purge everything."></textarea><br>';
+        echo '<button>Purge Cache</button></form>';
+        echo '<p class="muted">Purge otomatis dijalankan saat hapus file tunggal/bulk jika config terisi.</p></card>';
     }
 
     echo '<card><h3>Log</h3>';
