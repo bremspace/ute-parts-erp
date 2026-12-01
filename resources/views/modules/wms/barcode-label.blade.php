@@ -331,11 +331,11 @@
             if (!window.qz) { alert('QZ Tray belum dimuat.'); return; }
             btn.disabled = true;
             try {
-                if (!qz.websocket.isConnected()) {
+                if (!qz.websocket.isActive()) {
                     qz.security.certHandler = function (resolve) { resolve(null); };
                     qz.security.rejectOnCertFailure = false;
                     qz.security.setSignaturePromise(function () { return function (resolve) { resolve(''); }; });
-                    await qz.websocket.connect();
+                    await qz.websocket.connect({ host: 'localhost', usingSecure: true, retries: 1 });
                 }
                 const name = printer || await qz.printers.getDefault();
                 if (!name) throw new Error('Belum ada printer default QZ.');
