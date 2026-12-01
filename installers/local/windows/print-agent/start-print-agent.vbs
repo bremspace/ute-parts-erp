@@ -1,0 +1,2 @@
+Set ws = CreateObject("Wscript.Shell")
+ws.Run """node"" ""C:\Users\UTE SPAREPARTS\Downloads\Compressed\ute-parts-erp-main_19\ute-parts-erp-main\installers\local\windows\print-agent\agent.js""", 0, False
