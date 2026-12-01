@@ -924,6 +924,18 @@ class AppUpdateService
                 ->sink($tempZip)
                 ->get($zipUrl);
 
+            if (! empty($token) && in_array($response->status(), [401, 403], true)) {
+                @File::delete($tempZip);
+
+                $headersWithoutAuth = $headers;
+                unset($headersWithoutAuth['Authorization']);
+
+                $response = Http::withHeaders($headersWithoutAuth)
+                    ->timeout(180)
+                    ->sink($tempZip)
+                    ->get($zipUrl);
+            }
+
             if (! $response->successful() || ! File::exists($tempZip) || filesize($tempZip) === 0) {
                 @File::delete($tempZip);
 
