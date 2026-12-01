@@ -1107,7 +1107,7 @@ class SettingsRbac extends Component
             'printerForm.label_margin_left' => 'required|numeric|min:0|max:20',
             'printerForm.label_margin_right' => 'required|numeric|min:0|max:20',
             'printerForm.struk_default_width' => 'required|in:80mm,58mm,a4',
-            'printerForm.thermal_print_mode' => 'required|in:direct,html,browser,agent',
+            'printerForm.thermal_print_mode' => 'required|in:direct,browser,agent',
             'printerForm.printer_struk' => 'nullable|string|max:100',
             'printerForm.printer_label_qr' => 'nullable|string|max:100',
             'printerForm.printer_label_pengiriman' => 'nullable|string|max:100',
@@ -1240,7 +1240,7 @@ class SettingsRbac extends Component
             'strukForm.default_width' => 'required|in:80mm,58mm,a4',
             'strukForm.qr_size' => 'required|numeric|min:2|max:8',
             'strukForm.thermal_printer_name' => 'nullable|string|max:100',
-            'strukForm.thermal_bluetooth_mac' => 'nullable|string|max:17|regex:/^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/',
+            'strukForm.thermal_bluetooth_mac' => 'nullable|string|max:17',
             'strukForm.thermal_auto_print' => 'boolean',
         ]);
 

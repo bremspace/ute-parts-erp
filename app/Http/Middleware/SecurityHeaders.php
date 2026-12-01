@@ -90,16 +90,10 @@ class SecurityHeaders
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com https://fonts.bunny.net",
             "img-src 'self' data: https:",
-            // QZ Tray: websocket lokal (8181–8190) + fallback localhost.qz.io
-            "connect-src 'self'".($isLocal
-                ? ' ws://localhost:5173 http://localhost:5173'
-                    .' ws://localhost:8181 wss://localhost:8181'
-                    .' ws://localhost:8182 wss://localhost:8182'
-                    .' ws://localhost:8183 wss://localhost:8183'
-                    .' ws://localhost:8184 wss://localhost:8184'
-                    .' ws://localhost.qz.io wss://localhost.qz.io'
-                    .' http://127.0.0.1:19190 http://localhost:19190'
-                : ''),
+            // Local Print Agent selalu diizinkan (dipakai juga saat membuka cloud
+            // dari PC yang menjalankan agent). QZ dihapus.
+            "connect-src 'self' http://127.0.0.1:19190 http://localhost:19190"
+                .($isLocal ? ' ws://localhost:5173 http://localhost:5173' : ''),
             "frame-src 'none'",
             "object-src 'none'",
             "base-uri 'self'",
