@@ -259,6 +259,16 @@ class HybridSyncProcessorService
                 $isThumb
             );
 
+            // Cache-busting: URL host tetap sama (SKU+index), tapi versi berubah
+            // agar browser/CDN tidak menampilkan gambar lama setelah overwrite.
+            $version = (string) time();
+            if (! empty($uploaded['url'])) {
+                $uploaded['url'] .= '?v='.$version;
+            }
+            if (! empty($uploaded['thumb'])) {
+                $uploaded['thumb'] .= '?v='.$version;
+            }
+
             // Simpan URL absolut hasil host gambar ke data produk cloud.
             if ($produk && ! $isThumb) {
                 $foto = $payload['_meta']['foto'] ?? null;
