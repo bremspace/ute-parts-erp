@@ -12,7 +12,7 @@
  */
 
 const QZ_SCRIPT_SRC = '/vendor/qz-tray.js';
-const QZ_WS_TIMEOUT = 4000; // ms — cukup untuk localhost
+const QZ_WS_TIMEOUT = 12000; // ms — cukup untuk localhost
 
 function loadQzScript() {
   if (window.qz) return Promise.resolve(window.qz);
@@ -47,7 +47,7 @@ window.QzPrint = {
   /** QZ Tray aktif & websocket tersambung? (tanpa memaksa connect) */
   isReady() {
     try {
-      return Boolean(window.qz && this._connected && window.qz.websocket && window.qz.websocket.isConnected());
+      return Boolean(window.qz && this._connected && window.qz.websocket && window.qz.websocket.isActive());
     } catch (e) {
       return false;
     }
@@ -70,13 +70,13 @@ window.QzPrint = {
         });
       } catch (e) { /* versi lama mungkin beda API */ }
 
-      if (qz.websocket.isConnected()) {
+      if (qz.websocket.isActive()) {
         this._connected = true;
         return true;
       }
 
       const url = 'wss://localhost:8181';
-      await withTimeout(qz.websocket.connect(url), QZ_WS_TIMEOUT, 'QZ connect');
+      await withTimeout(qz.websocket.connect({ host: 'localhost', usingSecure: true, retries: 1 }), QZ_WS_TIMEOUT, 'QZ connect');
       this._connected = true;
       localStorage.setItem('ute_qz_available', '1');
       return true;

@@ -90,7 +90,15 @@ class SecurityHeaders
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com https://fonts.bunny.net",
             "img-src 'self' data: https:",
-            "connect-src 'self'".($isLocal ? ' ws://localhost:5173 http://localhost:5173' : ''),
+            // QZ Tray: websocket lokal (8181–8190) + fallback localhost.qz.io
+            "connect-src 'self'".($isLocal
+                ? ' ws://localhost:5173 http://localhost:5173'
+                    .' ws://localhost:8181 wss://localhost:8181'
+                    .' ws://localhost:8182 wss://localhost:8182'
+                    .' ws://localhost:8183 wss://localhost:8183'
+                    .' ws://localhost:8184 wss://localhost:8184'
+                    .' ws://localhost.qz.io wss://localhost.qz.io'
+                : ''),
             "frame-src 'none'",
             "object-src 'none'",
             "base-uri 'self'",
