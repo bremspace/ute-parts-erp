@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HealthCheckController;
+use App\Http\Controllers\InternalOtpController;
 use App\Modules\Akunting\Controllers\AkuntingController;
 use App\Modules\Crm\Controllers\CrmController;
 use App\Modules\Marketplace\Controllers\ImportController;
@@ -310,4 +311,10 @@ Route::prefix('internal/sync')->middleware(['throttle:300,1'])->group(function (
         ->middleware('verify.sync');
     Route::get('/health', [SyncController::class, 'health'])
         ->middleware('verify.sync');
+});
+
+// OTP registrasi konsumen: dikirim & diverifikasi di cloud (gateway WA cloud).
+Route::prefix('internal/otp')->middleware(['throttle:30,1', 'verify.sync'])->group(function () {
+    Route::post('/send', [InternalOtpController::class, 'send']);
+    Route::post('/verify', [InternalOtpController::class, 'verify']);
 });
