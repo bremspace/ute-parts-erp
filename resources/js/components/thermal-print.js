@@ -664,7 +664,7 @@ class EscPos {
       <rect x="65" y="65" width="10" height="15" fill="black"/>
     </svg>`;
 
-    let html = '<div class="thermal-receipt-doc ' + paperClass + '" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:' + (widthNum === 80 ? '8.5px' : '8px') + ';line-height:1.2;color:#000;background:#fff;">';
+    let html = '<div class="thermal-receipt-doc ' + paperClass + '" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:7px;line-height:1.2;color:#000;background:#fff;">';
 
     // HEADER — sama dengan buildReceipt()
     html += center('<div style="font-size:15px;font-weight:900;letter-spacing:.04em;">' + esc(nama_toko || 'BREMSPACE') + '</div>');
@@ -1131,7 +1131,9 @@ function thermalPrinter(config = {}) {
     data: { ...config },
     paperSize: '58',
     isPrinting: false,
-    autoDirectPrint: localStorage.getItem('ute_pos_auto_direct_print') === 'true' || autoPrintEnabled,
+    autoDirectPrint: localStorage.getItem('ute_pos_auto_direct_print') === 'true'
+      || localStorage.getItem('ute_auto_direct_print') === '1'   // legacy key dipakai modal pembayaran
+      || autoPrintEnabled,
     pairedPrinterName: initialPairedName,
     printer: printer,
     serialPort: null,
@@ -1199,7 +1201,7 @@ function thermalPrinter(config = {}) {
       this.$nextTick(() => {
         if (this.autoDirectPrint) {
           setTimeout(() => {
-            this.directPrint(this.paperSize);
+            this.directPrint(this.paperSize, true);
           }, 350);
         }
       });
@@ -1329,53 +1331,114 @@ function thermalPrinter(config = {}) {
       }
     },
 
-    async directPrint(paperSize) {
+    // Coba semua transport yang siap (tanpa dialog), urut prioritas.
+    // Return { label, name } pada transport pertama yang berhasil, atau throw.
+    async printViaAny(bytes) {
+      const attempts = [];
+
+      // 1. WebUSB — hanya jika sudah pernah di-grant (auto, tanpa gesture)
+      if (this.usbDevice && this.usbEndpointOut) {
+        attempts.push(async () => {
+          await this.printViaUsb(bytes);
+          return { label: 'USB', name: this.pairedUsbName || 'USB Printer' };
+        });
+      }
+
+      // 2. WebSerial — hanya jika sudah pernah di-grant
+      if (this.serialPort) {
+        attempts.push(async () => {
+          await this.printViaSerial(bytes);
+          return { label: 'Serial', name: this.pairedSerialName || 'Serial Printer' };
+        });
+      }
+
+      // 3. Web Bluetooth — silent connect (tanpa picker, aman untuk auto-print)
+      if (navigator.bluetooth) {
+        attempts.push(async () => {
+          const defaultName = this.data.thermal_printer_name
+            || localStorage.getItem('ute_ble_printer_name') || '';
+          if (!this.printer.device && !defaultName) {
+            throw new Error('Bluetooth belum dipasangkan');
+          }
+          if (!this.printer.characteristic) {
+            await this.printer.connect(false, defaultName || undefined, true);
+          }
+          await this.printer.print(bytes);
+          const name = this.printer.device?.name || defaultName || 'Bluetooth Printer';
+          localStorage.setItem('ute_ble_printer_name', name);
+          return { label: 'Bluetooth', name };
+        });
+      }
+
+      // 4. CUPS via server (Linux/macOS) — nama printer terkonfigurasi
+      const cupsName = this.data.thermal_printer_name || '';
+      if (cupsName) {
+        attempts.push(async () => {
+          await this.printViaCups(cupsName, bytes);
+          return { label: 'CUPS', name: 'CUPS: ' + cupsName };
+        });
+      }
+
+      if (attempts.length === 0) {
+        throw new Error('Belum ada printer yang tersambung');
+      }
+
+      const errors = [];
+      for (const attempt of attempts) {
+        try {
+          return await attempt();
+        } catch (e) {
+          errors.push(e && e.message ? e.message : String(e));
+        }
+      }
+      throw new Error('Semua transport gagal: ' + errors.join(' | '));
+    },
+
+    async directPrint(paperSize, isAuto = false) {
       if (this.isPrinting) return;
       this.isPrinting = true;
       let bytes = null;
 
       try {
-        const defaultName = this.data.thermal_printer_name || this.pairedPrinterName || '';
-
-        // 1. Hubungkan: default dulu, jika gagal baru minta pilih
-        if (!this.printer.device || !this.printer.characteristic) {
-          if (defaultName) {
-            try {
-              await this.printer.connect(false, defaultName, true);
-            } catch (e) {
-              await this.printer.connect(true);
-            }
-          } else {
-            await this.printer.connect(true);
-          }
-          this.pairedPrinterName = this.printer.device?.name || defaultName || 'Bluetooth Printer';
-          localStorage.setItem('ute_ble_printer_name', this.pairedPrinterName);
-        }
-
-        // 2. Cetak
+        // Build struk dulu — sama untuk semua transport
         const paperWidth = Number(paperSize) === 80 ? 80 : 58;
         const payload = { ...this.data, paper_width: paperWidth, font_size: this.data.font_size || 'small' };
         const esc = new window.EscPos(paperWidth);
         bytes = esc.buildReceipt(payload, paperWidth);
-        await this.printer.print(bytes);
 
-        // 3. Simpan sebagai default jika berbeda
-        if (this.data.thermal_printer_name !== this.pairedPrinterName) {
-          await this.saveDefaultPrinter(this.pairedPrinterName, this.printer.device?.id || '');
+        // Coba transport yang tersambung (USB/Serial/BT/CUPS) tanpa dialog
+        const used = await this.printViaAny(bytes);
+        this.pairedPrinterName = used.name;
+        localStorage.setItem('ute_ble_printer_name', used.name);
+
+        if (this.data.thermal_printer_name !== used.name) {
+          await this.saveDefaultPrinter(used.name, this.printer.device?.id || '');
         }
-        this.showToast('Struk berhasil dicetak');
+        this.showToast('Struk dicetak via ' + used.label);
       } catch (e) {
         console.error('Print failed:', e);
-        this.showToast('Gagal cetak. Pilih printer lagi');
-        try {
-          await this.printer.connect(true);
-          this.pairedPrinterName = this.printer.device?.name || 'Bluetooth Printer';
-          localStorage.setItem('ute_ble_printer_name', this.pairedPrinterName);
-          if (bytes) await this.printer.print(bytes);
-          await this.saveDefaultPrinter(this.pairedPrinterName, this.printer.device?.id || '');
-          this.showToast('Struk berhasil dicetak');
-        } catch (e2) {
-          this.showToast('Pemilihan printer dibatalkan');
+
+        if (isAuto) {
+          // Auto-print tidak boleh memunculkan dialog (butuh gesture) — beri tahu saja.
+          this.showToast('Auto-print: belum ada printer tersambung. Pilih printer sekali dulu.');
+        } else {
+          // Manual: buka picker Bluetooth, kalau batal → fallback dialog cetak browser.
+          try {
+            await this.printer.connect(true);
+            this.pairedPrinterName = this.printer.device?.name || 'Bluetooth Printer';
+            localStorage.setItem('ute_ble_printer_name', this.pairedPrinterName);
+            if (bytes) await this.printer.print(bytes);
+            await this.saveDefaultPrinter(this.pairedPrinterName, this.printer.device?.id || '');
+            this.showToast('Struk berhasil dicetak');
+          } catch (e2) {
+            console.warn('BLE picker gagal, fallback browser print:', e2);
+            try {
+              this.printViaBrowser(paperSize);
+              this.showToast('Membuka dialog cetak browser');
+            } catch (e3) {
+              this.showToast('Gagal cetak. Pilih printer lagi');
+            }
+          }
         }
       } finally {
         this.isPrinting = false;
@@ -1485,7 +1548,9 @@ function thermalPrinter(config = {}) {
 
     toggleAutoDirectPrint() {
       this.autoDirectPrint = !this.autoDirectPrint;
-      localStorage.setItem('ute_pos_auto_direct_print', this.autoDirectPrint);
+      localStorage.setItem('ute_pos_auto_direct_print', this.autoDirectPrint ? 'true' : 'false');
+      // Tulis juga key legacy agar konsisten dengan toggle di modal pembayaran
+      localStorage.setItem('ute_auto_direct_print', this.autoDirectPrint ? '1' : '0');
     },
 
     showToast(message) {
