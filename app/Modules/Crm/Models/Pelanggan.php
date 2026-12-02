@@ -26,7 +26,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $saldo_deposit
  * @property-read null $cabangs Pelanggan tidak memiliki relasi cabang; akses magic Eloquent selalu resolve null (kode POS memakai fallback nullsafe).
  */
-#[Fillable(['nama', 'username', 'telepon', 'email', 'avatar', 'no_identitas', 'foto_identitas', 'telepon_terverifikasi_pada', 'alamat', 'tanggal_lahir', 'tier_membership_id', 'is_reseller', 'kode_agen', 'referral_kode', 'tipe_konsumen', 'mode_reward_mitra', 'total_belanja_12bulan', 'poin_loyalty', 'saldo_piutang', 'max_piutang', 'saldo_deposit', 'password', 'status', 'catatan_approval', 'approved_at', 'approved_by'])]
+#[Fillable(['nama', 'username', 'telepon', 'email', 'avatar', 'no_identitas', 'foto_identitas', 'telepon_terverifikasi_pada', 'alamat', 'latitude', 'longitude', 'tanggal_lahir', 'tier_membership_id', 'is_reseller', 'kode_agen', 'referral_kode', 'tipe_konsumen', 'mode_reward_mitra', 'total_belanja_12bulan', 'poin_loyalty', 'saldo_piutang', 'max_piutang', 'saldo_deposit', 'password', 'status', 'catatan_approval', 'approved_at', 'approved_by'])]
 #[Hidden(['password', 'remember_token'])]
 class Pelanggan extends Model implements Authenticatable
 {

@@ -254,6 +254,8 @@ class PelangganService
             'email' => $emailRule,
             'no_identitas' => 'nullable|string|max:32',
             'foto_identitas' => 'nullable|string|max:255',
+            'latitude' => 'nullable|numeric|min:-90|max:90',
+            'longitude' => 'nullable|numeric|min:-180|max:180',
             'telepon_terverifikasi_pada' => 'nullable|date',
             'password' => 'sometimes|nullable|string|min:6',
             'alamat' => 'nullable|string',

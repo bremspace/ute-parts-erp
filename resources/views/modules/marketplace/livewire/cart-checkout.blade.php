@@ -133,6 +133,14 @@
                                         <textarea wire:model="alamatPengiriman" rows="2" placeholder="Jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota, kode pos" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-ink-950 border border-ink-200 dark:border-white/10 text-base sm:text-xs text-ink-900 dark:text-white outline-none focus:border-up-primary"></textarea>
                                         @error('alamatPengiriman') <span class="text-[10px] text-up-red font-semibold mt-1 block">{{ $message }}</span> @enderror
                                     </div>
+                                    @include('partials.location-picker', [
+                                        'lat' => $latitude,
+                                        'lng' => $longitude,
+                                        'wireModelLat' => 'latitude',
+                                        'wireModelLng' => 'longitude',
+                                        'height' => 'h-44',
+                                    ])
+                                    @error('latitude') <span class="text-[10px] text-up-red font-semibold mt-1 block">{{ $message }}</span> @enderror
                                 </div>
                             @endif
 
