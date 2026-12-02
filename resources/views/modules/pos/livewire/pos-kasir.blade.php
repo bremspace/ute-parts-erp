@@ -817,12 +817,24 @@
                 <!-- Floating Customer Search Results -->
                 <div
                     x-show="crmOpen"
+                    x-data="{
+                        initMore() {
+                            const sentinel = this.$refs.pelangganSentinel;
+                            if (!sentinel) return;
+                            const observer = new IntersectionObserver((entries) => {
+                                if (entries[0].isIntersecting && $wire.pelangganLimit < 200) $wire.loadMorePelanggan();
+                            }, { root: this.$refs.pelangganList, rootMargin: '40px' });
+                            observer.observe(sentinel);
+                        }
+                    }"
+                    x-init="initMore()"
                     x-transition:enter="transition ease-out duration-120"
                     x-transition:enter-start="opacity-0 translate-y-1"
                     x-transition:enter-end="opacity-100 translate-y-0"
                     x-transition:leave="transition ease-in duration-100"
                     x-transition:leave-start="opacity-100"
                     x-transition:leave-end="opacity-0 translate-y-1"
+                    x-ref="pelangganList"
                     class="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white dark:bg-[#0B1120] border border-ink-200/90 dark:border-white/15 rounded-2xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto p-1 text-xs"
                     x-cloak
                 >
@@ -850,6 +862,13 @@
                                 </span>
                             </div>
                         @endforeach
+                            <div x-ref="pelangganSentinel" class="h-4"></div>
+                            @if($pelangganCari->count() >= $pelangganLimit && $pelangganLimit < 200)
+                                <button type="button" wire:click="loadMorePelanggan"
+                                        class="w-full py-1.5 text-center text-[11px] font-bold text-up-primary hover:bg-up-primary/10 rounded-lg cursor-pointer">
+                                    Muat lebih banyak
+                                </button>
+                            @endif
                     @else
                         <!-- Tidak ditemukan -> Tombol Tambah Konsumen Baru -->
                         <div class="p-3 text-center space-y-2">
@@ -2678,7 +2697,19 @@
             </div>
 
             <!-- Sheet Body / List Pelanggan -->
-            <div class="p-3 overflow-y-auto flex-1 space-y-1.5 divide-y divide-ink-100 dark:divide-white/5">
+            <div x-data="{
+                    initMore() {
+                        const sentinel = this.$refs.pelangganSentinelMobile;
+                        if (!sentinel) return;
+                        const observer = new IntersectionObserver((entries) => {
+                            if (entries[0].isIntersecting && $wire.pelangganLimit < 200) $wire.loadMorePelanggan();
+                        }, { root: this.$refs.pelangganListMobile, rootMargin: '40px' });
+                        observer.observe(sentinel);
+                    }
+                 }"
+                 x-init="initMore()"
+                 x-ref="pelangganListMobile"
+                 class="p-3 overflow-y-auto flex-1 space-y-1.5 divide-y divide-ink-100 dark:divide-white/5">
                 <!-- Option Pelanggan Umum -->
                 <button
                     type="button"
@@ -2733,6 +2764,13 @@
                             <span class="text-xs text-up-primary font-bold shrink-0 ml-2">✓ Terpilih</span>
                         @endif
                     </button>
+                    <div x-ref="pelangganSentinelMobile" class="h-4"></div>
+                    @if($this->pelangganCari->count() >= $pelangganLimit && $pelangganLimit < 200)
+                        <button type="button" wire:click="loadMorePelanggan"
+                                class="w-full py-2 text-center text-xs font-bold text-up-primary hover:bg-up-primary/10 rounded-xl cursor-pointer">
+                            Muat lebih banyak pelanggan
+                        </button>
+                    @endif
                 @empty
                     @if(!empty($pelangganSearch))
                         <div class="py-6 text-center text-ink-400">
