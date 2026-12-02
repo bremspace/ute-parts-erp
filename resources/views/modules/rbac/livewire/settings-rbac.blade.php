@@ -280,6 +280,25 @@
                             <button wire:click="openTipeHpModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-up-mint hover:opacity-90 text-ink-950 font-bold text-xs shadow-md shadow-up-mint/20 transition-[transform,opacity] active:scale-[0.97] min-h-[44px] flex items-center justify-center cursor-pointer">+ Tipe HP Baru</button>
                         @endif
                     </div>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 mt-3">
+                        <div class="relative flex-1 min-w-0">
+                            <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105 10.5a7.5 7.5 0 0011.65 6.15z" />
+                            </svg>
+                            <input type="text" wire:model.live.debounce.300ms="masterAtributSearch"
+                                   placeholder="Cari di {{ $masterProdukSubTab === 'kategori' ? 'kategori' : ($masterProdukSubTab === 'brand' ? 'brand part' : ($masterProdukSubTab === 'satuan' ? 'satuan' : ($masterProdukSubTab === 'tipe_hp' ? 'tipe HP' : 'daftar ini'))) }}..."
+                                   class="w-full pl-9 pr-3 py-2.5 rounded-xl glass-input text-xs min-h-[44px]" />
+                        </div>
+                        <select wire:model.live="masterAtributSort" title="Urutkan daftar atribut"
+                                class="px-3 py-2.5 rounded-xl glass-input text-xs min-h-[44px] sm:w-44">
+                            <option value="nama">Urut: Nama / Urutan</option>
+                            <option value="terpakai">Paling Banyak Dipakai</option>
+                            <option value="terbaru">Terbaru</option>
+                        </select>
+                        @if($masterAtributSearch !== '')
+                            <button type="button" wire:click="$set('masterAtributSearch', '')" class="px-3 py-2.5 rounded-xl text-xs font-semibold text-ink-300 hover:text-white hover:bg-white/10 min-h-[44px] cursor-pointer">✕ Hapus pencarian</button>
+                        @endif
+                    </div>
                 @elseif($activeTab === 'export_import')
                     <button wire:click="downloadTemplateAtribut" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-up-primary/10 hover:bg-up-primary/20 text-up-primary border border-up-primary/30 font-bold text-xs transition-[transform,background-color] active:scale-[0.97] min-h-[44px] flex items-center justify-center gap-1.5 cursor-pointer">
                         <span>📥</span>
