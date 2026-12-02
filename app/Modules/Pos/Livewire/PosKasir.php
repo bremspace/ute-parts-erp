@@ -226,6 +226,9 @@ class PosKasir extends Component
     // [T-08] Pencarian & tambah pelanggan quick
     public string $pelangganSearch = '';
 
+    /** Pencarian pelanggan di kasir dimuat bertahap (infinite scroll). */
+    public int $pelangganLimit = 8;
+
     public bool $showPelangganBaruModal = false;
 
     public array $pelangganBaruForm = [
@@ -3213,8 +3216,19 @@ class PosKasir extends Component
                 });
             })
             ->latest('updated_at')
-            ->limit(8)
+            ->limit($this->pelangganLimit)
             ->get();
+    }
+
+    public function updatedPelangganSearch(): void
+    {
+        // Keyword berubah → mulai lagi dari awal supaya tidak ada hasil lama tercampur.
+        $this->pelangganLimit = 8;
+    }
+
+    public function loadMorePelanggan(): void
+    {
+        $this->pelangganLimit = min($this->pelangganLimit + 8, 200);
     }
 
     public function simpanPelangganBaru()
