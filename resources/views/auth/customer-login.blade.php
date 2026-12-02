@@ -38,7 +38,8 @@
 
     <div class="w-full max-w-md relative z-10 my-6">
         <div class="text-center mb-6 flex flex-col items-center justify-center">
-            <x-prism.logo size="lg" layout="vertical" mode="dark" title="Masuk Akun" subtitle="Lihat harga member & lanjutkan checkout" :href="route('shop')" />
+            <x-prism.logo size="lg" layout="vertical" mode="dark" subtitle="Lihat harga member & lanjutkan checkout" :href="route('shop')" />
+            <h1 class="mt-3 text-lg sm:text-xl font-black text-white" style="color:#ffffff;">Masuk Akun</h1>
         </div>
 
         <div class="rounded-3xl shadow-2xl p-6 sm:p-8 relative overflow-hidden transition-all duration-200 {{ !empty($bgImage) ? 'bg-white/90 dark:bg-[#0F172A]/90 backdrop-blur-xl border border-white/20' : 'bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-white/10' }}">

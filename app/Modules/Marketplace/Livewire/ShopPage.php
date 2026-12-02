@@ -984,6 +984,7 @@ class ShopPage extends Component
                 'selectedGadgetModel' => $this->selectedGadgetModel,
                 'webConfig' => $webService->getAll(),
                 'reviews' => $reviews,
+                'fotoDefault' => $this->fotoDefault,
             ])->layout('layouts.marketplace', ['title' => $this->productDetail?->nama ?? 'Produk']);
         }
 

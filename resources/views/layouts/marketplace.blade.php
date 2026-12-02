@@ -709,7 +709,7 @@
             // Memakai $waLink dari blok identitas: nomor sama, pesan sama, rujukan URL sama.
             $waUrl = $waLink;
         @endphp
-        <div class="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 group"
+        <div class="fixed bottom-36 md:bottom-6 right-4 sm:right-6 z-40 group"
              x-data="{ showTooltip: false }">
             <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer"
                @mouseenter="showTooltip = true"
