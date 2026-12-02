@@ -1538,7 +1538,9 @@
                                     @endif
                                 </div>
                                 <div class="min-w-0">
-                                    <span class="font-semibold text-ink-900 dark:text-white block text-xs leading-snug line-clamp-2" title="{{ $p->nama }}">{{ $p->nama }}</span>
+                                    <span class="font-semibold text-ink-900 dark:text-white block text-xs leading-snug line-clamp-2" title="{{ $p->nama }}">
+                                        @if($p->ikon)<span class="mr-1 text-sm align-middle" title="Ikon produk">{{ $p->ikon }}</span>@endif{{ $p->nama }}
+                                    </span>
                                     @php
                                         $kompatibelListRow = $p->daftar_kompatibel;
                                         $countRowTipe = $kompatibelListRow->count();
@@ -2006,7 +2008,7 @@
                                         <img src="{{ $p->thumbnail_url }}" alt="{{ $p->nama }}" class="w-full h-full object-cover" loading="lazy"
                                              onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
                                     @endif
-                                    <span class="text-xl text-ink-500 items-center justify-center w-full h-full" style="{{ $p->thumbnail_url ? 'display:none;' : 'display:flex;' }}">📦</span>
+                                    <span class="text-xl text-ink-500 items-center justify-center w-full h-full" style="{{ $p->thumbnail_url ? 'display:none;' : 'display:flex;' }}">{{ $p->ikon ?: '📦' }}</span>
                                 </div>
                                 <div class="text-right flex flex-col items-end">
                                     <x-prism.stock-gauge :stok="$stokTotal" :min="$p->stok_minimum" />
@@ -2369,6 +2371,15 @@
                             <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama Produk *</label>
                             <input type="text" wire:model="produkForm.nama" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" placeholder="LCD iPhone 13 Original" />
                             @error('produkForm.nama') <span class="text-up-red text-[10px] block mt-1">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Ikon Produk (opsional)</label>
+                            <input type="text" wire:model="produkForm.ikon" maxlength="32" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" placeholder="🔧 atau 📦" />
+                            <div class="flex flex-wrap gap-1 mt-1.5">
+                                @foreach(['🔧','📦','🔩','⚙️','🔌','💡','🧰','📱','🔋','🪛'] as $emoji)
+                                    <button type="button" wire:click="$set('produkForm.ikon', '{{ $emoji }}')" class="w-7 h-7 rounded-lg border border-white/10 hover:border-up-primary/50 hover:bg-up-primary/10 text-sm cursor-pointer" title="Pakai {{ $emoji }}">{{ $emoji }}</button>
+                                @endforeach
+                            </div>
                         </div>
                         <div>
                             <div class="flex items-center justify-between mb-1.5">
@@ -3427,6 +3438,15 @@
                             <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama Produk *</label>
                             <input type="text" wire:model="editProdukForm.nama" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" />
                             @error('editProdukForm.nama') <span class="text-up-red text-[10px] block mt-1">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Ikon Produk (opsional)</label>
+                            <input type="text" wire:model="editProdukForm.ikon" maxlength="32" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" placeholder="🔧 atau 📦" />
+                            <div class="flex flex-wrap gap-1 mt-1.5">
+                                @foreach(['🔧','📦','🔩','⚙️','🔌','💡','🧰','📱','🔋','🪛'] as $emoji)
+                                    <button type="button" wire:click="$set('editProdukForm.ikon', '{{ $emoji }}')" class="w-7 h-7 rounded-lg border border-white/10 hover:border-up-primary/50 hover:bg-up-primary/10 text-sm cursor-pointer" title="Pakai {{ $emoji }}">{{ $emoji }}</button>
+                                @endforeach
+                            </div>
                         </div>
                         <div>
                             <div class="flex items-center justify-between mb-1.5">
@@ -4756,6 +4776,22 @@
 
                 <!-- Form Fields -->
                 <div class="space-y-3.5">
+                    <!-- Ikon -->
+                    <div class="p-3 rounded-2xl bg-white/[0.02] border {{ ($bulkEditFields['ikon'] ?? false) ? 'border-up-primary/40 bg-up-primary/5' : 'border-white/5' }} space-y-2">
+                        <label class="flex items-center justify-between cursor-pointer select-none">
+                            <span class="text-xs font-semibold text-ink-200">Ubah Ikon Produk</span>
+                            <input type="checkbox" wire:model.live="bulkEditFields.ikon" class="rounded border-white/20 bg-ink-900 text-up-primary focus:ring-0">
+                        </label>
+                        @if($bulkEditFields['ikon'] ?? false)
+                            <input type="text" wire:model="bulkEditForm.ikon" maxlength="32" class="w-full px-3 py-2 rounded-xl glass-input text-xs" placeholder="🔧 — kosongkan untuk hapus ikon" />
+                            <div class="flex flex-wrap gap-1">
+                                @foreach(['🔧','📦','🔩','⚙️','🔌','💡','🧰','📱','🔋','🪛'] as $emoji)
+                                    <button type="button" wire:click="$set('bulkEditForm.ikon', '{{ $emoji }}')" class="w-7 h-7 rounded-lg border border-white/10 hover:border-up-primary/50 hover:bg-up-primary/10 text-sm cursor-pointer" title="Pakai {{ $emoji }}">{{ $emoji }}</button>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+
                     <!-- Kategori -->
                     <div class="p-3 rounded-2xl bg-white/[0.02] border {{ ($bulkEditFields['kategori_id'] ?? false) ? 'border-up-primary/40 bg-up-primary/5' : 'border-white/5' }} space-y-2">
                         <label class="flex items-center justify-between cursor-pointer select-none">
