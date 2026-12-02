@@ -25,6 +25,19 @@ Register-ScheduledTask -TaskName 'Bremspace Cloud Backup' `
     -Action $aksi -Trigger $trigger -Settings $pengaturan `
     -User $env:USERNAME -Description 'Unduh backup database terbaru dari cloud Bremspace ERP' -Force | Out-Null
 
+# Shortcut "Cek Backup" di Start Menu — karyawan tinggal klik.
+$cekBackup = Join-Path $PSScriptRoot 'cek-backup.cmd'
+if (Test-Path $cekBackup) {
+    $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Cek Backup Bremspace.lnk'
+    $ws = New-Object -ComObject WScript.Shell
+    $shortcut = $ws.CreateShortcut($shortcutPath)
+    $shortcut.TargetPath = $cekBackup
+    $shortcut.WorkingDirectory = $PSScriptRoot
+    $shortcut.Description = 'Cek & unduh backup database terbaru dari cloud'
+    $shortcut.Save()
+}
+
 Write-Host 'Tugas terjadwal dipasang: Bremspace Cloud Backup (03:30 & 14:00).'
 Write-Host "Folder backup: $TargetDir"
+Write-Host 'Start Menu: Cek Backup Bremspace'
 Write-Host 'Uji sekarang: powershell -ExecutionPolicy Bypass -File auto-backup.ps1'

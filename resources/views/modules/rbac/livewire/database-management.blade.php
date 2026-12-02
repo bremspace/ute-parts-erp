@@ -47,6 +47,55 @@
         </div>
     </div>
 
+    @php
+        $latestBackup = $backups[0] ?? null;
+        $umurBackupJam = $latestBackup ? (int) floor((time() - $latestBackup['timestamp']) / 3600) : null;
+        $backupAman = $latestBackup && $umurBackupJam !== null && $umurBackupJam <= 26;
+    @endphp
+    <x-prism.glass-card class="p-5" title="Cadangan Terbaru" subtitle="Ringkasan keselamatan database — backup otomatis dibuat tiap 02.00 & 13.00">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs flex-1">
+                <div class="p-3 rounded-xl bg-white/[0.02] border border-white/5">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-ink-400">Status</p>
+                    <p class="font-bold {{ $backupAman ? 'text-up-mint' : 'text-up-amber' }}">
+                        {{ $backupAman ? 'AMAN' : ($latestBackup ? 'PERLU PERHATIAN' : 'BELUM ADA') }}
+                    </p>
+                </div>
+                <div class="p-3 rounded-xl bg-white/[0.02] border border-white/5 min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-ink-400">Berkas</p>
+                    <p class="font-mono font-bold text-white truncate">{{ $latestBackup['filename'] ?? '-' }}</p>
+                </div>
+                <div class="p-3 rounded-xl bg-white/[0.02] border border-white/5">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-ink-400">Ukuran</p>
+                    <p class="font-bold text-white tabular-nums">{{ $latestBackup['size_formatted'] ?? '-' }}</p>
+                </div>
+                <div class="p-3 rounded-xl bg-white/[0.02] border border-white/5">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-ink-400">Umur</p>
+                    <p class="font-bold {{ $backupAman ? 'text-white' : 'text-up-amber' }}">
+                        {{ $umurBackupJam === null ? '-' : $umurBackupJam.' jam lalu' }}
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                @if($latestBackup)
+                    <a href="{{ route('pengaturan.database.download', ['filename' => $latestBackup['filename']]) }}"
+                       class="px-4 py-2.5 rounded-xl bg-up-mint/15 hover:bg-up-mint/25 border border-up-mint/30 text-up-mint font-bold text-xs min-h-[44px] flex items-center cursor-pointer">
+                        ⬇️ Unduh ke PC ini
+                    </a>
+                @endif
+                <button type="button" wire:click="buatBackup" wire:loading.attr="disabled"
+                        class="px-4 py-2.5 rounded-xl bg-up-primary hover:bg-indigo-600 text-white font-bold text-xs min-h-[44px] flex items-center cursor-pointer disabled:opacity-50">
+                    💾 Buat Backup Sekarang
+                </button>
+            </div>
+        </div>
+        @if(! $backupAman)
+            <p class="text-[11px] text-up-amber mt-3">
+                Backup belum segar. Pastikan cron scheduler cloud aktif, atau tekan <strong>Buat Backup Sekarang</strong>.
+            </p>
+        @endif
+    </x-prism.glass-card>
+
     <!-- Card Status Koneksi Basis Data Aktif (Terkunci & Aman) -->
     <x-prism.glass-card class="p-5" title="Koneksi Basis Data Aktif" subtitle="Status driver, host, dan database yang digunakan oleh sistem">
         <div class="space-y-4">

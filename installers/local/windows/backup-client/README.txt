@@ -11,6 +11,7 @@ CARA PASANG
 2. Jalankan:
    powershell -ExecutionPolicy Bypass -File install-backup-task.ps1
 3. Tugas Windows "Bremspace Cloud Backup" jalan tiap 03:30 & 14:00.
+4. Shortcut Start Menu "Cek Backup Bremspace" — klik untuk cek & buka folder backup.
 
 UJI MANUAL
 powershell -ExecutionPolicy Bypass -File auto-backup.ps1
