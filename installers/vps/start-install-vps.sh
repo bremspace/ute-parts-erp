@@ -193,10 +193,12 @@ if ! grep -q "ondrej/php" /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev
     apt-get update -qq >/dev/null
 fi
 
-# Deteksi versi PHP terbaik (Gunakan 8.4 jika tersedia, fallback 8.3)
+# composer.json mensyaratkan PHP ^8.4 — TIDAK ada fallback 8.3.
 PHP_TARGET="8.4"
 if ! apt-cache show php8.4-fpm >/dev/null 2>&1; then
-    PHP_TARGET="8.3"
+    echo -e "${C_RED}[ERROR] PHP 8.4 tidak tersedia dari repository.${C_RESET}"
+    echo -e "Aplikasi mensyaratkan PHP ^8.4. Pasang PPA ondrej/php atau gunakan PHP 8.5."
+    exit 1
 fi
 
 echo -e "${C_CYAN}⟳ Menginstal Nginx, MySQL, PHP ${PHP_TARGET}, GD, Imagick, dan Supervisor...${C_RESET}"
