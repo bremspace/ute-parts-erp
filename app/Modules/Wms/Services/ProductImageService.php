@@ -245,6 +245,21 @@ class ProductImageService
      */
     public function hapusFoto(string $urlOrPath, ?string $thumbUrlOrPath = null, string $disk = 'public'): void
     {
+        // Host gambar aktif: hapus juga file asalnya, kalau tidak scanner
+        // images:sync-from-host akan mendaftarkannya lagi ke produk.
+        $host = app(ProductImageHostService::class);
+        $base = $host->baseUrl();
+        if ($host->enabled() && $base !== '' && str_starts_with($urlOrPath, $base.'/')) {
+            foreach (array_filter([$urlOrPath, $thumbUrlOrPath]) as $url) {
+                $nama = basename(parse_url($url, PHP_URL_PATH) ?: '');
+                if ($nama !== '' && ! in_array($nama, ['.', '..'], true)) {
+                    $host->delete($nama);
+                }
+            }
+
+            return;
+        }
+
         $storage = Storage::disk($disk);
 
         $cleanPath = $this->extractRelativePath($urlOrPath);
