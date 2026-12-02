@@ -98,7 +98,7 @@
             <div class="mt-5 pt-4 border-t border-slate-100 dark:border-white/10 text-center space-y-2">
                 <p class="text-xs text-ink-500 dark:text-ink-400">
                     Belum punya akun?
-                    <a href="{{ route('customer.register') }}" class="text-up-primary font-bold hover:underline">Daftar gratis</a>
+                    <a href="{{ route('customer.register') }}" class="text-up-primary font-bold hover:underline inline-block py-2">Daftar gratis</a>
                 </p>
 
                 <p class="text-[11px] text-ink-400 dark:text-ink-500 flex items-center justify-center gap-1.5">
@@ -110,7 +110,7 @@
 
                 <p class="text-[11px] text-ink-400 dark:text-ink-500">
                     Belum punya kata sandi / akun dari toko?
-                    <a href="{{ route('customer.activation') }}" class="text-up-primary font-bold hover:underline">Aktivasi akun di sini</a>
+                    <a href="{{ route('customer.activation') }}" class="text-up-primary font-bold hover:underline inline-block py-2">Aktivasi akun di sini</a>
                 </p>
             </div>
         </div>

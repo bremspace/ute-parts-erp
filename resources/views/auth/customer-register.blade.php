@@ -139,12 +139,12 @@
 
             <p class="text-center text-xs text-ink-500 mt-5">
                 Sudah punya akun?
-                <a href="{{ route('customer.login') }}" class="text-up-primary font-bold hover:underline">Masuk di sini</a>
+                <a href="{{ route('customer.login') }}" class="text-up-primary font-bold hover:underline inline-block py-2">Masuk di sini</a>
             </p>
         </div>
 
         <p class="text-center text-xs text-ink-400 mt-6">
-            <a href="{{ route('shop') }}" class="hover:text-up-primary">← Kembali ke katalog</a>
+            <a href="{{ route('shop') }}" class="hover:text-up-primary inline-block py-2">← Kembali ke katalog</a>
         </p>
     </div>
 </body>
