@@ -24,8 +24,10 @@ HASIL
 GANTI FOLDER / RETENSI
 powershell -ExecutionPolicy Bypass -File install-backup-task.ps1 -TargetDir "D:\Backup" -KeepDays 14 -RemoteUrl "https://uteparts.id"
 
-Catatan: kalau SYNC_REMOTE_URL di .env kosong, skrip memakai parameter -RemoteUrl
-(default: https://uteparts.id).
+Catatan:
+- Kalau SYNC_REMOTE_URL di .env kosong, skrip memakai -RemoteUrl (default https://uteparts.id).
+- SYNC_API_SECRET sebaiknya diisi di .env. Parameter -ApiSecret hanya untuk uji
+  sekali jalan — jangan disimpan di Task Scheduler karena terlihat di argumen tugas.
 
 CATATAN
 - Memakai tanda tangan HMAC SYNC_API_SECRET — tidak perlu password admin.

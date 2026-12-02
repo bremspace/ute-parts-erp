@@ -1,7 +1,8 @@
 param(
     [string]$TargetDir = (Join-Path $env:USERPROFILE 'Documents\BremspaceBackups'),
     [int]$KeepDays = 7,
-    [string]$RemoteUrl = 'https://uteparts.id'
+    [string]$RemoteUrl = 'https://uteparts.id',
+    [string]$ApiSecret = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,8 +50,9 @@ $secret = Get-EnvValue $barisEnv 'SYNC_API_SECRET'
 $nodeId = Get-EnvValue $barisEnv 'SYNC_NODE_ID'
 $base = Get-EnvValue $barisEnv 'SYNC_REMOTE_URL'
 
+if ([string]::IsNullOrWhiteSpace($secret)) { $secret = $ApiSecret }
 if ([string]::IsNullOrWhiteSpace($secret)) {
-    throw 'SYNC_API_SECRET belum terisi di .env'
+    throw 'SYNC_API_SECRET belum terisi — isi .env atau berikan -ApiSecret'
 }
 if ([string]::IsNullOrWhiteSpace($base)) { $base = $RemoteUrl }
 if ([string]::IsNullOrWhiteSpace($base)) { throw 'URL cloud belum tersedia' }
