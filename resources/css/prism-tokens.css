@@ -704,7 +704,9 @@ svg[stroke-width] {
 }
 [data-produk-table] thead {
     position: sticky;
-    top: 0;
+    /* Turun di bawah app bar (53px) + toolbar pencarian/filter (111px).
+       Kalau top:0, header tabel ikut tertutup toolbar saat scroll ke bawah. */
+    top: 83px;
     z-index: 20;
 }
 [data-produk-grid] {
