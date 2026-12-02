@@ -27,12 +27,7 @@
             <div class="hidden lg:flex items-center gap-2 flex-shrink-0">
                 @if(in_array($activeTab, ['produk', 'stok']))
                     <div class="flex items-center gap-2">
-                        @canany(['pengaturan.manage', 'user.view'])
-                        <a href="/app/pengaturan?tab=cabang" wire:navigate class="px-3.5 sm:px-4 py-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 hover:bg-black/10 dark:hover:bg-white/10 text-ink-700 dark:text-ink-200 font-bold text-xs transition-[transform,background-color] active:scale-[0.97] min-h-[44px] flex items-center gap-1.5 cursor-pointer whitespace-nowrap" title="Kelola Lokasi Rak di Pengaturan">
-                            <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M7 6v12M17 6v12"/></svg>
-                            <span>Atur Rak</span>
-                        </a>
-                        @endcanany
+                        {{-- Atur Rak sekarang ada di top bar (berdampingan dengan DB Online). --}}
                         @can('wms.create')
                         {{-- Import/Export dipindah ke sidebar "Import / Export Master"; Export item terpilih ada di toolbar sticky master produk. --}}
                         <button
@@ -80,12 +75,7 @@
             <div class="lg:hidden w-full flex-shrink-0">
                 @if(in_array($activeTab, ['produk', 'stok']))
                     <div class="flex items-center gap-2 w-full">
-                        @canany(['pengaturan.manage', 'user.view'])
-                        <a href="/app/pengaturan?tab=cabang" wire:navigate class="px-3 py-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 hover:bg-black/10 dark:hover:bg-white/10 text-ink-700 dark:text-ink-200 font-bold text-xs transition-[transform,background-color] active:scale-[0.97] min-h-[44px] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap" title="Kelola Lokasi Rak di Pengaturan">
-                            <span>🏬</span>
-                            <span>Rak</span>
-                        </a>
-                        @endcanany
+                        {{-- Atur Rak sekarang ada di top bar (berdampingan dengan DB Online). --}}
                         @can('wms.create')
                         {{-- Import/Export dipindah ke sidebar "Import / Export Master"; Export tetap tersedia di toolbar sticky. --}}
                         <button
