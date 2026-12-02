@@ -2062,6 +2062,13 @@
                             <p class="text-xs text-ink-400 mt-0.5">{{ $selectedDetail['tanggal'] }} · PO: {{ $selectedDetail['no_po'] }} · Operator: {{ $selectedDetail['operator'] }}</p>
                         @endif
                     </div>
+                    @if(in_array($selectedDetail['tipe'], ['pos', 'online'], true) && !empty($selectedDetail['telepon']))
+                        <button type="button" wire:click="kirimStrukWa" wire:loading.attr="disabled"
+                                title="Kirim ringkasan transaksi via WA (gateway cloud)"
+                                class="px-3 py-2 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold cursor-pointer disabled:opacity-50 min-h-[40px] shrink-0">
+                            📲 Kirim WA
+                        </button>
+                    @endif
                     <button wire:click="tutupDetailModal" class="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-ink-400 hover:text-white cursor-pointer rounded-xl hover:bg-white/5 shrink-0 transition" aria-label="Tutup modal">✕</button>
                 </div>
 

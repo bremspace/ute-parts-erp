@@ -133,6 +133,17 @@
                             </button>
                             @endcan
 
+                            @if(!empty($c->telepon))
+                            <button
+                                type="button"
+                                wire:click="kirimDataWa({{ $c->id }})"
+                                wire:loading.attr="disabled"
+                                class="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition text-xs cursor-pointer active:scale-95"
+                                title="Kirim data member via WA (gateway cloud)"
+                            >
+                                ??
+                            </button>
+                            @endif
                             @can('crm.edit')
                             @if(empty($c->password))
                             <button
@@ -250,6 +261,17 @@
                                 Riwayat
                             </button>
                             @endcan
+                            @if(!empty($c->telepon))
+                            <button
+                                type="button"
+                                wire:click="kirimDataWa({{ $c->id }})"
+                                wire:loading.attr="disabled"
+                                class="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition text-xs cursor-pointer active:scale-95"
+                                title="Kirim data member via WA (gateway cloud)"
+                            >
+                                ??
+                            </button>
+                            @endif
                             @can('crm.edit')
                             @if(empty($c->password))
                             <button
