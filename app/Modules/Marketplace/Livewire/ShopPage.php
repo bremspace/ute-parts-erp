@@ -6,6 +6,7 @@ use App\Modules\Marketplace\Models\WebReview;
 use App\Modules\Marketplace\Services\CartService;
 use App\Modules\Marketplace\Services\WebKonsumenService;
 use App\Modules\Pos\Services\PricingService;
+use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Wms\Models\Brand;
 use App\Modules\Wms\Models\KategoriProduk;
 use App\Modules\Wms\Models\KualitasProduk;
@@ -1048,6 +1049,19 @@ class ShopPage extends Component
             'products' => $this->products,
             'webConfig' => $webConfig,
             'webBanners' => $webService->getActiveBanners(),
+            'tokoLocations' => Cabang::query()
+                ->where('is_active', true)
+                ->whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->orderBy('nama')
+                ->get(['nama', 'alamat', 'telepon', 'latitude', 'longitude'])
+                ->map(fn ($c) => [
+                    'nama' => $c->nama,
+                    'alamat' => $c->alamat,
+                    'telepon' => $c->telepon,
+                    'lat' => (float) $c->latitude,
+                    'lng' => (float) $c->longitude,
+                ])->toArray(),
             'activeCategoryName' => $this->activeCategoryName,
             'filterKategori' => $this->filterKategori,
             'filterKategoriSort' => $this->filterKategoriSort,

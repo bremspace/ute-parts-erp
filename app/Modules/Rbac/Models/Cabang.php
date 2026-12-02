@@ -15,7 +15,7 @@ use Spatie\Activitylog\Support\LogOptions;
 /**
  * @property-read CabangUserPivot $pivot Pivot saat Cabang dimuat sebagai related model belongsToMany (User::cabangs).
  */
-#[Fillable(['nama', 'alamat', 'telepon', 'kode', 'is_active'])]
+#[Fillable(['nama', 'alamat', 'telepon', 'kode', 'is_active', 'latitude', 'longitude'])]
 class Cabang extends Model
 {
     use CatatAktivitas;

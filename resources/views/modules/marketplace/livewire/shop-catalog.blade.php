@@ -1393,6 +1393,29 @@
             @endif
         </div>
     </section>
+    @if(count($tokoLocations ?? []) > 0)
+        <section class="rounded-2xl border border-ink-200 dark:border-white/10 bg-white dark:bg-ink-900/60 p-4"
+                 x-data="{ initPeta() { this.$nextTick(() => { const el = this.$refs.tokoMap; if (el && window.BremspaceMap) window.BremspaceMap.create(el, @js($tokoLocations)); }); } }"
+                 x-init="initPeta()">
+            <h2 class="text-sm font-bold text-ink-900 dark:text-white mb-1">🏬 Lokasi Toko Kami</h2>
+            <p class="text-[11px] text-ink-500 dark:text-ink-400 mb-3">Pilih cabang terdekat untuk datang langsung atau pengambilan di toko.</p>
+            <div x-ref="tokoMap" wire:ignore class="h-56 sm:h-72 w-full rounded-xl overflow-hidden border border-ink-100 dark:border-white/10"></div>
+            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+                @foreach($tokoLocations as $toko)
+                    <li class="rounded-xl border border-ink-100 dark:border-white/10 px-3 py-2">
+                        <p class="text-xs font-bold text-ink-900 dark:text-white">{{ $toko['nama'] }}</p>
+                        @if(! empty($toko['alamat']))
+                            <p class="text-[11px] text-ink-500 dark:text-ink-400">{{ $toko['alamat'] }}</p>
+                        @endif
+                        @if(! empty($toko['telepon']))
+                            <p class="text-[11px] text-ink-500 dark:text-ink-400">{{ $toko['telepon'] }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <!-- Image Preview Modal -->
     <div x-show="previewImg"
          x-cloak
