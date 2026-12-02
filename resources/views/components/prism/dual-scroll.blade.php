@@ -115,7 +115,7 @@
         <div x-ref="spacer" style="height: 1px;">&nbsp;</div>
     </div>
     {{-- Actual content - fluid touch scrolling --}}
-    <div x-ref="scrollBot" data-scroll-bot class="flex-1 min-h-0 overflow-x-auto overflow-y-hidden overscroll-x-contain" style="-webkit-overflow-scrolling: touch;">
+    <div x-ref="scrollBot" data-scroll-bot data-produk-scroll class="flex-1 min-h-0 overflow-x-auto overflow-y-hidden overscroll-x-contain" style="-webkit-overflow-scrolling: touch;">
         {{ $slot }}
     </div>
 </div>

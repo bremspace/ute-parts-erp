@@ -702,3 +702,10 @@ svg[stroke-width] {
     top: 0;
     z-index: 20;
 }
+[data-produk-grid] {
+    max-height: calc(100vh - 230px);
+    min-height: 240px;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding-right: 2px;
+}
