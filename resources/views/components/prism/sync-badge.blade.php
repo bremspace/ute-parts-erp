@@ -32,19 +32,28 @@
                 <svg class="h-3.5 w-3.5 shrink-0" :class="{ 'animate-spin': isSyncing }" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
-                <span x-show="pendingCount > 0 || failedCount > 0"
-                      x-text="failedCount > 0 ? '!' : pendingCount"
-                      class="min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-ink-950 text-[9px] font-black flex items-center justify-center tabular-nums"></span>
-                <span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full" :class="dotColorClass"></span>
                 <span class="sr-only">Sinkronisasi sekarang</span>
             </button>
             @if($detailUrl !== '')
-                <a href="{{ $detailUrl }}" title="Monitoring sinkronisasi"
-                   class="inline-flex items-center justify-center rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] p-1 text-[var(--up-text-main)] hover:border-[var(--up-primary)] transition cursor-pointer">
-                    <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                <a href="{{ $detailUrl }}" title="Antrean keluar ke cloud"
+                   class="relative inline-flex items-center justify-center rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] px-1.5 py-1 text-amber-500 hover:border-amber-500/50 transition cursor-pointer">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H8M17 7v9" />
                     </svg>
-                    <span class="sr-only">Detail sinkronisasi</span>
+                    <span x-show="outQueueActive"
+                          class="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full animate-ping"
+                          :class="outDotClass"></span>
+                    <span class="sr-only">Antrean keluar</span>
+                </a>
+                <a href="{{ $detailUrl }}" title="Antrean masuk dari cloud"
+                   class="relative inline-flex items-center justify-center rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] px-1.5 py-1 text-emerald-500 hover:border-emerald-500/50 transition cursor-pointer">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 7L7 17M7 17h9m-9 0V8" />
+                    </svg>
+                    <span x-show="inQueueActive"
+                          class="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full animate-ping"
+                          :class="inDotClass"></span>
+                    <span class="sr-only">Antrean masuk</span>
                 </a>
             @endif
         </div>
@@ -128,6 +137,8 @@
                 isSyncing: false,
                 pendingCount: 0,
                 failedCount: 0,
+                inboxPending: 0,
+                inboxFailed: 0,
                 lastSyncedAt: null,
                 pollInterval: null,
 
@@ -169,6 +180,8 @@
                                 this.syncEnabled = Boolean(json.data.enabled);
                                 this.pendingCount = json.data.pending_count ?? 0;
                                 this.failedCount = json.data.failed_count ?? 0;
+                                this.inboxPending = json.data.inbox_pending_count ?? 0;
+                                this.inboxFailed = json.data.inbox_failed_count ?? 0;
                                 this.lastSyncedAt = json.data.last_synced_at;
                                 this.remoteConfigured = Boolean(json.data.remote_configured);
                                 if (json.data.remote_reachable !== undefined) {
@@ -200,6 +213,8 @@
                             if (json.data) {
                                 this.pendingCount = json.data.pending_count ?? 0;
                                 this.failedCount = json.data.failed_count ?? 0;
+                                this.inboxPending = json.data.inbox_pending_count ?? 0;
+                                this.inboxFailed = json.data.inbox_failed_count ?? 0;
                                 this.lastSyncedAt = json.data.last_synced_at;
                                 this.remoteConfigured = Boolean(json.data.remote_configured);
                                 if (json.data.remote_reachable !== undefined) {
@@ -224,6 +239,11 @@
                         window.Livewire.dispatch('alert', { type, message });
                     }
                 },
+
+                get outQueueActive() { return this.pendingCount > 0 || this.failedCount > 0; },
+                get inQueueActive() { return this.inboxPending > 0 || this.inboxFailed > 0; },
+                get outDotClass() { return this.failedCount > 0 ? 'bg-red-500' : 'bg-amber-500'; },
+                get inDotClass() { return this.inboxFailed > 0 ? 'bg-red-500' : 'bg-emerald-500'; },
 
                 get dotColorClass() {
                     if (!this.syncEnabled) return 'bg-slate-400';
