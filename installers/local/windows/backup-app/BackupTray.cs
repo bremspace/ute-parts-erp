@@ -212,12 +212,13 @@ namespace Bremspace.Backup
                 string arg = "-NoProfile -ExecutionPolicy Bypass -File \"" + skrip + "\""
                     + " -TargetDir \"" + cfg.TargetDir + "\""
                     + " -KeepDays " + cfg.KeepDays
-                    + " -RemoteUrl \"" + cfg.RemoteUrl + "\""
-                    + " -ApiSecret \"" + cfg.ApiSecret + "\"";
+                    + " -RemoteUrl \"" + cfg.RemoteUrl + "\"";
 
                 var psi = new ProcessStartInfo();
                 psi.FileName = "powershell.exe";
                 psi.Arguments = arg;
+                // Jangan taruh secret di command line — terlihat di Task Manager.
+                psi.EnvironmentVariables["BREM_BACKUP_SECRET"] = cfg.ApiSecret;
                 psi.UseShellExecute = false;
                 psi.CreateNoWindow = true;
                 psi.RedirectStandardOutput = true;

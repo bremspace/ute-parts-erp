@@ -44,8 +44,10 @@ powershell -ExecutionPolicy Bypass -File install-backup-task.ps1 -TargetDir "D:\
 
 Catatan:
 - Kalau SYNC_REMOTE_URL di .env kosong, skrip memakai -RemoteUrl (default https://uteparts.id).
-- SYNC_API_SECRET sebaiknya diisi di .env. Parameter -ApiSecret hanya untuk uji
-  sekali jalan — jangan disimpan di Task Scheduler karena terlihat di argumen tugas.
+- SYNC_API_SECRET sebaiknya diisi di .env. Aplikasi tray menyimpannya terenkripsi
+  (DPAPI) dan mengirimkannya lewat environment variable, bukan argumen proses.
+- Parameter -ApiSecret hanya untuk uji sekali jalan. Jangan dipakai di Task
+  Scheduler: argumen tugas tersimpan plain di XML.
 
 CATATAN
 - Memakai tanda tangan HMAC SYNC_API_SECRET — tidak perlu password admin.

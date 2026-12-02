@@ -150,12 +150,33 @@ namespace Bremspace.PrintAgent
             }
         }
 
+        private static bool OriginDiizinkan(string origin)
+        {
+            Uri uri;
+            if (!Uri.TryCreate(origin, UriKind.Absolute, out uri)) return false;
+
+            if (uri.Scheme == "http" &&
+                (uri.Host == "localhost" || uri.Host == "127.0.0.1" || uri.Host == "::1")) return true;
+
+            if (uri.Scheme == "https" &&
+                (uri.Host == "uteparts.id" || uri.Host.EndsWith(".uteparts.id", StringComparison.OrdinalIgnoreCase))) return true;
+
+            return false;
+        }
+
         private static void HandleRequest(NetworkStream stream, byte[] all, int bodyStart, int contentLength, Dictionary<string, string> headers)
         {
             string origin = "*";
             string originValue;
             if (headers.TryGetValue("Origin", out originValue) && !string.IsNullOrEmpty(originValue))
             {
+                // Tolak SEBELUM memproses — CORS saja tidak cukup, efek samping
+                // (cetak) sudah terjadi walau browser tidak bisa membaca respons.
+                if (!OriginDiizinkan(originValue))
+                {
+                    SendJson(stream, 403, ErrorBody("Origin tidak diizinkan"), "null");
+                    return;
+                }
                 origin = originValue;
             }
 
