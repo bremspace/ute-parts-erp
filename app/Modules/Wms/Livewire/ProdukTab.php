@@ -420,6 +420,7 @@ class ProdukTab extends Component
                 'wms_produk_tab_custom_filters',
                 'wms_produk_tab_visible_columns',
                 'wms_produk_tab_hidden_gudangs',
+                'wms_produk_tab_infinite_scroll',
             ]);
             if (is_array($prefs['wms_produk_tab_custom_filters'] ?? null)) {
                 $this->visibleFilters = array_merge($this->visibleFilters, $prefs['wms_produk_tab_custom_filters']);
@@ -430,6 +431,16 @@ class ProdukTab extends Component
             if (is_array($prefs['wms_produk_tab_hidden_gudangs'] ?? null)) {
                 $this->hiddenGudangs = $prefs['wms_produk_tab_hidden_gudangs'];
             }
+            if (array_key_exists('wms_produk_tab_infinite_scroll', $prefs) && $prefs['wms_produk_tab_infinite_scroll'] !== null) {
+                $this->infiniteScroll = (bool) $prefs['wms_produk_tab_infinite_scroll'];
+            }
+        }
+    }
+
+    public function updatedInfiniteScroll(): void
+    {
+        if ($userId = auth()->id()) {
+            UserPreference::setPref($userId, 'wms_produk_tab_infinite_scroll', $this->infiniteScroll);
         }
     }
 
