@@ -9,6 +9,7 @@ use App\Modules\Crm\Services\BroadcastService;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Crm\Services\TierService;
+use App\Modules\Notifikasi\Services\CloudWaService;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Rbac\Traits\PunyaRiwayatAktivitas;
 use App\Modules\Servis\Models\TiketServis;
@@ -318,6 +319,45 @@ class CrmDashboard extends Component
         if ($value !== 'agen') {
             $this->editPelangganForm['kode_agen'] = '';
         }
+    }
+
+    /** Kirim ringkasan data member ke WA lewat gateway cloud. */
+    public function kirimDataWa(int $id): void
+    {
+        $pelanggan = Pelanggan::with('tierMembership')->find($id);
+        if (! $pelanggan || empty($pelanggan->telepon)) {
+            $this->dispatch('alert', ['type' => 'warning', 'message' => 'Nomor WhatsApp pelanggan belum tersedia.']);
+
+            return;
+        }
+
+        $konten = implode("\n", [
+            config('app.name', 'Bremspace'),
+            'DATA MEMBER',
+            'Nama: '.$pelanggan->nama,
+            'Telepon: '.$pelanggan->telepon,
+            'Tier: '.($pelanggan->tierMembership?->nama ?? 'Retail'),
+            'Tipe: '.ucfirst($pelanggan->tipe_konsumen ?? 'retail'),
+            'Poin loyalty: '.number_format((float) ($pelanggan->poin_loyalty ?? 0), 0, ',', '.'),
+            '',
+            'Terima kasih telah menjadi member kami.',
+        ]);
+
+        $berhasil = app(CloudWaService::class)->kirim(
+            (string) $pelanggan->telepon,
+            'Data Member '.$pelanggan->nama,
+            $konten,
+            [
+                'audience' => 'pelanggan',
+                'kategori' => 'member',
+                'pelanggan_sync_uuid' => $pelanggan->sync_uuid,
+                'sumber' => 'crm',
+            ]
+        );
+
+        $this->dispatch('alert', $berhasil
+            ? ['type' => 'success', 'message' => 'Data member dikirim via WA (cloud).']
+            : ['type' => 'error', 'message' => 'Gagal mengirim WA. Coba lagi beberapa saat.']);
     }
 
     public function simpanEditPelanggan(): void
