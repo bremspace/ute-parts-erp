@@ -122,7 +122,7 @@ class EscPosWriter
         $this->bold(true)
             ->size(0x90) // double width + double height
             ->text($data['nama_toko'] ?? 'BREMSPACE')
-            ->size(0x00)
+            ->normalSize()
             ->bold(false);
 
         $slogan = $data['slogan'] ?? 'Pusat Sparepart & Servis Gadget';
@@ -591,11 +591,15 @@ class EscPosWriter
         return $this;
     }
 
+    /** Kembali ke ukuran dasar; 0x00 akan mematikan font compressed (42 kolom). */
+    private function normalSize(): self
+    {
+        return $this->size($this->compressed ? 0x01 : self::SIZE_NORMAL);
+    }
+
     private function sizeDoubleWidth(bool $on): self
     {
-        $this->size($on ? self::SIZE_DBL_W : self::SIZE_NORMAL);
-
-        return $this;
+        return $this->size($on ? self::SIZE_DBL_W : ($this->compressed ? 0x01 : self::SIZE_NORMAL));
     }
 
     private function rule(): self

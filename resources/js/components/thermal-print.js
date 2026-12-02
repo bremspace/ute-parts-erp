@@ -66,8 +66,10 @@ class EscPos {
   /** GS B n — white/black reverse untuk harga lama. */
   reverse(on) { this.buf.push(0x1d, 0x42, on ? 1 : 0); return this; }
   size(n) { this.buf.push(0x1d, 0x21, n); return this; }
-  sizeDoubleWidth(on) { this.size(on ? 0x80 : 0x00); return this; }
-  sizeDoubleHeight(on) { this.size(on ? 0x10 : 0x00); return this; }
+  /** Kembali ke ukuran dasar. Jangan pakai 0x00 saat compressed — itu merusak 42 kolom. */
+  normalSize() { return this.size(this.compressed ? 0x01 : 0x00); }
+  sizeDoubleWidth(on) { this.size(on ? 0x80 : (this.compressed ? 0x01 : 0x00)); return this; }
+  sizeDoubleHeight(on) { this.size(on ? 0x10 : (this.compressed ? 0x01 : 0x00)); return this; }
 
   // --- Content ---
   text(str) {
@@ -340,7 +342,7 @@ class EscPos {
     this.bold(true)
       .size(0x90) // double width + double height
       .text(nama_toko || 'BREMSPACE')
-      .size(0x00)
+      .normalSize()
       .bold(false);
     if (slogan) this.text(slogan);
 
@@ -987,6 +989,9 @@ class ThermalPrinter {
               { namePrefix: 'InnerPrinter' },
               { namePrefix: 'BlueTooth' },
               { namePrefix: 'MTP' },
+              { namePrefix: 'EPPOS' },
+              { namePrefix: 'EPOS' },
+              { namePrefix: 'EPP' },
             ];
 
         this.device = await navigator.bluetooth.requestDevice({
@@ -1033,7 +1038,11 @@ class ThermalPrinter {
     }
 
     const payload = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-    const mtu = 64; // Safe BLE write chunk
+    // EPPOS & kebanyakan printer BLE hanya punya 20-byte MTU. Kirim 64 byte sekaligus
+    // bikin byte terpotong/bertukar → struk berantakan. 20 byte + pacing aman.
+    const mtu = 20;
+    const eppos = /eppos|epos/i.test(this.device?.name || '');
+    const delay = eppos ? 25 : 15;
     for (let i = 0; i < payload.length; i += mtu) {
       const chunk = payload.slice(i, i + mtu);
       if (this.characteristic.properties.writeWithoutResponse) {
@@ -1041,8 +1050,7 @@ class ThermalPrinter {
       } else {
         await this.characteristic.writeValue(chunk);
       }
-      // Pacing delay to avoid choking thermal buffer
-      await new Promise(r => setTimeout(r, 15));
+      await new Promise(r => setTimeout(r, delay));
     }
   }
 
