@@ -689,3 +689,16 @@ svg[stroke-width] {
     background-color: rgba(255, 255, 255, 0.08);
     color: #FFFFFF;
 }
+
+/* Master produk: header kolom tetap terlihat saat daftar discroll. */
+[data-produk-table] [data-scroll-bot] {
+    max-height: calc(100vh - 230px);
+    min-height: 240px;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+}
+[data-produk-table] thead {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
