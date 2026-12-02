@@ -1197,8 +1197,9 @@ window.UteThermalPrint = {
   },
 
     /** Cetak satu struk uji lewat Bluetooth BLE (memilih device tiap kali). */
-    async testBluetooth(paperWidth = 58) {
+    async testBluetooth(paperWidth = 58, fontMode = 'small') {
       const width = Number(paperWidth) === 80 ? 80 : 58;
+      const font = fontMode === 'normal' ? 'normal' : 'small';
       const esc = new EscPos(width);
       const bytes = esc.buildReceipt({
         no_transaksi: 'TEST-' + Date.now().toString().slice(-6),
@@ -1209,7 +1210,7 @@ window.UteThermalPrint = {
         items: [{ nama: width === 80 ? 'TEST 80MM' : 'TEST 58MM', qty: 1, harga: 0, subtotal: 0 }],
         subtotal: 0, total: 0, bayar: 0, kembali: 0,
         metode_bayar: 'TUNAI',
-        paper_width: width, font_size: 'small',
+        paper_width: width, font_size: font,
         show_qr_retur: false, qr_size: 2,
         footer_text: 'Jika huruf kecil & rapi, pengaturan benar.',
       }, width);
@@ -1220,16 +1221,17 @@ window.UteThermalPrint = {
     },
 
     /** Cetak struk uji lewat Print Agent (ESC/POS RAW). */
-    async testAgent(printerName, paperWidth = 58) {
+    async testAgent(printerName, paperWidth = 58, fontMode = 'small') {
       if (!window.PrintAgent) throw new Error('Print Agent tidak berjalan');
       const width = Number(paperWidth) === 80 ? 80 : 58;
+      const font = fontMode === 'normal' ? 'normal' : 'small';
       const esc = new EscPos(width);
       const bytes = esc.buildReceipt({
         no_transaksi: 'TEST-' + Date.now().toString().slice(-6),
         nama_toko: 'UJI CETAK',
         items: [{ nama: width === 80 ? 'TEST 80MM' : 'TEST 58MM', qty: 1, harga: 0, subtotal: 0 }],
         subtotal: 0, total: 0, bayar: 0, kembali: 0,
-        metode_bayar: 'TUNAI', paper_width: width, font_size: 'small', show_qr_retur: false,
+        metode_bayar: 'TUNAI', paper_width: width, font_size: font, show_qr_retur: false,
       }, width);
       return window.PrintAgent.printRaw(printerName, bytes, { jobName: 'Uji Cetak Struk' });
     },
@@ -1713,8 +1715,9 @@ function thermalPrinter(config = {}) {
     },
 
     /** Cetak satu struk uji lewat Bluetooth BLE (memilih device tiap kali). */
-    async testBluetooth(paperWidth = 58) {
+    async testBluetooth(paperWidth = 58, fontMode = 'small') {
       const width = Number(paperWidth) === 80 ? 80 : 58;
+      const font = fontMode === 'normal' ? 'normal' : 'small';
       const esc = new EscPos(width);
       const bytes = esc.buildReceipt({
         no_transaksi: 'TEST-' + Date.now().toString().slice(-6),
@@ -1725,7 +1728,7 @@ function thermalPrinter(config = {}) {
         items: [{ nama: width === 80 ? 'TEST 80MM' : 'TEST 58MM', qty: 1, harga: 0, subtotal: 0 }],
         subtotal: 0, total: 0, bayar: 0, kembali: 0,
         metode_bayar: 'TUNAI',
-        paper_width: width, font_size: 'small',
+        paper_width: width, font_size: font,
         show_qr_retur: false, qr_size: 2,
         footer_text: 'Jika huruf kecil & rapi, pengaturan benar.',
       }, width);
@@ -1736,16 +1739,17 @@ function thermalPrinter(config = {}) {
     },
 
     /** Cetak struk uji lewat Print Agent (ESC/POS RAW). */
-    async testAgent(printerName, paperWidth = 58) {
+    async testAgent(printerName, paperWidth = 58, fontMode = 'small') {
       if (!window.PrintAgent) throw new Error('Print Agent tidak berjalan');
       const width = Number(paperWidth) === 80 ? 80 : 58;
+      const font = fontMode === 'normal' ? 'normal' : 'small';
       const esc = new EscPos(width);
       const bytes = esc.buildReceipt({
         no_transaksi: 'TEST-' + Date.now().toString().slice(-6),
         nama_toko: 'UJI CETAK',
         items: [{ nama: width === 80 ? 'TEST 80MM' : 'TEST 58MM', qty: 1, harga: 0, subtotal: 0 }],
         subtotal: 0, total: 0, bayar: 0, kembali: 0,
-        metode_bayar: 'TUNAI', paper_width: width, font_size: 'small', show_qr_retur: false,
+        metode_bayar: 'TUNAI', paper_width: width, font_size: font, show_qr_retur: false,
       }, width);
       return window.PrintAgent.printRaw(printerName, bytes, { jobName: 'Uji Cetak Struk' });
     },

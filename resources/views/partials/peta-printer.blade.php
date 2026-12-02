@@ -36,6 +36,8 @@
         $modeCetak = (string) ($printerForm['thermal_print_mode'] ?? 'direct');
         $lebarKertas = (string) ($printerForm['struk_default_width'] ?? '58mm');
         $lebarByte = $lebarKertas === '80mm' ? '80' : '58';
+        $fontMode = (string) ($printerForm['struk_font_size'] ?? 'small');
+        $fontByte = $fontMode === 'normal' ? 'normal' : 'small';
     @endphp
     <div class="mt-3 p-3 rounded-xl bg-white/[0.02] border border-white/5 space-y-3">
         <div>
@@ -65,13 +67,20 @@
             <div class="p-3 rounded-xl border border-up-mint/25 bg-up-mint/[0.04]">
                 <p class="text-[11px] font-bold text-white mb-2">Thermal Bluetooth — pengaturan</p>
                 <div class="flex flex-wrap items-center gap-3">
-                    <div class="flex items-center gap-2">
-                        <span class="text-[10px] text-ink-400">Lebar kertas:</span>
-                        <label class="inline-flex items-center gap-1 cursor-pointer"><input type="radio" wire:model.live="printerForm.struk_default_width" value="58mm" class="accent-up-mint"> <span class="text-xs text-white">58mm</span></label>
-                        <label class="inline-flex items-center gap-1 cursor-pointer"><input type="radio" wire:model.live="printerForm.struk_default_width" value="80mm" class="accent-up-mint"> <span class="text-xs text-white">80mm</span></label>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-ink-400">Lebar kertas:</span>
+                            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="radio" wire:model.live="printerForm.struk_default_width" value="58mm" class="accent-up-mint"> <span class="text-xs text-white">58mm</span></label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="radio" wire:model.live="printerForm.struk_default_width" value="80mm" class="accent-up-mint"> <span class="text-xs text-white">80mm</span></label>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-ink-400">Kepadatan:</span>
+                            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="radio" wire:model.live="printerForm.struk_font_size" value="small" class="accent-up-mint"> <span class="text-xs text-white">Kecil · 42 kolom</span></label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="radio" wire:model.live="printerForm.struk_font_size" value="normal" class="accent-up-mint"> <span class="text-xs text-white">Normal · 32 kolom (RPP02)</span></label>
+                        </div>
                     </div>
                     <button type="button"
-                            onclick="if(!confirm('Cetak struk uji ' + '{{ $lebarByte }}' + 'mm sekarang?')) return; window.UteThermalPrint.testBluetooth('{{ $lebarByte }}').then(function(n){ if(window.showToast) window.showToast('Uji BLE berhasil: ' + n, 'success'); }).catch(function(e){ if(window.showToast) window.showToast('Uji BLE gagal: ' + (e && e.message ? e.message : e), 'error'); });"
+                            onclick="if(!confirm('Cetak struk uji ' + '{{ $lebarByte }}' + 'mm sekarang?')) return; window.UteThermalPrint.testBluetooth('{{ $lebarByte }}', '{{ $fontByte }}').then(function(n){ if(window.showToast) window.showToast('Uji BLE berhasil: ' + n, 'success'); }).catch(function(e){ if(window.showToast) window.showToast('Uji BLE gagal: ' + (e && e.message ? e.message : e), 'error'); });"
                             class="px-3 py-2.5 rounded-xl bg-up-mint hover:opacity-90 text-ink-950 font-bold text-xs min-h-[44px] cursor-pointer">
                         🔌 Uji Cetak Bluetooth ({{ $lebarByte }}mm)
                     </button>
@@ -86,7 +95,7 @@
                 <p class="text-[11px] font-bold text-white mb-1.5">Agen Lokal — pengaturan</p>
                 <p class="text-[10px] text-ink-400 mb-2">Pilih printer di dropdown <strong class="text-white">Struk Kasir / POS</strong> di atas, lalu uji:</p>
                 <button type="button" data-printer="{{ $printerForm['printer_struk'] ?? '' }}"
-                        onclick="if(!this.dataset.printer){ if(window.showToast) window.showToast('Pilih printer Struk Kasir dulu', 'warning'); return; } window.UteThermalPrint.testAgent(this.dataset.printer, '{{ $lebarByte }}').then(function(){ if(window.showToast) window.showToast('Uji agen berhasil', 'success'); }).catch(function(e){ if(window.showToast) window.showToast('Uji agen gagal: ' + (e && e.message ? e.message : e), 'error'); });"
+                        onclick="if(!this.dataset.printer){ if(window.showToast) window.showToast('Pilih printer Struk Kasir dulu', 'warning'); return; } window.UteThermalPrint.testAgent(this.dataset.printer, '{{ $lebarByte }}', '{{ $fontByte }}').then(function(){ if(window.showToast) window.showToast('Uji agen berhasil', 'success'); }).catch(function(e){ if(window.showToast) window.showToast('Uji agen gagal: ' + (e && e.message ? e.message : e), 'error'); });"
                         class="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs min-h-[44px] cursor-pointer border border-white/10">
                     🖨 Uji Cetak Agen ({{ $lebarByte }}mm)
                 </button>

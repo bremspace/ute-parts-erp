@@ -193,6 +193,7 @@ class SettingsRbac extends Component
         'label_show_price' => true,
         'label_show_sku' => true,
         'struk_default_width' => '80mm',
+        'struk_font_size' => 'small',
         'struk_footer' => 'Terima kasih atas kunjungan Anda',
         // Printer Hardware
         'thermal_printer_name' => '',
@@ -957,6 +958,7 @@ class SettingsRbac extends Component
             'label_show_price' => (bool) ($labelCfg['show_price'] ?? true),
             'label_show_sku' => (bool) ($labelCfg['show_sku'] ?? true),
             'struk_default_width' => (string) ($strukCfg['default_width'] ?? '80mm'),
+            'struk_font_size' => (string) ($strukCfg['font_size'] ?? 'small'),
             'struk_footer' => (string) ($strukCfg['footer_text'] ?? 'Terima kasih atas kunjungan Anda'),
             'thermal_printer_name' => (string) ($strukCfg['thermal_printer_name'] ?? ''),
             'thermal_bluetooth_mac' => (string) ($strukCfg['thermal_bluetooth_mac'] ?? ''),
@@ -1111,6 +1113,7 @@ class SettingsRbac extends Component
             'printerForm.label_margin_left' => 'required|numeric|min:0|max:20',
             'printerForm.label_margin_right' => 'required|numeric|min:0|max:20',
             'printerForm.struk_default_width' => 'required|in:80mm,58mm,a4',
+            'printerForm.struk_font_size' => 'required|in:small,normal',
             'printerForm.thermal_print_mode' => 'required|in:direct,browser,agent',
             'printerForm.printer_struk' => 'nullable|string|max:100',
             'printerForm.printer_label_qr' => 'nullable|string|max:100',
@@ -1138,6 +1141,7 @@ class SettingsRbac extends Component
 
         $strukData = array_merge($config->getStrukConfig(), [
             'default_width' => $this->printerForm['struk_default_width'],
+            'font_size' => $this->printerForm['struk_font_size'],
             'footer_text' => $this->printerForm['struk_footer'],
             'thermal_printer_name' => trim((string) ($this->printerForm['printer_struk'] ?? '')),
             'thermal_bluetooth_mac' => $this->printerForm['thermal_bluetooth_mac'],
@@ -1175,6 +1179,7 @@ class SettingsRbac extends Component
 
         // Sinkronkan ke strukForm
         $this->strukForm['default_width'] = $this->printerForm['struk_default_width'];
+        $this->strukForm['font_size'] = $this->printerForm['struk_font_size'];
         $this->strukForm['footer_text'] = $this->printerForm['struk_footer'];
         $this->strukForm['thermal_printer_name'] = $this->printerForm['thermal_printer_name'];
         $this->strukForm['thermal_bluetooth_mac'] = $this->printerForm['thermal_bluetooth_mac'];
