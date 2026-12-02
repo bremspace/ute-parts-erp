@@ -28,6 +28,7 @@ class InternalWaController extends Controller
             'payload.kategori' => 'nullable|string|max:50',
             'payload.audience' => 'nullable|in:pelanggan,staf',
             'payload.pelanggan_sync_uuid' => 'nullable|string|max:100',
+            'payload.izinkan_pelanggan_baru' => 'nullable|boolean',
         ]);
 
         $payload = $data['payload'];
@@ -53,11 +54,16 @@ class InternalWaController extends Controller
                 }
             }
             if (! $pelanggan) {
-                return response()->json([
-                    'success' => false, 'data' => null, 'message' => 'Pelanggan tujuan tidak ditemukan di cloud.',
-                ], 422);
+                // Tiket walk-in sering punya nama/telepon tanpa master pelanggan.
+                // Node terpercaya boleh mengirim notifikasi tanpa pelanggan_id.
+                if (! ($payload['izinkan_pelanggan_baru'] ?? false)) {
+                    return response()->json([
+                        'success' => false, 'data' => null, 'message' => 'Pelanggan tujuan tidak ditemukan di cloud.',
+                    ], 422);
+                }
+            } else {
+                $payload['pelanggan_id'] = $pelanggan->id;
             }
-            $payload['pelanggan_id'] = $pelanggan->id;
             unset($payload['pelanggan_sync_uuid']);
         } else {
             $staf = false;

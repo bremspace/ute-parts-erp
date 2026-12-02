@@ -7,6 +7,7 @@ use App\Modules\Akunting\Jobs\ExportLaporanJob;
 use App\Modules\Akunting\Services\ExportLaporanService;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Services\PelangganService;
+use App\Modules\Notifikasi\Services\CloudWaService;
 use App\Modules\Rbac\Traits\PunyaRiwayatAktivitas;
 use App\Modules\Servis\Models\JenisServis;
 use App\Modules\Servis\Models\TiketServis;
@@ -18,6 +19,7 @@ use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\TipeHp;
 use App\Modules\Wms\Services\NomorSeriService;
+use App\Support\WhatsAppHelper;
 use App\Traits\ParsesNominal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -488,6 +490,116 @@ class ServisBoard extends Component
         $this->dispatch('alert', [
             'type' => $terkirim > 0 ? 'success' : 'error',
             'message' => "Link persetujuan dikirim ke {$terkirim} pelanggan".($gagal > 0 ? " ({$gagal} gagal/tanpa nomor WA)" : '').'.',
+        ]);
+    }
+
+    /**
+     * Kirim WA servis lewat gateway terpusat (cloud), bukan wa.me.
+     * Jenis: nota | approval | selesai.
+     */
+    public function kirimWaGateway(string $jenis): void
+    {
+        if (! $this->boleh('servis.update-status', 'Anda tidak punya izin mengirim WA servis.')) {
+            return;
+        }
+
+        $tiket = $this->selectedTiketId ? $this->tiketScopedOrNull((int) $this->selectedTiketId) : null;
+        if (! $tiket) {
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Pilih tiket terlebih dahulu.']);
+
+            return;
+        }
+
+        $telepon = $tiket->telepon_pelanggan ?: $tiket->pelanggan?->telepon;
+        if (! $telepon) {
+            $this->dispatch('alert', ['type' => 'warning', 'message' => 'Nomor WA pelanggan belum diisi.']);
+
+            return;
+        }
+
+        $nama = (string) ($tiket->nama_pelanggan ?: $tiket->pelanggan?->nama ?: 'Pelanggan');
+        $hp = (string) ($tiket->jenis_hp ?: '-');
+        $noTiket = (string) $tiket->no_tiket;
+        $token = (string) ($tiket->token_approval ?? '');
+        $tracking = $token !== '' ? url('/tracking/'.$token) : '';
+        $toko = (string) config('app.name', 'Bremspace');
+
+        $payload = [
+            'audience' => 'pelanggan',
+            'pelanggan_sync_uuid' => $tiket->pelanggan?->getAttribute('sync_uuid'),
+            'izinkan_pelanggan_baru' => $tiket->pelanggan === null,
+            'kategori' => 'servis',
+            'cabang_id' => $tiket->cabang_id,
+        ];
+
+        if ($jenis === 'approval') {
+            if ($tiket->status !== 'menunggu_approval' || ! $tiket->estimasi_biaya) {
+                $this->dispatch('alert', ['type' => 'warning', 'message' => 'Estimasi belum menunggu persetujuan.']);
+
+                return;
+            }
+            $biaya = 'Rp '.number_format((float) $tiket->estimasi_biaya, 0, ',', '.');
+            $judul = 'Persetujuan Estimasi Servis '.$noTiket;
+            $konten = WhatsAppHelper::draftEstimasiServis(
+                $nama,
+                $noTiket,
+                $hp,
+                (float) $tiket->estimasi_biaya,
+                (string) ($tiket->alasan_estimasi ?? 'Pengerjaan modul'),
+                $token
+            );
+            $payload['wa_template'] = 'servis_estimasi_approval';
+            $payload['wa_judul'] = $judul;
+            $payload['wa_vars'] = [
+                'nama' => $nama,
+                'no_tiket' => $noTiket,
+                'jenis_hp' => $hp,
+                'biaya' => $biaya,
+                'link_approve' => $tracking,
+                'nama_toko' => $toko,
+            ];
+        } elseif ($jenis === 'selesai') {
+            if (! in_array($tiket->status, ['selesai', 'diambil'], true)) {
+                $this->dispatch('alert', ['type' => 'warning', 'message' => 'Tiket belum selesai.']);
+
+                return;
+            }
+            $total = (float) ($tiket->biaya_total ?? $tiket->estimasi_biaya ?? 0);
+            $judul = 'Servis Selesai '.$noTiket;
+            $konten = WhatsAppHelper::draftServisSelesai($nama, $noTiket, $hp, $total, $token ?: null);
+            $payload['wa_template'] = 'servis_status';
+            $payload['wa_judul'] = $judul;
+            $payload['wa_vars'] = [
+                'nama' => $nama,
+                'no_tiket' => $noTiket,
+                'jenis_hp' => $hp,
+                'status' => 'Selesai',
+                'nama_cabang' => $tiket->cabang?->nama ?? '',
+                'url_tracking' => $tracking,
+                'nama_toko' => $toko,
+            ];
+        } else {
+            $judul = 'Nota Servis '.$noTiket;
+            $konten = WhatsAppHelper::draftTerimaServis($nama, $noTiket, $hp, $token);
+            $payload['wa_template'] = 'servis_unit_diterima';
+            $payload['wa_judul'] = $judul;
+            $payload['wa_vars'] = [
+                'nama' => $nama,
+                'no_tiket' => $noTiket,
+                'jenis_hp' => $hp,
+                'nama_cabang' => $tiket->cabang?->nama ?? '',
+                'url_tracking' => $tracking,
+                'nama_toko' => $toko,
+            ];
+        }
+
+        $terkirim = app(CloudWaService::class)->kirim($telepon, $judul, $konten, $payload);
+
+        $this->dispatch('alert', [
+            'type' => $terkirim ? 'success' : 'error',
+            'message' => $terkirim
+                ? 'WA gateway terkirim ke '.$nama.' ('.$noTiket.').'
+                : 'Gagal mengirim WA gateway. Cek konfigurasi gateway di cloud.',
         ]);
     }
 

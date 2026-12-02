@@ -1791,7 +1791,7 @@
     <!-- ===== MODAL: DETAIL TIKET ===== -->
     @if($selectedTiketId && $selectedTiket)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <div class="w-full max-w-3xl glass-panel p-6 rounded-3xl border border-white/10 shadow-2xl relative max-h-[90vh] flex flex-col">
+            <div class="w-full max-w-3xl glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10 shadow-2xl relative max-h-[95dvh] sm:max-h-[90vh] flex flex-col">
                 <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/10 flex-shrink-0">
                     <div class="flex items-center gap-3">
                         <h3 class="text-lg font-bold text-white">{{ $selectedTiket->no_tiket }}</h3>
@@ -1825,6 +1825,50 @@
                         @endif
                     </div>
                     <button wire:click="$set('selectedTiketId', null)" class="text-ink-400 hover:text-white cursor-pointer p-1 rounded-lg hover:bg-white/10" aria-label="Tutup Detail Tiket">✕</button>
+                </div>
+
+                <!-- Aksi cepat: WA gateway + tracking + share WA -->
+                @php
+                    $waGateTelp = $selectedTiket->telepon_pelanggan ?: $selectedTiket->pelanggan?->telepon;
+                    $trackingUrl = $selectedTiket->token_approval
+                        ? url('/tracking/'.$selectedTiket->token_approval)
+                        : '';
+                @endphp
+                <div class="flex flex-wrap items-center gap-2 px-4 sm:px-5 py-2.5 border-b border-white/10 bg-white/[0.02] flex-shrink-0">
+                    @if($waGateTelp)
+                        <button type="button" wire:click="kirimWaGateway('nota')"
+                                class="px-3 py-2.5 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/30 text-[#25D366] font-bold text-[11px] min-h-[44px] inline-flex items-center gap-1.5 cursor-pointer transition active:scale-[0.97]"
+                                title="Kirim nota servis lewat gateway WA cloud">
+                            <span>📤</span><span class="hidden sm:inline">Kirim Nota via Gateway</span><span class="sm:hidden">Nota WA</span>
+                        </button>
+                        @if($selectedTiket->status === 'menunggu_approval' && $selectedTiket->estimasi_biaya)
+                            <button type="button" wire:click="kirimWaGateway('approval')"
+                                    class="px-3 py-2.5 rounded-xl bg-up-amber/15 hover:bg-up-amber/25 border border-up-amber/30 text-up-amber font-bold text-[11px] min-h-[44px] inline-flex items-center gap-1.5 cursor-pointer transition active:scale-[0.97]"
+                                    title="Kirim link persetujuan estimasi lewat gateway WA cloud">
+                                <span>👉</span><span class="hidden sm:inline">Kirim Approval via Gateway</span><span class="sm:hidden">Approval WA</span>
+                            </button>
+                        @endif
+                        @if(in_array($selectedTiket->status, ['selesai', 'diambil'], true))
+                            <button type="button" wire:click="kirimWaGateway('selesai')"
+                                    class="px-3 py-2.5 rounded-xl bg-up-mint/15 hover:bg-up-mint/25 border border-up-mint/30 text-up-mint font-bold text-[11px] min-h-[44px] inline-flex items-center gap-1.5 cursor-pointer transition active:scale-[0.97]"
+                                    title="Kabari pelanggan bahwa unit selesai lewat gateway WA cloud">
+                                <span>✅</span><span class="hidden sm:inline">Kabari Selesai via Gateway</span><span class="sm:hidden">Selesai WA</span>
+                            </button>
+                        @endif
+                    @endif
+
+                    @if($trackingUrl)
+                        <a href="{{ $trackingUrl }}" target="_blank" rel="noopener noreferrer"
+                           class="px-3 py-2.5 rounded-xl bg-up-primary/10 hover:bg-up-primary/20 border border-up-primary/30 text-up-primary font-bold text-[11px] min-h-[44px] inline-flex items-center gap-1.5 cursor-pointer no-underline transition active:scale-[0.97]"
+                           title="Buka halaman tracking publik pelanggan">
+                            <span>🔍</span><span>Tracking</span>
+                        </a>
+                        <button type="button" onclick="copyServisTracking(this)" data-url="{{ $trackingUrl }}"
+                                class="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-ink-200 font-bold text-[11px] min-h-[44px] inline-flex items-center gap-1.5 cursor-pointer transition active:scale-[0.97]"
+                                title="Salin tautan tracking">
+                            <span>📋</span><span>Salin Link</span>
+                        </button>
+                    @endif
                 </div>
 
                 <div class="overflow-y-auto pr-1 flex-1 space-y-5">
@@ -3373,3 +3417,17 @@
     {{-- [T-35] Modal Cetak Struk Servis Thermal 58mm / 80mm --}}
     @include('partials.thermal-receipt-modal')
 </div>
+
+@push('scripts')
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+    window.copyServisTracking = function (tombol) {
+        const url = tombol && tombol.dataset ? tombol.dataset.url : '';
+        if (!url || !navigator.clipboard) return;
+        navigator.clipboard.writeText(url).then(function () {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Tautan tracking tersalin', 'success');
+            }
+        }).catch(function () {});
+    };
+</script>
+@endpush
