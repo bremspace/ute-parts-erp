@@ -111,7 +111,7 @@
                    fixed inset-y-0 left-0 z-[70] shadow-xl md:shadow-none
                    transition-[width,transform] duration-200 ease-out
                    md:static md:top-0 md:h-screen md:max-h-screen md:inset-auto md:z-30 md:translate-x-0"
-            :class="[isMobile ? (sidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64') : (sidebarCollapsed ? 'sidebar-collapsed w-[4.75rem]' : 'w-64')]">
+            :class="[isMobile ? (sidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64') : (sidebarCollapsed ? 'sidebar-collapsed w-0' : 'w-64')]">
             <!-- Brand -->
             <div class="sidebar-brand h-16 flex items-center justify-between px-5 border-b border-[var(--up-border-subtle)]">
                 <x-prism.logo size="md" :with-text="true" mode="auto" subtitle="Backoffice ERP" text-class="sidebar-brand-text" href="/app/dashboard" />
