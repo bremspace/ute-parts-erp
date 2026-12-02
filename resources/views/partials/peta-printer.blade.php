@@ -32,26 +32,68 @@
         @endforeach
     </div>
 
-    <div class="mt-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
-        <p class="block text-xs font-bold text-white mb-1">Mode Cetak Struk</p>
-        <div class="flex flex-wrap gap-3 text-xs">
-            <label class="flex items-center gap-1.5 cursor-pointer">
+    @php
+        $modeCetak = (string) ($printerForm['thermal_print_mode'] ?? 'direct');
+        $lebarKertas = (string) ($printerForm['struk_default_width'] ?? '58mm');
+        $lebarByte = $lebarKertas === '80mm' ? '80' : '58';
+    @endphp
+    <div class="mt-3 p-3 rounded-xl bg-white/[0.02] border border-white/5 space-y-3">
+        <div>
+            <p class="block text-xs font-bold text-white mb-0.5">Mode Cetak Struk</p>
+            <p class="text-[10px] text-ink-400">Pilih salah satu. Setelah ganti, klik <strong class="text-white">Simpan Peta Printer</strong> di bawah.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <label class="p-3 rounded-xl border cursor-pointer transition {{ $modeCetak === 'direct' ? 'border-up-mint bg-up-mint/10' : 'border-white/10 hover:border-white/25' }}">
                 <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="direct" class="accent-up-mint">
-                <span>Langsung / thermal <span class="text-up-mint font-semibold">(pilih ini untuk Bluetooth BLE / EPPOS 58mm)</span></span>
+                <span class="block font-bold text-white mt-1">Thermal Bluetooth (BLE)</span>
+                <span class="block text-[10px] text-ink-400 mt-0.5">EPPOS / printer Bluetooth langsung. <strong class="text-up-mint">Paling cocok untuk kasir HP/PC.</strong></span>
             </label>
-            <label class="flex items-center gap-1.5 cursor-pointer">
+            <label class="p-3 rounded-xl border cursor-pointer transition {{ $modeCetak === 'agent' ? 'border-up-mint bg-up-mint/10' : 'border-white/10 hover:border-white/25' }}">
                 <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="agent" class="accent-up-mint">
-                <span>Agen Lokal <span class="text-ink-400">(printer terpasang sebagai driver Windows)</span></span>
+                <span class="block font-bold text-white mt-1">Agen Lokal (Windows)</span>
+                <span class="block text-[10px] text-ink-400 mt-0.5">Printer terpasang sebagai driver di PC (USB/Bluetooth pairing Windows). Perlu Bremspace Print Agent.</span>
             </label>
-            <label class="flex items-center gap-1.5 cursor-pointer">
+            <label class="p-3 rounded-xl border cursor-pointer transition {{ $modeCetak === 'browser' ? 'border-up-mint bg-up-mint/10' : 'border-white/10 hover:border-white/25' }}">
                 <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="browser" class="accent-up-mint">
-                <span>Dialog browser <span class="text-ink-400">(cadangan)</span></span>
+                <span class="block font-bold text-white mt-1">Dialog Browser</span>
+                <span class="block text-[10px] text-ink-400 mt-0.5">Cadangan cetak via printer dialog browser.</span>
             </label>
         </div>
-        <p class="text-[10px] text-ink-400 mt-1.5 leading-relaxed">
-            Bluetooth BLE: pilih <strong class="text-white">Langsung / thermal</strong>, set lebar kertas <strong class="text-white">58mm</strong>,
-            lalu klik <strong class="text-white">Pilih Printer</strong> sekali di modal struk untuk pairing. Jangan pakai Agen Lokal untuk EPPOS BLE.
-        </p>
+
+        @if($modeCetak === 'direct')
+            <div class="p-3 rounded-xl border border-up-mint/25 bg-up-mint/[0.04]">
+                <p class="text-[11px] font-bold text-white mb-2">Thermal Bluetooth — pengaturan</p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] text-ink-400">Lebar kertas:</span>
+                        <label class="inline-flex items-center gap-1 cursor-pointer"><input type="radio" wire:model.live="printerForm.struk_default_width" value="58mm" class="accent-up-mint"> <span class="text-xs text-white">58mm</span></label>
+                        <label class="inline-flex items-center gap-1 cursor-pointer"><input type="radio" wire:model.live="printerForm.struk_default_width" value="80mm" class="accent-up-mint"> <span class="text-xs text-white">80mm</span></label>
+                    </div>
+                    <button type="button"
+                            onclick="if(!confirm('Cetak struk uji ' + '{{ $lebarByte }}' + 'mm sekarang?')) return; window.UteThermalPrint.testBluetooth('{{ $lebarByte }}').then(function(n){ if(window.showToast) window.showToast('Uji BLE berhasil: ' + n, 'success'); }).catch(function(e){ if(window.showToast) window.showToast('Uji BLE gagal: ' + (e && e.message ? e.message : e), 'error'); });"
+                            class="px-3 py-2.5 rounded-xl bg-up-mint hover:opacity-90 text-ink-950 font-bold text-xs min-h-[44px] cursor-pointer">
+                        🔌 Uji Cetak Bluetooth ({{ $lebarByte }}mm)
+                    </button>
+                </div>
+                <p class="text-[10px] text-ink-400 mt-2 leading-relaxed">
+                    Saat tombol uji ditekan, browser akan menampilkan pilihan perangkat Bluetooth — pilih EPPOS Anda. Setelah itu pairing tersimpan dan cetak berikutnya langsung jalan.
+                    Gunakan Chrome/Edge di PC/HP yang sama dengan printer.
+                </p>
+            </div>
+        @elseif($modeCetak === 'agent')
+            <div class="p-3 rounded-xl border border-white/10">
+                <p class="text-[11px] font-bold text-white mb-1.5">Agen Lokal — pengaturan</p>
+                <p class="text-[10px] text-ink-400 mb-2">Pilih printer di dropdown <strong class="text-white">Struk Kasir / POS</strong> di atas, lalu uji:</p>
+                <button type="button" data-printer="{{ $printerForm['printer_struk'] ?? '' }}"
+                        onclick="if(!this.dataset.printer){ if(window.showToast) window.showToast('Pilih printer Struk Kasir dulu', 'warning'); return; } window.UteThermalPrint.testAgent(this.dataset.printer, '{{ $lebarByte }}').then(function(){ if(window.showToast) window.showToast('Uji agen berhasil', 'success'); }).catch(function(e){ if(window.showToast) window.showToast('Uji agen gagal: ' + (e && e.message ? e.message : e), 'error'); });"
+                        class="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs min-h-[44px] cursor-pointer border border-white/10">
+                    🖨 Uji Cetak Agen ({{ $lebarByte }}mm)
+                </button>
+            </div>
+        @else
+            <p class="text-[10px] text-ink-400">Dialog browser akan dibuka saat mencetak. Pastikan printer default di browser sudah sesuai.</p>
+        @endif
     </div>
 
     <div class="mt-3 flex flex-wrap items-center gap-2">

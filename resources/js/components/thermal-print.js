@@ -43,14 +43,19 @@ class EscPos {
     this.init();
   }
 
-  /** Initialize printer — ESC @ + GS ! 1 (compressed) */
+  /**
+   * Initialize printer — ESC @ + ESC M 1 (Font B) + GS ! 1.
+   * EPPOS/cheap 58mm sering mengabaikan GS ! bit0 saja; ESC M 1 membuat
+   * Font B benar-benar aktif (42 kolom) dan huruf tidak besar semua.
+   */
   init() {
     this.buf = [0x1b, 0x40]; // ESC @
-    if (this.compressed) {
-      this.buf.push(0x1d, 0x21, 0x01); // GS ! 1 = half width
-    }
+    this.buf.push(0x1b, 0x4d, this.compressed ? 0x01 : 0x00); // ESC M
+    this.buf.push(0x1d, 0x21, this.compressed ? 0x01 : 0x00); // GS !
     return this;
   }
+
+  fontB(on) { this.buf.push(0x1b, 0x4d, on ? 0x01 : 0x00); return this; }
 
   // --- Alignment ---
   alignCenter() { this.buf.push(0x1b, 0x61, 0x01); return this; }
@@ -66,10 +71,25 @@ class EscPos {
   /** GS B n — white/black reverse untuk harga lama. */
   reverse(on) { this.buf.push(0x1d, 0x42, on ? 1 : 0); return this; }
   size(n) { this.buf.push(0x1d, 0x21, n); return this; }
-  /** Kembali ke ukuran dasar. Jangan pakai 0x00 saat compressed — itu merusak 42 kolom. */
-  normalSize() { return this.size(this.compressed ? 0x01 : 0x00); }
-  sizeDoubleWidth(on) { this.size(on ? 0x80 : (this.compressed ? 0x01 : 0x00)); return this; }
-  sizeDoubleHeight(on) { this.size(on ? 0x10 : (this.compressed ? 0x01 : 0x00)); return this; }
+  /** Kembali ke ukuran dasar. Font B dipaksa via ESC M, bukan GS ! saja. */
+  normalSize() {
+    this.fontB(this.compressed);
+    return this.size(this.compressed ? 0x01 : 0x00);
+  }
+  sizeDouble(on) {
+    this.fontB(false);
+    return this.size(on ? 0x90 : (this.compressed ? 0x01 : 0x00));
+  }
+  sizeDoubleWidth(on) {
+    if (!on) return this.normalSize();
+    this.fontB(false);
+    return this.size(0x80);
+  }
+  sizeDoubleHeight(on) {
+    if (!on) return this.normalSize();
+    this.fontB(false);
+    return this.size(0x10);
+  }
 
   // --- Content ---
   text(str) {
@@ -340,7 +360,7 @@ class EscPos {
     // ======== HEADER — ringkas: alamat + telepon jadi satu baris ========
     this.alignCenter();
     this.bold(true)
-      .size(0x90) // double width + double height
+      .sizeDouble(true) // double width + double height (Font A, lalu balik Font B)
       .text(nama_toko || 'BREMSPACE')
       .normalSize()
       .bold(false);
@@ -1175,6 +1195,44 @@ window.UteThermalPrint = {
       return true;
     }
   },
+
+    /** Cetak satu struk uji lewat Bluetooth BLE (memilih device tiap kali). */
+    async testBluetooth(paperWidth = 58) {
+      const width = Number(paperWidth) === 80 ? 80 : 58;
+      const esc = new EscPos(width);
+      const bytes = esc.buildReceipt({
+        no_transaksi: 'TEST-' + Date.now().toString().slice(-6),
+        nama_toko: 'UJI CETAK',
+        slogan: 'Bremspace ERP',
+        tanggal: new Date().toLocaleDateString('id-ID'),
+        waktu: new Date().toLocaleTimeString('id-ID'),
+        items: [{ nama: width === 80 ? 'TEST 80MM' : 'TEST 58MM', qty: 1, harga: 0, subtotal: 0 }],
+        subtotal: 0, total: 0, bayar: 0, kembali: 0,
+        metode_bayar: 'TUNAI',
+        paper_width: width, font_size: 'small',
+        show_qr_retur: false, qr_size: 2,
+        footer_text: 'Jika huruf kecil & rapi, pengaturan benar.',
+      }, width);
+      const printer = new ThermalPrinter();
+      await printer.connect(true);
+      await printer.print(bytes);
+      return printer.device?.name || 'Printer Bluetooth';
+    },
+
+    /** Cetak struk uji lewat Print Agent (ESC/POS RAW). */
+    async testAgent(printerName, paperWidth = 58) {
+      if (!window.PrintAgent) throw new Error('Print Agent tidak berjalan');
+      const width = Number(paperWidth) === 80 ? 80 : 58;
+      const esc = new EscPos(width);
+      const bytes = esc.buildReceipt({
+        no_transaksi: 'TEST-' + Date.now().toString().slice(-6),
+        nama_toko: 'UJI CETAK',
+        items: [{ nama: width === 80 ? 'TEST 80MM' : 'TEST 58MM', qty: 1, harga: 0, subtotal: 0 }],
+        subtotal: 0, total: 0, bayar: 0, kembali: 0,
+        metode_bayar: 'TUNAI', paper_width: width, font_size: 'small', show_qr_retur: false,
+      }, width);
+      return window.PrintAgent.printRaw(printerName, bytes, { jobName: 'Uji Cetak Struk' });
+    },
 };
 
 /**
@@ -1652,6 +1710,44 @@ function thermalPrinter(config = {}) {
       localStorage.setItem('ute_pos_auto_direct_print', this.autoDirectPrint ? 'true' : 'false');
       // Tulis juga key legacy agar konsisten dengan toggle di modal pembayaran
       localStorage.setItem('ute_auto_direct_print', this.autoDirectPrint ? '1' : '0');
+    },
+
+    /** Cetak satu struk uji lewat Bluetooth BLE (memilih device tiap kali). */
+    async testBluetooth(paperWidth = 58) {
+      const width = Number(paperWidth) === 80 ? 80 : 58;
+      const esc = new EscPos(width);
+      const bytes = esc.buildReceipt({
+        no_transaksi: 'TEST-' + Date.now().toString().slice(-6),
+        nama_toko: 'UJI CETAK',
+        slogan: 'Bremspace ERP',
+        tanggal: new Date().toLocaleDateString('id-ID'),
+        waktu: new Date().toLocaleTimeString('id-ID'),
+        items: [{ nama: width === 80 ? 'TEST 80MM' : 'TEST 58MM', qty: 1, harga: 0, subtotal: 0 }],
+        subtotal: 0, total: 0, bayar: 0, kembali: 0,
+        metode_bayar: 'TUNAI',
+        paper_width: width, font_size: 'small',
+        show_qr_retur: false, qr_size: 2,
+        footer_text: 'Jika huruf kecil & rapi, pengaturan benar.',
+      }, width);
+      const printer = new ThermalPrinter();
+      await printer.connect(true);
+      await printer.print(bytes);
+      return printer.device?.name || 'Printer Bluetooth';
+    },
+
+    /** Cetak struk uji lewat Print Agent (ESC/POS RAW). */
+    async testAgent(printerName, paperWidth = 58) {
+      if (!window.PrintAgent) throw new Error('Print Agent tidak berjalan');
+      const width = Number(paperWidth) === 80 ? 80 : 58;
+      const esc = new EscPos(width);
+      const bytes = esc.buildReceipt({
+        no_transaksi: 'TEST-' + Date.now().toString().slice(-6),
+        nama_toko: 'UJI CETAK',
+        items: [{ nama: width === 80 ? 'TEST 80MM' : 'TEST 58MM', qty: 1, harga: 0, subtotal: 0 }],
+        subtotal: 0, total: 0, bayar: 0, kembali: 0,
+        metode_bayar: 'TUNAI', paper_width: width, font_size: 'small', show_qr_retur: false,
+      }, width);
+      return window.PrintAgent.printRaw(printerName, bytes, { jobName: 'Uji Cetak Struk' });
     },
 
     showToast(message) {
