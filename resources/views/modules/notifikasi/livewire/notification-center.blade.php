@@ -63,7 +63,7 @@
                     <!-- Sound Toggle -->
                     <button
                         type="button"
-                        @click="soundActive = window.toggleUteNotificationSound(); if (soundActive) window.playUteNotificationSound('default');"
+                        @click="soundActive = window.toggleUteNotificationSound(); if (soundActive) window.playUteNotificationSound(window.getUteSoundPreset()); $wire.setSoundEnabled(soundActive);"
                         :title="soundActive ? 'Suara notifikasi aktif (klik untuk membisukan)' : 'Suara notifikasi dibisukan (klik untuk aktifkan)'"
                         class="p-1.5 rounded-lg transition-colors cursor-pointer"
                         :class="soundActive ? 'text-up-mint hover:bg-up-mint/10' : 'text-ink-400 hover:bg-black/5 dark:hover:bg-white/5'"
@@ -80,7 +80,7 @@
                     <!-- Test Chime Button -->
                     <button
                         type="button"
-                        onclick="window.playUteNotificationSound('urgent')"
+                        onclick="window.playUteNotificationSound(window.getUteSoundPreset())"
                         title="Uji Suara Notifikasi"
                         class="p-1.5 rounded-lg text-ink-400 hover:text-up-primary hover:bg-up-primary/10 transition-colors cursor-pointer text-[10px] font-mono font-bold tracking-tight"
                     >
@@ -202,6 +202,55 @@
                                 </div>
                             </div>
                         @endforeach
+                    </div>
+
+                    {{-- SUARA NOTIFIKASI --}}
+                    <div class="pt-3 mt-3 border-t border-ink-200/70 dark:border-white/10 space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-ink-900 dark:text-white">Suara Notifikasi</p>
+                                <p class="text-[10px] text-ink-500 dark:text-ink-400">Preset suara dibuat otomatis, tanpa file MP3.</p>
+                            </div>
+                            <button type="button" wire:click="setSoundEnabled({{ $soundEnabled ? 'false' : 'true' }})"
+                                    class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold cursor-pointer flex-shrink-0 {{ $soundEnabled ? 'bg-up-mint/15 text-up-mint border border-up-mint/30' : 'bg-black/5 dark:bg-white/5 text-ink-400 border border-ink-200 dark:border-white/10' }}">
+                                {{ $soundEnabled ? 'AKTIF' : 'DIBISUKAN' }}
+                            </button>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold text-ink-500 dark:text-ink-400 mb-1">Preset Utama</label>
+                            <div class="flex gap-2">
+                                <select wire:change="setSoundPreset($event.target.value)"
+                                        class="flex-1 min-w-0 px-2 py-2 rounded-xl bg-ink-50 dark:bg-white/5 border border-ink-200 dark:border-white/10 text-xs text-ink-900 dark:text-white outline-none focus:border-up-primary cursor-pointer">
+                                    @foreach(\App\Modules\Notifikasi\Livewire\NotificationCenter::$soundPresets as $key => $label)
+                                        <option value="{{ $key }}" {{ $soundPreset === $key ? 'selected' : '' }}>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="button" onclick="window.playUteNotificationSound('{{ $soundPreset }}')"
+                                        title="Uji preset"
+                                        class="px-3 py-2 rounded-xl border border-ink-200 dark:border-white/10 text-[10px] font-bold text-ink-500 dark:text-ink-300 hover:text-up-primary hover:border-up-primary cursor-pointer flex-shrink-0">
+                                    UJI
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold text-ink-500 dark:text-ink-400 mb-1">Suara per Event</label>
+                            <div class="space-y-1.5">
+                                @foreach($availableEvents as $kategoriKey => $ev)
+                                    <div class="flex items-center gap-2">
+                                        <span class="flex-1 min-w-0 truncate text-[11px] text-ink-600 dark:text-ink-300">{{ $ev['label'] }}</span>
+                                        <select wire:change="setEventSound('{{ $kategoriKey }}', $event.target.value)"
+                                                class="w-32 px-2 py-1.5 rounded-lg bg-ink-50 dark:bg-white/5 border border-ink-200 dark:border-white/10 text-[10px] text-ink-900 dark:text-white outline-none focus:border-up-primary cursor-pointer">
+                                            <option value="">Ikut preset</option>
+                                            @foreach(\App\Modules\Notifikasi\Livewire\NotificationCenter::$soundPresets as $key => $label)
+                                                <option value="{{ $key }}" {{ ($soundEvents[$kategoriKey] ?? '') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
 
                     <div class="pt-2 flex justify-end">

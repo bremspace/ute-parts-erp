@@ -28,7 +28,22 @@ class NotificationCenter extends Component
 
     public int $lastKnownPendingApprovalCount = 0;
 
-    public array $userEvents = ['stok', 'transaksi', 'servis', 'approval', 'keuangan', 'sistem'];
+    public array $userEvents = ['stok', 'transaksi', 'servis', 'approval', 'keuangan', 'sistem', 'member'];
+
+    public bool $soundEnabled = true;
+
+    public string $soundPreset = 'chime';
+
+    public array $soundEvents = [];
+
+    public static array $soundPresets = [
+        'chime' => 'Chime Bremspace (default)',
+        'pulse' => 'Pulse lembut',
+        'bell' => 'Bel tunggal',
+        'urgent' => 'Alarm urgent',
+        'success' => 'Nada sukses',
+        'silent' => 'Tanpa suara',
+    ];
 
     public static array $availableEvents = [
         'stok' => [
@@ -61,17 +76,32 @@ class NotificationCenter extends Component
             'desc' => 'Backup database, import katalog produk, aktivitas keamanan.',
             'color' => 'text-ink-400',
         ],
+        'member' => [
+            'label' => 'Member & Pelanggan',
+            'desc' => 'Pendaftaran member baru, verifikasi akun, dan aktivasi konsumen.',
+            'color' => 'text-up-mint',
+        ],
     ];
 
     public function mount(): void
     {
         $user = Auth::user();
         if ($user) {
-            $this->userEvents = UserPreference::getPref(
+            $savedEvents = UserPreference::getPref(
                 $user->id,
                 'notification_events',
-                ['stok', 'transaksi', 'servis', 'approval', 'keuangan', 'sistem']
+                array_keys(self::$availableEvents)
             );
+            // Event "member" ditambahkan untuk instalasi lama agar notifikasi
+            // pendaftaran konsumen tidak hilang dari preference user existing.
+            $this->userEvents = array_values(array_unique(array_merge(
+                is_array($savedEvents) ? $savedEvents : [],
+                ['member']
+            )));
+
+            $this->soundEnabled = (bool) UserPreference::getPref($user->id, 'notification_sound_enabled', true);
+            $this->soundPreset = UserPreference::getPref($user->id, 'notification_sound_preset', 'chime') ?: 'chime';
+            $this->soundEvents = UserPreference::getPref($user->id, 'notification_sound_events', []) ?: [];
         }
 
         $this->lastKnownMaxId = (int) (NotifikasiKeluar::query()
@@ -112,6 +142,57 @@ class NotificationCenter extends Component
             UserPreference::setPref($user->id, 'notification_events', $this->userEvents);
         }
         $this->refreshCounts();
+    }
+
+    public function setSoundEnabled(bool $enabled): void
+    {
+        $this->soundEnabled = $enabled;
+        $this->simpanPreferensiSuara();
+    }
+
+    public function setSoundPreset(string $preset): void
+    {
+        if (! array_key_exists($preset, self::$soundPresets)) {
+            return;
+        }
+        $this->soundPreset = $preset;
+        $this->simpanPreferensiSuara();
+    }
+
+    /** $preset = '' berarti event mengikuti preset utama. */
+    public function setEventSound(string $event, string $preset): void
+    {
+        if (! array_key_exists($event, self::$availableEvents)) {
+            return;
+        }
+        if ($preset !== '' && ! array_key_exists($preset, self::$soundPresets)) {
+            return;
+        }
+
+        if ($preset === '') {
+            unset($this->soundEvents[$event]);
+        } else {
+            $this->soundEvents[$event] = $preset;
+        }
+        $this->simpanPreferensiSuara();
+    }
+
+    private function simpanPreferensiSuara(): void
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return;
+        }
+
+        UserPreference::setPref($user->id, 'notification_sound_enabled', $this->soundEnabled);
+        UserPreference::setPref($user->id, 'notification_sound_preset', $this->soundPreset);
+        UserPreference::setPref($user->id, 'notification_sound_events', $this->soundEvents);
+
+        $this->dispatch('ute:sound-config', config: [
+            'enabled' => $this->soundEnabled,
+            'preset' => $this->soundPreset,
+            'events' => $this->soundEvents,
+        ]);
     }
 
     public function refreshCounts(bool $withAutoResolve = false): void
@@ -157,6 +238,7 @@ class NotificationCenter extends Component
                     judul: $item->judul ?? 'Notifikasi Baru',
                     konten: $item->konten,
                     tipe: $item->payload['level'] ?? $item->payload['type'] ?? 'info',
+                    sound_event: $item->kategori ?: 'sistem',
                     action_url: NotifikasiKeluar::safeActionUrlForStaff($item->action_url, $item->kategori)
                 );
             }
@@ -182,6 +264,7 @@ class NotificationCenter extends Component
                     judul: 'Permintaan Approval Baru',
                     konten: "Terdapat {$diff} permohonan persetujuan baru yang memerlukan tindakan Anda.",
                     tipe: 'approval',
+                    sound_event: 'approval',
                     action_url: '/app/approvals'
                 );
             }

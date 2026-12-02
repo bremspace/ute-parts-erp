@@ -11,6 +11,17 @@
         window.UTE_AUTHED = {!! auth()->check() ? 'true' : 'false' !!};
         window.UTE_THEME = {!! json_encode(auth()->user()?->theme_preference) !!};
         window.UTE_PALETTE = {!! json_encode(auth()->user()?->color_palette ?? 'default') !!};
+        window.UTE_SOUND_CONFIG = {!! json_encode([
+            'enabled' => auth()->check()
+                ? (bool) \App\Models\UserPreference::getPref(auth()->id(), 'notification_sound_enabled', true)
+                : true,
+            'preset' => auth()->check()
+                ? (\App\Models\UserPreference::getPref(auth()->id(), 'notification_sound_preset', 'chime') ?: 'chime')
+                : 'chime',
+            'events' => auth()->check()
+                ? (\App\Models\UserPreference::getPref(auth()->id(), 'notification_sound_events', []) ?: [])
+                : [],
+        ]) !!};
     </script>
     <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         // [T-32] Bootstrap tema & ukuran font — terapkan sebelum cat pertama untuk mencegah FOUC
