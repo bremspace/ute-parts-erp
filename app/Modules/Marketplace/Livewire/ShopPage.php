@@ -16,6 +16,7 @@ use App\Modules\Wms\Models\StokItem;
 use App\Modules\Wms\Models\TipeHp;
 use App\Modules\Wms\Services\SmartSearchService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -803,6 +804,23 @@ class ShopPage extends Component
         }
     }
 
+    private function resolveFirstInStockVariantId(Produk $produk): ?int
+    {
+        $activeVariants = $produk->skuVariants->where('is_active', true);
+        if ($activeVariants->isEmpty()) {
+            return null;
+        }
+
+        $stokPerVariant = StokItem::where('produk_id', $produk->id)
+            ->whereNotNull('sku_variant_id')
+            ->selectRaw('sku_variant_id, SUM(jumlah) as total')
+            ->groupBy('sku_variant_id')
+            ->pluck('total', 'sku_variant_id');
+
+        return $activeVariants->first(fn ($v) => (int) ($stokPerVariant[$v->id] ?? 0) > 0)?->id
+            ?? $activeVariants->first()?->id;
+    }
+
     public function addToCart(?int $produkId = null, ?int $variantId = null)
     {
         $produk = $produkId ? Produk::with('skuVariants')->find($produkId) : $this->productDetail;
@@ -819,27 +837,9 @@ class ShopPage extends Component
             return;
         }
 
-        $activeVariantId = $variantId;
-        if ($produkId) {
-            if ($activeVariantId === null) {
-                // Pilih varian aktif yang memiliki stok terlebih dahulu
-                $variantsWithStock = $produk->skuVariants->where('is_active', true)->filter(function ($v) {
-                    return (int) StokItem::where('sku_variant_id', $v->id)->sum('jumlah') > 0;
-                });
-                $activeVariantId = $variantsWithStock->first()?->id
-                    ?? $produk->skuVariants->where('is_active', true)->first()?->id;
-            }
-        } else {
-            $activeVariantId = $this->selectedVariantId;
-            // Jika belum ada varian yang dipilih, pilih otomatis varian aktif pertama yang memiliki stok
-            if ($activeVariantId === null && $produk->skuVariants->isNotEmpty()) {
-                $variantsWithStock = $produk->skuVariants->where('is_active', true)->filter(function ($v) {
-                    return (int) StokItem::where('sku_variant_id', $v->id)->sum('jumlah') > 0;
-                });
-                $activeVariantId = $variantsWithStock->first()?->id
-                    ?? $produk->skuVariants->where('is_active', true)->first()?->id;
-            }
-        }
+        $activeVariantId = $produkId
+            ? ($variantId ?? $this->resolveFirstInStockVariantId($produk))
+            : ($this->selectedVariantId ?? $this->resolveFirstInStockVariantId($produk));
 
         $rawQty = $produkId ? 1 : max(1, $this->qty);
         $satuan = $this->selectedSatuan ?: ($produk->satuan ?: 'pcs');
@@ -867,7 +867,7 @@ class ShopPage extends Component
                 $satuan
             );
             $this->dispatch('cart-updated', count: app(CartService::class)->jumlahItem());
-            $this->dispatch('alert', ['type' => 'success', 'message' => "{$produk->nama} berhasil ditambahkan ke keranjang"]);
+            $this->dispatch('alert', ['type' => 'success', 'message' => Str::limit($produk->nama, 48).' berhasil ditambahkan ke keranjang']);
         } catch (\Exception $e) {
             $this->dispatch('alert', ['type' => 'error', 'message' => $e->getMessage()]);
         }
@@ -888,9 +888,8 @@ class ShopPage extends Component
         }
 
         $activeVariantId = $produkId
-            ? ($produk->skuVariants->where('is_active', true)->filter(fn ($v) => (int) StokItem::where('sku_variant_id', $v->id)->sum('jumlah') > 0)->first()?->id
-                ?? $produk->skuVariants->where('is_active', true)->first()?->id)
-            : ($this->selectedVariantId ?? ($produk->skuVariants->where('is_active', true)->filter(fn ($v) => (int) StokItem::where('sku_variant_id', $v->id)->sum('jumlah') > 0)->first()?->id ?? $produk->skuVariants->where('is_active', true)->first()?->id));
+            ? $this->resolveFirstInStockVariantId($produk)
+            : ($this->selectedVariantId ?? $this->resolveFirstInStockVariantId($produk));
 
         $catatan = (! $produkId || ($this->productDetail && $produkId === $this->productDetail->id)) && $this->selectedGadgetModel
             ? "Model: {$this->selectedGadgetModel}"
@@ -1002,44 +1001,41 @@ class ShopPage extends Component
             $metaTitle = "Katalog {$this->activeCategoryName} — ".($webConfig['store_name'] ?? 'Bremspace');
         }
 
-        $hpModelList = $this->hpModelList;
-        /** @var array<int, string> $extraModels */
-        $extraModels = (array) Cache::remember(
-            'shop.hp.extra-models.v1'.($this->filterHpMerk ? ':'.$this->filterHpMerk : ''),
-            self::HP_LIST_CACHE_TTL,
-            fn (): array => TipeHp::whereHas('produk', fn ($q) => $q->where('is_active', true))
-                ->when($this->filterHpMerk, fn ($q) => $q->where('merk', $this->filterHpMerk))
-                ->pluck('model')
-                ->all()
-        );
-        /** @var array<int, string> $extraFromProduk */
-        $extraFromProduk = (array) Cache::remember(
-            'shop.hp.extra-produk-models.v1'.($this->filterHpMerk ? ':'.$this->filterHpMerk : ''),
+        /** @var array<int, string> $hpModelList */
+        $hpModelList = (array) Cache::remember(
+            'shop.hp.merged-models.v1'.($this->filterHpMerk ? ':'.$this->filterHpMerk : ''),
             self::HP_LIST_CACHE_TTL,
             function (): array {
+                $extraModels = TipeHp::whereHas('produk', fn ($q) => $q->where('is_active', true))
+                    ->when($this->filterHpMerk, fn ($q) => $q->where('merk', $this->filterHpMerk))
+                    ->pluck('model')
+                    ->all();
+
                 $q = Produk::where('is_active', true)
                     ->whereNotNull('model_kompatibel')
                     ->where('model_kompatibel', '!=', '');
                 if ($this->filterHpMerk) {
                     $q->where('brand_kompatibel', $this->filterHpMerk);
                 }
-
-                return $q->pluck('model_kompatibel')
+                $extraFromProduk = $q->pluck('model_kompatibel')
                     ->flatMap(fn ($m) => preg_split('/[,;\/]+/', (string) $m))
                     ->map(fn ($m) => trim($m))
                     ->filter()
                     ->all();
+
+                $merged = [];
+                foreach (array_merge($this->getHpModelListProperty(), $extraModels, $extraFromProduk) as $item) {
+                    $modelStr = trim((string) $item);
+                    if ($modelStr !== '') {
+                        $merged[$modelStr] = true;
+                    }
+                }
+                $allModels = array_keys($merged);
+                sort($allModels);
+
+                return $allModels;
             }
         );
-        $allModels = $this->getHpModelListProperty();
-        foreach (array_merge($extraModels, $extraFromProduk) as $item) {
-            $modelStr = (string) $item;
-            if ($modelStr !== '' && ! in_array($modelStr, $allModels, true)) {
-                $allModels[] = $modelStr;
-            }
-        }
-        sort($allModels);
-        $hpModelList = $allModels;
 
         return view('modules.marketplace.livewire.shop-catalog', [
             'categories' => $this->categories,
@@ -1050,19 +1046,7 @@ class ShopPage extends Component
             'products' => $this->products,
             'webConfig' => $webConfig,
             'webBanners' => $webService->getActiveBanners(),
-            'tokoLocations' => Cabang::query()
-                ->where('is_active', true)
-                ->whereNotNull('latitude')
-                ->whereNotNull('longitude')
-                ->orderBy('nama')
-                ->get(['nama', 'alamat', 'telepon', 'latitude', 'longitude'])
-                ->map(fn ($c) => [
-                    'nama' => $c->nama,
-                    'alamat' => $c->alamat,
-                    'telepon' => $c->telepon,
-                    'lat' => (float) $c->latitude,
-                    'lng' => (float) $c->longitude,
-                ])->toArray(),
+            'tokoLocations' => $this->getTokoLocations(),
             'activeCategoryName' => $this->activeCategoryName,
             'filterKategori' => $this->filterKategori,
             'filterKategoriSort' => $this->filterKategoriSort,
@@ -1081,5 +1065,28 @@ class ShopPage extends Component
         ])->layout('layouts.marketplace', [
             'title' => $metaTitle,
         ]);
+    }
+
+    /** @return array<int, array{nama: string, alamat: ?string, telepon: ?string, lat: float, lng: float}> */
+    private function getTokoLocations(): array
+    {
+        try {
+            return Cabang::query()
+                ->where('is_active', true)
+                ->whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->orderBy('nama')
+                ->get(['nama', 'alamat', 'telepon', 'latitude', 'longitude'])
+                ->map(fn ($c) => [
+                    'nama' => $c->nama,
+                    'alamat' => $c->alamat,
+                    'telepon' => $c->telepon,
+                    'lat' => (float) $c->latitude,
+                    'lng' => (float) $c->longitude,
+                ])->toArray();
+        } catch (QueryException) {
+            // shortcut: fallback saat migrasi koordinat cabang belum dijalankan
+            return [];
+        }
     }
 }

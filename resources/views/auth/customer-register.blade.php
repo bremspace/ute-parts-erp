@@ -7,36 +7,35 @@
     <link rel="icon" type="image/svg+xml" href="{{ app(\App\Modules\Crm\Services\KonfigurasiService::class)->getAppFavicon() ?: asset('icons/icon.svg') }}">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:600,700,800|instrument-sans:400,500,600,700|jetbrains-mono:400,500,600&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#F8FAFC] text-ink-900 font-sans antialiased min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden selection:bg-up-primary selection:text-white">
     <div class="w-full max-w-md relative z-10">
         <div class="text-center mb-8 flex justify-center">
-            <x-prism.logo size="lg" layout="vertical" mode="light" title="Daftar Gratis" subtitle="Verifikasi nomor HP via OTP WhatsApp" :href="route('shop')" />
+            <x-ui.logo size="lg" layout="vertical" mode="light" title="Daftar Gratis" subtitle="Verifikasi nomor HP via OTP WhatsApp" :href="route('shop')" />
         </div>
 
-        <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-8 relative overflow-hidden">
-            <div class="circuit-line absolute top-0 left-0 w-full h-[2px]"></div>
+        <div class="ui-v2 bg-white rounded-2xl shadow-sm border border-slate-200/90 p-6 sm:p-8 relative overflow-hidden">
 
-            <div class="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 text-xs">
+            <div class="mb-4 pl-3.5 py-2 border-l-2 border-amber-500 bg-amber-500/[0.06] text-amber-800 text-xs">
                 <strong>Catatan:</strong> Pendaftaran member baru memerlukan verifikasi nomor HP (OTP WhatsApp) dan persetujuan owner sebelum akun aktif.
             </div>
 
             @if(session('info'))
-                <div class="mb-4 p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-700 text-xs font-medium">
+                <div class="mb-4 pl-3.5 py-2.5 border-l-2 border-sky-500 bg-sky-500/[0.06] text-sky-800 text-xs font-medium">
                     {{ session('info') }}
                 </div>
             @endif
 
             @if(session('error'))
-                <div class="mb-4 p-3.5 rounded-xl bg-up-red/10 border border-up-red/20 text-up-red text-xs font-medium">
+                <div class="mb-4 pl-3.5 py-2.5 border-l-2 border-up-red bg-up-red/[0.06] text-up-red text-xs font-medium">
                     {{ session('error') }}
                 </div>
             @endif
 
             @if($errors->any())
-                <div class="mb-5 p-3.5 rounded-xl bg-up-red/10 border border-up-red/20 text-up-red text-xs font-medium">
+                <div class="mb-5 pl-3.5 py-2.5 border-l-2 border-up-red bg-up-red/[0.06] text-up-red text-xs font-medium">
                     @foreach($errors->all() as $e)
                         <p>{{ $e }}</p>
                     @endforeach
@@ -56,7 +55,7 @@
                 {{-- Langkah 2 dari 3: verifikasi OTP --}}
                 <form action="{{ route('customer.register.post') }}" method="POST" class="space-y-4">
                     @csrf
-                    <div class="mb-2 p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-700 text-xs">
+                    <div class="mb-2 pl-3.5 py-2 border-l-2 border-sky-500 bg-sky-500/[0.06] text-sky-800 text-xs">
                         Langkah 2 dari 3 — Kode OTP telah dikirim ke WhatsApp <strong>{{ $regPending['telepon'] ?? '' }}</strong>. Masukkan 6 digit kode untuk verifikasi.
                     </div>
                     <div>
@@ -81,7 +80,7 @@
                 <form action="{{ route('customer.register.post') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
                     <input type="hidden" name="stage" value="data" />
-                    <div class="mb-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 text-xs">
+                    <div class="mb-2 pl-3.5 py-2 border-l-2 border-emerald-500 bg-emerald-500/[0.06] text-emerald-800 text-xs">
                         Langkah 3 dari 3 — Nomor WhatsApp <strong>{{ $regPending['telepon'] ?? '' }}</strong> sudah terverifikasi. Lengkapi data di bawah untuk membuat akun.
                     </div>
                     <div>
@@ -107,7 +106,7 @@
                     <div>
                         <label for="referral_kode" class="block text-xs font-semibold text-ink-700 mb-1.5 flex items-center justify-between">
                             <span>Kode Referral Agen (Opsional)</span>
-                            <span class="text-[10px] text-ink-400 font-normal">Dari mitra yang mengundang</span>
+                            <span class="text-[11px] text-ink-400 font-normal">Dari mitra yang mengundang</span>
                         </label>
                         <input type="text" id="referral_kode" name="referral_kode" value="{{ old('referral_kode', request('ref')) }}" placeholder="Contoh: AGN-XXXXXX"
                             class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-mono uppercase tracking-wider" />
@@ -122,7 +121,7 @@
                 {{-- Langkah 1 dari 3: nomor WhatsApp --}}
                 <form action="{{ route('customer.register.post') }}" method="POST" class="space-y-4">
                     @csrf
-                    <div class="mb-2 p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-700 text-xs">
+                    <div class="mb-2 pl-3.5 py-2 border-l-2 border-sky-500 bg-sky-500/[0.06] text-sky-800 text-xs">
                         Langkah 1 dari 3 — Masukkan nomor WhatsApp aktif. Kode OTP akan dikirim segera.
                     </div>
                     <div>

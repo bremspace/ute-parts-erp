@@ -1,61 +1,68 @@
-<!-- Modal Actions Kasir Offline (PRD Fase 2 & Resiliensi Offline) -->
-<div>
-    <!-- 1. MODAL TRANSAKSI KASIR OFFLINE -->
+{{-- Modal Actions Kasir Offline (.ui-v2 opaque bottom-sheet mobile & dialog desktop, pure Alpine $store.posOffline) --}}
+<div class="ui-v2">
+    {{-- 1. MODAL TRANSAKSI KASIR OFFLINE --}}
     <div
         x-show="$store.posOffline.modalSaleOpen"
         x-cloak
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Transaksi Kasir Offline"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/65 overscroll-contain"
         @keydown.escape.window="$store.posOffline.modalSaleOpen = false"
     >
         <div
             @click.outside="$store.posOffline.modalSaleOpen = false"
-            class="bg-white dark:bg-ink-900 border border-ink-200 dark:border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+            class="bg-up-bg-surface border-t sm:border border-up-border rounded-t-2xl sm:rounded-2xl w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)] sm:pb-0"
         >
-            <div class="px-5 py-3.5 border-b border-ink-100 dark:border-white/10 flex items-center justify-between bg-amber-500/10">
-                <div class="flex items-center gap-2">
-                    <span class="w-3 h-3 rounded-full bg-amber-500 animate-pulse"></span>
-                    <h3 class="font-bold text-sm text-ink-900 dark:text-white">Transaksi Kasir Offline (Darurat)</h3>
+            <div class="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0" aria-hidden="true">
+                <span class="w-10 h-1 rounded-full bg-up-border-strong"></span>
+            </div>
+
+            <div class="px-5 py-3.5 border-b border-up-border flex items-center justify-between bg-amber-500/10 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" aria-hidden="true"></span>
+                    <h3 class="font-bold text-sm text-up-text">Transaksi Kasir Offline (Darurat)</h3>
                 </div>
                 <button
                     type="button"
                     @click="$store.posOffline.modalSaleOpen = false"
                     aria-label="Tutup dialog"
-                    class="min-w-[36px] min-h-[36px] rounded-lg hover:bg-black/10 dark:hover:bg-white/10 text-ink-500 hover:text-ink-900 dark:hover:text-white text-xs flex items-center justify-center transition-colors active:scale-[0.97]"
+                    class="w-11 h-11 sm:w-9 sm:h-9 rounded-xl hover:bg-up-bg-muted text-up-text-muted hover:text-up-text flex items-center justify-center transition-colors cursor-pointer"
                 >
-                    ✕
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
                 </button>
             </div>
 
-            <div class="p-5 overflow-y-auto space-y-4 flex-1">
-                <!-- Search Box -->
+            <div class="p-5 overflow-y-auto overscroll-contain space-y-4 flex-1">
                 <div>
-                    <label class="block text-xs font-semibold text-ink-700 dark:text-ink-300 mb-1">Cari Produk (Katalog Offline)</label>
+                    <label class="block text-xs font-semibold text-up-text-secondary mb-1.5">Cari Produk (Katalog Offline)</label>
                     <input
                         type="text"
                         x-model="$store.posOffline.saleSearchTerm"
                         @input.debounce.300ms="$store.posOffline.searchSaleProducts()"
                         placeholder="Ketik nama produk, SKU, barcode..."
-                        class="w-full px-3.5 py-2 text-base sm:text-xs rounded-xl border border-ink-200 dark:border-white/10 bg-white dark:bg-ink-800 text-ink-900 dark:text-white focus:ring-2 focus:ring-amber-500 min-h-[44px] sm:min-h-[38px]"
+                        class="ui-input-native w-full px-3.5 py-2 text-base sm:text-sm rounded-xl border border-up-border bg-up-bg-input text-up-text focus:outline-none focus:border-amber-500 min-h-[44px] sm:min-h-[38px]"
                     />
                 </div>
 
-                <!-- Hasil Pencarian Produk -->
-                <div class="max-h-40 overflow-y-auto space-y-1.5 border border-ink-100 dark:border-white/5 rounded-xl p-2 bg-ink-50/50 dark:bg-white/[0.02]">
+                <div class="max-h-40 overflow-y-auto overscroll-contain space-y-1.5 border border-up-border rounded-xl p-2 bg-up-bg-muted/50">
                     <template x-if="$store.posOffline.saleSearchResults.length === 0">
-                        <div class="text-center py-2 text-xs text-ink-400">Tidak ada produk ditemukan di memori lokal.</div>
+                        <div class="text-center py-3 text-xs text-up-text-muted">Tidak ada produk ditemukan di memori lokal.</div>
                     </template>
                     <template x-for="p in $store.posOffline.saleSearchResults" :key="p.id">
-                        <div class="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-ink-800 border border-ink-100 dark:border-white/5 text-xs">
-                            <div class="min-w-0 pr-2">
-                                <div class="font-bold text-ink-900 dark:text-white truncate" x-text="p.nama"></div>
-                                <div class="text-[11px] text-ink-400">
-                                    <span x-text="p.kode || p.sku"></span> • Rp <span x-text="Number(p.harga_retail || 0).toLocaleString('id-ID')"></span> • Stok: <span x-text="p.stok_terakhir ?? 0" class="font-semibold text-ink-700 dark:text-ink-200"></span>
+                        <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-up-bg-surface border border-up-border-subtle text-xs">
+                            <div class="min-w-0">
+                                <div class="font-bold text-up-text truncate" x-text="p.nama"></div>
+                                <div class="text-xs text-up-text-muted">
+                                    <span x-text="p.kode || p.sku"></span> • Rp <span x-text="Number(p.harga_retail || 0).toLocaleString('id-ID')"></span> • Stok: <span x-text="p.stok_terakhir ?? 0" class="font-semibold text-up-text"></span>
                                 </div>
                             </div>
                             <button
                                 type="button"
                                 @click="$store.posOffline.addToCart(p, 1)"
-                                class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold text-[11px] shrink-0"
+                                class="min-h-[38px] px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs shrink-0 cursor-pointer"
                             >
                                 + Keranjang
                             </button>
@@ -63,36 +70,37 @@
                     </template>
                 </div>
 
-                <!-- Keranjang Offline -->
                 <div>
-                    <h4 class="font-bold text-xs text-ink-800 dark:text-ink-200 mb-2">Keranjang Belanja Offline (<span x-text="$store.posOffline.cartCount"></span>)</h4>
-                    <div class="border border-ink-100 dark:border-white/10 rounded-xl divide-y divide-ink-100 dark:divide-white/5 max-h-48 overflow-y-auto">
+                    <h4 class="font-bold text-xs text-up-text mb-2">Keranjang Belanja Offline (<span x-text="$store.posOffline.cartCount"></span>)</h4>
+                    <div class="border border-up-border rounded-xl divide-y divide-up-border-subtle max-h-48 overflow-y-auto overscroll-contain">
                         <template x-if="$store.posOffline.cartCount === 0">
-                            <div class="text-center py-4 text-xs text-ink-400">Keranjang masih kosong.</div>
+                            <div class="text-center py-4 text-xs text-up-text-muted">Keranjang masih kosong.</div>
                         </template>
                         <template x-for="item in Object.values($store.posOffline.cart)" :key="item.produk.id">
-                            <div class="p-2.5 flex items-center justify-between text-xs">
-                                <div class="min-w-0 flex-1 pr-2">
-                                    <div class="font-semibold text-ink-900 dark:text-white truncate" x-text="item.produk.nama"></div>
-                                    <div class="text-[11px] text-ink-400">
+                            <div class="p-2.5 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0 flex-1">
+                                    <div class="font-semibold text-up-text truncate" x-text="item.produk.nama"></div>
+                                    <div class="text-xs text-up-text-muted">
                                         Rp <span x-text="Number(item.harga).toLocaleString('id-ID')"></span> x <span x-text="item.qty"></span>
                                     </div>
                                 </div>
-                                <div class="flex items-center gap-2">
-                                    <div class="flex items-center border border-ink-200 dark:border-white/10 rounded-lg">
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <div class="flex items-center border border-up-border rounded-lg bg-up-bg-muted">
                                         <button
                                             type="button"
                                             @click="$store.posOffline.updateCartQty(item.produk.id, item.qty - 1)"
-                                            class="px-2 py-0.5 hover:bg-black/5 text-ink-700 dark:text-white font-bold"
+                                            class="w-9 h-9 sm:w-7 sm:h-7 hover:bg-up-bg-surface text-up-text font-bold cursor-pointer rounded-l-lg"
+                                            aria-label="Kurangi"
                                         >-</button>
-                                        <span class="px-2 py-0.5 font-bold" x-text="item.qty"></span>
+                                        <span class="px-2 font-bold tabular-nums text-up-text" x-text="item.qty"></span>
                                         <button
                                             type="button"
                                             @click="$store.posOffline.updateCartQty(item.produk.id, item.qty + 1)"
-                                            class="px-2 py-0.5 hover:bg-black/5 text-ink-700 dark:text-white font-bold"
+                                            class="w-9 h-9 sm:w-7 sm:h-7 hover:bg-up-bg-surface text-up-text font-bold cursor-pointer rounded-r-lg"
+                                            aria-label="Tambah"
                                         >+</button>
                                     </div>
-                                    <span class="font-bold tabular-nums text-ink-900 dark:text-white w-20 text-right">
+                                    <span class="font-bold tabular-nums text-up-text w-24 text-right">
                                         Rp <span x-text="Number(item.subtotal).toLocaleString('id-ID')"></span>
                                     </span>
                                 </div>
@@ -101,25 +109,24 @@
                     </div>
                 </div>
 
-                <!-- Ringkasan & Pembayaran -->
-                <div class="bg-ink-50 dark:bg-white/[0.03] p-3.5 rounded-xl border border-ink-100 dark:border-white/10 space-y-2 text-xs">
-                    <div class="flex justify-between items-center text-sm font-bold">
+                <div class="bg-up-bg-muted p-3.5 rounded-xl border border-up-border space-y-2.5 text-xs">
+                    <div class="flex justify-between items-center text-sm font-bold text-up-text">
                         <span>Total Belanja:</span>
                         <span class="text-amber-600 dark:text-amber-400 tabular-nums">
                             Rp <span x-text="Number($store.posOffline.cartTotal).toLocaleString('id-ID')"></span>
                         </span>
                     </div>
                     <div class="flex items-center justify-between gap-4 pt-1">
-                        <label class="font-semibold">Uang Tunai Diterima:</label>
+                        <label class="font-semibold text-up-text-secondary">Uang Tunai Diterima:</label>
                         <input
                             type="number"
                             x-model.number="$store.posOffline.cashReceived"
                             placeholder="0"
-                            class="w-36 px-3 py-1.5 text-right font-bold rounded-lg border border-ink-200 dark:border-white/10 bg-white dark:bg-ink-800 text-ink-900 dark:text-white text-base sm:text-xs min-h-[44px] sm:min-h-[36px]"
+                            class="ui-input-native w-36 px-3 py-2 text-right font-bold rounded-xl border border-up-border bg-up-bg-input text-up-text text-base sm:text-xs min-h-[44px] sm:min-h-[36px]"
                         />
                     </div>
-                    <div class="flex justify-between items-center text-xs font-semibold pt-1 border-t border-ink-200/50 dark:border-white/5">
-                        <span>Kembalian:</span>
+                    <div class="flex justify-between items-center text-xs font-semibold pt-2 border-t border-up-border-subtle">
+                        <span class="text-up-text-secondary">Kembalian:</span>
                         <span class="text-emerald-600 dark:text-emerald-400 tabular-nums font-bold">
                             Rp <span x-text="Number($store.posOffline.change).toLocaleString('id-ID')"></span>
                         </span>
@@ -127,11 +134,11 @@
                 </div>
             </div>
 
-            <div class="px-5 py-3 border-t border-ink-100 dark:border-white/10 bg-ink-50 dark:bg-white/[0.02] flex items-center justify-between">
+            <div class="px-5 py-3.5 border-t border-up-border bg-up-bg-surface flex items-center justify-between gap-2 shrink-0">
                 <button
                     type="button"
                     @click="$store.posOffline.clearCart()"
-                    class="text-xs text-rose-500 font-semibold hover:underline"
+                    class="text-xs text-up-red font-semibold hover:underline cursor-pointer min-h-[40px]"
                 >
                     Kosongkan
                 </button>
@@ -139,7 +146,7 @@
                     <button
                         type="button"
                         @click="$store.posOffline.modalSaleOpen = false"
-                        class="px-3.5 py-1.5 rounded-xl bg-ink-200 dark:bg-white/10 text-xs font-bold"
+                        class="min-h-[44px] px-4 py-2 rounded-xl bg-up-bg-muted text-up-text-secondary text-xs font-semibold cursor-pointer"
                     >
                         Batal
                     </button>
@@ -147,108 +154,116 @@
                         type="button"
                         @click="$store.posOffline.submitSaleCheckout()"
                         :disabled="$store.posOffline.cartCount === 0 || $store.posOffline.cashReceived < $store.posOffline.cartTotal"
-                        class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs font-bold shadow-md shadow-amber-500/20"
+                        class="min-h-[44px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 text-xs font-bold cursor-pointer"
                     >
-                        Simpan Transaksi & Cetak
+                        Simpan Transaksi &amp; Cetak
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 2. MODAL PENGAMBILAN SERVIS OFFLINE -->
+    {{-- 2. MODAL PENGAMBILAN SERVIS OFFLINE --}}
     <div
         x-show="$store.posOffline.modalPickupOpen"
         x-cloak
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Ambil Unit Servis Offline"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/65 overscroll-contain"
         @keydown.escape.window="$store.posOffline.modalPickupOpen = false"
     >
         <div
             @click.outside="$store.posOffline.modalPickupOpen = false"
-            class="bg-white dark:bg-ink-900 border border-ink-200 dark:border-white/10 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+            class="bg-up-bg-surface border-t sm:border border-up-border rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[92dvh] sm:max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)] sm:pb-0"
         >
-            <div class="px-5 py-3.5 border-b border-ink-100 dark:border-white/10 flex items-center justify-between bg-blue-500/10">
-                <div class="flex items-center gap-2">
-                    <span class="w-3 h-3 rounded-full bg-blue-500"></span>
-                    <h3 class="font-bold text-sm text-ink-900 dark:text-white">Ambil Unit Servis Selesai (Offline)</h3>
+            <div class="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0" aria-hidden="true">
+                <span class="w-10 h-1 rounded-full bg-up-border-strong"></span>
+            </div>
+
+            <div class="px-5 py-3.5 border-b border-up-border flex items-center justify-between bg-sky-500/10 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0" aria-hidden="true"></span>
+                    <h3 class="font-bold text-sm text-up-text">Ambil Unit Servis Selesai (Offline)</h3>
                 </div>
                 <button
                     type="button"
                     @click="$store.posOffline.modalPickupOpen = false"
                     aria-label="Tutup dialog"
-                    class="min-w-[36px] min-h-[36px] rounded-lg hover:bg-black/10 dark:hover:bg-white/10 text-ink-500 hover:text-ink-900 dark:hover:text-white text-xs flex items-center justify-center transition-colors active:scale-[0.97]"
+                    class="w-11 h-11 sm:w-9 sm:h-9 rounded-xl hover:bg-up-bg-muted text-up-text-muted hover:text-up-text flex items-center justify-center transition-colors cursor-pointer"
                 >
-                    ✕
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
                 </button>
             </div>
 
-            <div class="p-5 overflow-y-auto space-y-4 flex-1 text-xs">
+            <div class="p-5 overflow-y-auto overscroll-contain space-y-4 flex-1 text-xs">
                 <div>
-                    <label class="block font-semibold text-ink-700 dark:text-ink-300 mb-1">Cari Tiket Siap Ambil</label>
+                    <label class="block font-semibold text-up-text-secondary mb-1.5">Cari Tiket Siap Ambil</label>
                     <input
                         type="text"
                         x-model="$store.posOffline.pickupSearchTerm"
                         @input.debounce.300ms="$store.posOffline.searchPickupTickets()"
                         placeholder="No Tiket, Nama Pelanggan, No WA..."
-                        class="w-full px-3.5 py-2 rounded-xl border border-ink-200 dark:border-white/10 bg-white dark:bg-ink-800 text-ink-900 dark:text-white text-base sm:text-xs min-h-[44px] sm:min-h-[36px]"
+                        class="ui-input-native w-full px-3.5 py-2 rounded-xl border border-up-border bg-up-bg-input text-up-text text-base sm:text-xs min-h-[44px] sm:min-h-[38px]"
                     />
                 </div>
 
-                <!-- Daftar Tiket -->
-                <div class="border border-ink-100 dark:border-white/10 rounded-xl divide-y divide-ink-100 dark:divide-white/5 max-h-40 overflow-y-auto">
+                <div class="border border-up-border rounded-xl divide-y divide-up-border-subtle max-h-40 overflow-y-auto overscroll-contain">
                     <template x-if="$store.posOffline.pickupSearchResults.length === 0">
-                        <div class="text-center py-4 text-ink-400">Tidak ada tiket servis siap ambil yang tersimpan di cache.</div>
+                        <div class="text-center py-4 text-up-text-muted">Tidak ada tiket servis siap ambil yang tersimpan di cache.</div>
                     </template>
                     <template x-for="t in $store.posOffline.pickupSearchResults" :key="t.tiket_id || t.no_tiket">
-                        <div
+                        <button
+                            type="button"
                             @click="$store.posOffline.selectPickupTicket(t)"
-                            class="p-2.5 cursor-pointer hover:bg-blue-50/50 dark:hover:bg-blue-500/10 transition"
-                            :class="$store.posOffline.selectedPickupTicket?.no_tiket === t.no_tiket ? 'bg-blue-50 dark:bg-blue-500/20 border-l-4 border-blue-500' : ''"
+                            class="w-full text-left p-3 min-h-[44px] cursor-pointer hover:bg-sky-500/10 transition-colors"
+                            :class="$store.posOffline.selectedPickupTicket?.no_tiket === t.no_tiket ? 'bg-sky-500/12 border-l-4 border-sky-500' : ''"
                         >
-                            <div class="flex justify-between items-center">
-                                <span class="font-bold text-ink-900 dark:text-white" x-text="t.no_tiket"></span>
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="font-bold text-up-text" x-text="t.no_tiket"></span>
                                 <span class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                                     Sisa: Rp <span x-text="Number(t.sisa_tagihan || 0).toLocaleString('id-ID')"></span>
                                 </span>
                             </div>
-                            <div class="text-[11px] text-ink-500 dark:text-ink-400">
+                            <div class="text-xs text-up-text-muted mt-0.5">
                                 <span x-text="t.nama_pelanggan"></span> • <span x-text="t.tipe_gadget || (t.jenis_hp + ' ' + (t.seri_hp || ''))"></span>
                             </div>
-                        </div>
+                        </button>
                     </template>
                 </div>
 
-                <!-- Form Penyerahan -->
                 <template x-if="$store.posOffline.selectedPickupTicket">
-                    <div class="space-y-3 bg-ink-50 dark:bg-white/[0.03] p-3.5 rounded-xl border border-ink-100 dark:border-white/10">
-                        <div class="font-bold text-ink-900 dark:text-white">
-                            Tiket Terpilih: <span class="text-blue-600 dark:text-blue-400" x-text="$store.posOffline.selectedPickupTicket.no_tiket"></span>
+                    <div class="space-y-3 bg-up-bg-muted p-3.5 rounded-xl border border-up-border">
+                        <div class="font-bold text-up-text">
+                            Tiket Terpilih: <span class="text-sky-600 dark:text-sky-400" x-text="$store.posOffline.selectedPickupTicket.no_tiket"></span>
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1">Nama Pengambil Unit *</label>
+                            <label class="block font-semibold text-up-text-secondary mb-1">Nama Pengambil Unit *</label>
                             <input
                                 type="text"
                                 x-model="$store.posOffline.pickupNamaPengambil"
-                                class="w-full px-3 py-1.5 rounded-lg border border-ink-200 dark:border-white/10 bg-white dark:bg-ink-800 text-ink-900 dark:text-white text-base sm:text-xs min-h-[44px] sm:min-h-[36px]"
+                                class="ui-input-native w-full px-3 py-2 rounded-xl border border-up-border bg-up-bg-input text-up-text text-base sm:text-xs min-h-[44px] sm:min-h-[38px]"
                             />
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1">Nominal Pelunasan Tunai (Rp)</label>
+                            <label class="block font-semibold text-up-text-secondary mb-1">Nominal Pelunasan Tunai (Rp)</label>
                             <input
                                 type="number"
                                 x-model.number="$store.posOffline.pickupNominalBayar"
-                                class="w-full px-3 py-1.5 rounded-lg border border-ink-200 dark:border-white/10 bg-white dark:bg-ink-800 text-ink-900 dark:text-white font-bold text-base sm:text-xs min-h-[44px] sm:min-h-[36px]"
+                                class="ui-input-native w-full px-3 py-2 rounded-xl border border-up-border bg-up-bg-input text-up-text font-bold text-base sm:text-xs min-h-[44px] sm:min-h-[38px]"
                             />
                         </div>
                     </div>
                 </template>
             </div>
 
-            <div class="px-5 py-3 border-t border-ink-100 dark:border-white/10 bg-ink-50 dark:bg-white/[0.02] flex items-center justify-end gap-2">
+            <div class="px-5 py-3.5 border-t border-up-border bg-up-bg-surface flex items-center justify-end gap-2 shrink-0">
                 <button
                     type="button"
                     @click="$store.posOffline.modalPickupOpen = false"
-                    class="px-3.5 py-1.5 rounded-xl bg-ink-200 dark:bg-white/10 text-xs font-bold"
+                    class="min-h-[44px] px-4 py-2 rounded-xl bg-up-bg-muted text-up-text-secondary text-xs font-semibold cursor-pointer"
                 >
                     Batal
                 </button>
@@ -256,7 +271,7 @@
                     type="button"
                     @click="$store.posOffline.submitPickup()"
                     :disabled="!$store.posOffline.selectedPickupTicket"
-                    class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shadow-md shadow-blue-500/20"
+                    class="min-h-[44px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
                 >
                     Konfirmasi Penyerahan Unit
                 </button>
@@ -264,110 +279,119 @@
         </div>
     </div>
 
-    <!-- 3. MODAL RETUR TUKAR UNIT OFFLINE -->
+    {{-- 3. MODAL RETUR TUKAR UNIT OFFLINE --}}
     <div
         x-show="$store.posOffline.modalReturOpen"
         x-cloak
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Retur Tukar Unit Offline"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/65 overscroll-contain"
         @keydown.escape.window="$store.posOffline.modalReturOpen = false"
     >
         <div
             @click.outside="$store.posOffline.modalReturOpen = false"
-            class="bg-white dark:bg-ink-900 border border-ink-200 dark:border-white/10 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+            class="bg-up-bg-surface border-t sm:border border-up-border rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[92dvh] sm:max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)] sm:pb-0"
         >
-            <div class="px-5 py-3.5 border-b border-ink-100 dark:border-white/10 flex items-center justify-between bg-emerald-500/10">
-                <div class="flex items-center gap-2">
-                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-                    <h3 class="font-bold text-sm text-ink-900 dark:text-white">Retur Tukar Unit 1-to-1 (Offline)</h3>
+            <div class="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0" aria-hidden="true">
+                <span class="w-10 h-1 rounded-full bg-up-border-strong"></span>
+            </div>
+
+            <div class="px-5 py-3.5 border-b border-up-border flex items-center justify-between bg-emerald-500/10 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true"></span>
+                    <h3 class="font-bold text-sm text-up-text">Retur Tukar Unit 1-to-1 (Offline)</h3>
                 </div>
                 <button
                     type="button"
                     @click="$store.posOffline.modalReturOpen = false"
                     aria-label="Tutup dialog"
-                    class="min-w-[36px] min-h-[36px] rounded-lg hover:bg-black/10 dark:hover:bg-white/10 text-ink-500 hover:text-ink-900 dark:hover:text-white text-xs flex items-center justify-center transition-colors active:scale-[0.97]"
+                    class="w-11 h-11 sm:w-9 sm:h-9 rounded-xl hover:bg-up-bg-muted text-up-text-muted hover:text-up-text flex items-center justify-center transition-colors cursor-pointer"
                 >
-                    ✕
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
                 </button>
             </div>
 
-            <div class="p-5 overflow-y-auto space-y-3 flex-1 text-xs">
-                <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-[11px]">
+            <div class="p-5 overflow-y-auto overscroll-contain space-y-3.5 flex-1 text-xs">
+                <div class="p-3 rounded-xl bg-amber-500/12 border border-amber-500/25 text-amber-800 dark:text-amber-300 text-xs">
                     <strong>Kebijakan Anti-Fraud:</strong> Saat offline, sistem hanya mengizinkan <em>Tukar Unit 1-to-1</em>. Pengembalian uang tunai (Refund) dilarang sampai server kembali online.
                 </div>
 
                 <div>
-                    <label class="block font-semibold mb-1">Nomor Transaksi / Nota Asal *</label>
+                    <label class="block font-semibold text-up-text-secondary mb-1">Nomor Transaksi / Nota Asal *</label>
                     <input
                         type="text"
                         x-model="$store.posOffline.returNotaAsal"
                         placeholder="Contoh: TRX-C01-20261110-0001"
-                        class="w-full px-3 py-1.5 rounded-lg border border-ink-200 dark:border-white/10 bg-white dark:bg-ink-800 text-ink-900 dark:text-white text-base sm:text-xs min-h-[44px] sm:min-h-[36px]"
+                        class="ui-input-native w-full px-3.5 py-2 rounded-xl border border-up-border bg-up-bg-input text-up-text text-base sm:text-xs min-h-[44px] sm:min-h-[38px]"
                     />
                 </div>
 
                 <div>
-                    <label class="block font-semibold mb-1">Alasan Retur</label>
+                    <label class="block font-semibold text-up-text-secondary mb-1">Alasan Retur</label>
                     <input
                         type="text"
                         x-model="$store.posOffline.returAlasan"
-                        class="w-full px-3 py-1.5 rounded-lg border border-ink-200 dark:border-white/10 bg-white dark:bg-ink-800 text-ink-900 dark:text-white text-base sm:text-xs min-h-[44px] sm:min-h-[36px]"
+                        class="ui-input-native w-full px-3.5 py-2 rounded-xl border border-up-border bg-up-bg-input text-up-text text-base sm:text-xs min-h-[44px] sm:min-h-[38px]"
                     />
                 </div>
 
-                <!-- 1. Pilih Produk Diretur -->
-                <div class="p-3 bg-ink-50 dark:bg-white/[0.03] rounded-xl border border-ink-100 dark:border-white/10 space-y-2">
-                    <label class="block font-bold">1. Produk Yang Dikembalikan (Rusak)</label>
+                <div class="p-3 bg-up-bg-muted rounded-xl border border-up-border space-y-2">
+                    <label class="block font-bold text-up-text">1. Produk Yang Dikembalikan (Rusak)</label>
                     <input
                         type="text"
                         x-model="$store.posOffline.returItemSearchTerm"
                         @input.debounce.300ms="$store.posOffline.searchReturItem()"
                         placeholder="Cari produk rusak di katalog lokal..."
-                        class="w-full px-2.5 py-1.5 rounded-lg border border-ink-200 dark:border-white/10 bg-white dark:bg-ink-800 text-base sm:text-xs min-h-[44px] sm:min-h-[36px]"
+                        class="ui-input-native w-full px-3 py-2 rounded-xl border border-up-border bg-up-bg-input text-up-text text-base sm:text-xs min-h-[44px] sm:min-h-[36px]"
                     />
-                    <div class="max-h-24 overflow-y-auto divide-y divide-ink-100 dark:divide-white/5 border border-ink-100 dark:border-white/5 rounded-lg">
+                    <div class="max-h-28 overflow-y-auto overscroll-contain divide-y divide-up-border-subtle border border-up-border rounded-lg bg-up-bg-surface">
                         <template x-for="p in $store.posOffline.returItemResults" :key="p.id">
-                            <div
+                            <button
+                                type="button"
                                 @click="$store.posOffline.selectedReturItem = p"
-                                class="p-1.5 cursor-pointer hover:bg-emerald-50 dark:hover:bg-white/5 flex justify-between"
-                                :class="$store.posOffline.selectedReturItem?.id === p.id ? 'bg-emerald-100/50 dark:bg-emerald-500/20 font-bold' : ''"
+                                class="w-full text-left p-2 min-h-[40px] cursor-pointer hover:bg-emerald-500/10 flex justify-between items-center gap-2"
+                                :class="$store.posOffline.selectedReturItem?.id === p.id ? 'bg-emerald-500/15 font-bold text-up-text' : 'text-up-text-secondary'"
                             >
-                                <span x-text="p.nama" class="truncate pr-2"></span>
-                                <span class="text-emerald-600 dark:text-emerald-400 font-bold" x-show="$store.posOffline.selectedReturItem?.id === p.id">✓</span>
-                            </div>
+                                <span x-text="p.nama" class="truncate"></span>
+                                <svg x-show="$store.posOffline.selectedReturItem?.id === p.id" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </button>
                         </template>
                     </div>
                 </div>
 
-                <!-- 2. Pilih Produk Pengganti -->
-                <div class="p-3 bg-ink-50 dark:bg-white/[0.03] rounded-xl border border-ink-100 dark:border-white/10 space-y-2">
-                    <label class="block font-bold">2. Produk Pengganti (Tukar Unit)</label>
+                <div class="p-3 bg-up-bg-muted rounded-xl border border-up-border space-y-2">
+                    <label class="block font-bold text-up-text">2. Produk Pengganti (Tukar Unit)</label>
                     <input
                         type="text"
                         x-model="$store.posOffline.returSwapSearchTerm"
                         @input.debounce.300ms="$store.posOffline.searchSwapItem()"
                         placeholder="Cari unit pengganti di katalog lokal..."
-                        class="w-full px-2.5 py-1.5 rounded-lg border border-ink-200 dark:border-white/10 bg-white dark:bg-ink-800 text-base sm:text-xs min-h-[44px] sm:min-h-[36px]"
+                        class="ui-input-native w-full px-3 py-2 rounded-xl border border-up-border bg-up-bg-input text-up-text text-base sm:text-xs min-h-[44px] sm:min-h-[36px]"
                     />
-                    <div class="max-h-24 overflow-y-auto divide-y divide-ink-100 dark:divide-white/5 border border-ink-100 dark:border-white/5 rounded-lg">
+                    <div class="max-h-28 overflow-y-auto overscroll-contain divide-y divide-up-border-subtle border border-up-border rounded-lg bg-up-bg-surface">
                         <template x-for="p in $store.posOffline.returSwapResults" :key="p.id">
-                            <div
+                            <button
+                                type="button"
                                 @click="$store.posOffline.selectedSwapItem = p"
-                                class="p-1.5 cursor-pointer hover:bg-emerald-50 dark:hover:bg-white/5 flex justify-between"
-                                :class="$store.posOffline.selectedSwapItem?.id === p.id ? 'bg-emerald-100/50 dark:bg-emerald-500/20 font-bold' : ''"
+                                class="w-full text-left p-2 min-h-[40px] cursor-pointer hover:bg-emerald-500/10 flex justify-between items-center gap-2"
+                                :class="$store.posOffline.selectedSwapItem?.id === p.id ? 'bg-emerald-500/15 font-bold text-up-text' : 'text-up-text-secondary'"
                             >
-                                <span x-text="p.nama" class="truncate pr-2"></span>
-                                <span class="text-emerald-600 dark:text-emerald-400 font-bold" x-show="$store.posOffline.selectedSwapItem?.id === p.id">✓</span>
-                            </div>
+                                <span x-text="p.nama" class="truncate"></span>
+                                <svg x-show="$store.posOffline.selectedSwapItem?.id === p.id" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </button>
                         </template>
                     </div>
                 </div>
             </div>
 
-            <div class="px-5 py-3 border-t border-ink-100 dark:border-white/10 bg-ink-50 dark:bg-white/[0.02] flex items-center justify-end gap-2">
+            <div class="px-5 py-3.5 border-t border-up-border bg-up-bg-surface flex items-center justify-end gap-2 shrink-0">
                 <button
                     type="button"
                     @click="$store.posOffline.modalReturOpen = false"
-                    class="px-3.5 py-1.5 rounded-xl bg-ink-200 dark:bg-white/10 text-xs font-bold"
+                    class="min-h-[44px] px-4 py-2 rounded-xl bg-up-bg-muted text-up-text-secondary text-xs font-semibold cursor-pointer"
                 >
                     Batal
                 </button>
@@ -375,9 +399,9 @@
                     type="button"
                     @click="$store.posOffline.submitRetur()"
                     :disabled="!$store.posOffline.returNotaAsal || !$store.posOffline.selectedReturItem || !$store.posOffline.selectedSwapItem"
-                    class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold shadow-md shadow-emerald-500/20"
+                    class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
                 >
-                    Simpan Retur & Cetak Bukti
+                    Simpan Retur &amp; Cetak Bukti
                 </button>
             </div>
         </div>

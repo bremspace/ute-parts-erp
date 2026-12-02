@@ -1,40 +1,44 @@
-<!-- MODAL PENGATURAN DISKON & SKEMA REWARD TRANSAKSI -->
+{{-- MODAL PENGATURAN DISKON & SKEMA REWARD TRANSAKSI (.ui-v2 opaque) --}}
 @if($showDiskonModal)
-    <div class="fixed inset-0 z-[60] flex items-center justify-center bg-ink-950/80 backdrop-blur-md p-4 sm:p-6 overflow-y-auto"
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0">
-        <div class="w-full max-w-lg bg-white dark:bg-[#0B1120] border border-ink-200/80 dark:border-white/10 p-5 sm:p-6 rounded-3xl shadow-2xl relative my-auto max-h-[92vh] flex flex-col"
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 scale-95"
-             x-transition:enter-end="opacity-100 scale-100"
-             x-transition:leave="transition ease-in duration-150"
-             x-transition:leave-start="opacity-100 scale-100"
-             x-transition:leave-end="opacity-0 scale-95">
-            <!-- Header Modal -->
-            <div class="flex items-center justify-between pb-3.5 mb-3 border-b border-ink-200/70 dark:border-white/10 shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-up-primary/15 border border-up-primary/30 flex items-center justify-center text-up-primary">
-                        <span class="text-base">🎁</span>
+    <div
+        class="ui-v2 fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/65 overscroll-contain"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="diskon-modal-title"
+        @click.self="$wire.closeDiskonModal()"
+        @keydown.escape.window="$wire.closeDiskonModal()"
+    >
+        <div class="w-full sm:max-w-lg bg-up-bg-surface border-t sm:border border-up-border rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88dvh] pb-[env(safe-area-inset-bottom)] sm:pb-0">
+            <div class="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0" aria-hidden="true">
+                <span class="w-10 h-1 rounded-full bg-up-border-strong"></span>
+            </div>
+
+            <div class="px-5 py-3.5 border-b border-up-border flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-up-primary/12 text-up-primary border border-up-primary/25 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                        </svg>
                     </div>
-                    <div>
-                        <h3 class="text-base font-bold text-ink-900 dark:text-white">Skema Diskon & Reward Transaksi</h3>
-                        <p class="text-[11px] text-ink-500 dark:text-ink-400">Atur skema reward poin member, komisi mitra, atau diskon manual</p>
+                    <div class="min-w-0">
+                        <h3 id="diskon-modal-title" class="text-base font-bold text-up-text truncate">Skema Diskon &amp; Reward Transaksi</h3>
+                        <p class="text-xs text-up-text-muted truncate">Atur skema reward poin member, komisi mitra, atau diskon manual</p>
                     </div>
                 </div>
                 <button
                     type="button"
                     wire:click="closeDiskonModal"
-                    class="p-2 rounded-xl text-ink-400 hover:text-ink-900 dark:hover:text-white hover:bg-ink-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
-                >✕</button>
+                    class="w-11 h-11 sm:w-9 sm:h-9 rounded-xl text-up-text-muted hover:text-up-text hover:bg-up-bg-muted flex items-center justify-center cursor-pointer shrink-0"
+                    aria-label="Tutup modal diskon"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
 
-            <!-- Scrollable Content -->
-            <div class="overflow-y-auto pr-1 space-y-4 flex-1">
-                <!-- 1. SKEMA REWARD OTOMATIS: MEMBER (POIN LOYALTY) -->
+            <div class="p-5 overflow-y-auto overscroll-contain space-y-4 flex-1 text-xs">
+                {{-- 1. SKEMA REWARD OTOMATIS: MEMBER (POIN LOYALTY) --}}
                 @if($customer)
                     @php
                         $ratePoin = app(\App\Modules\Crm\Services\PelangganService::class)->nilaiTukarPoinPelanggan($customer);
@@ -42,67 +46,70 @@
                         $isMitra = $customer->is_reseller || in_array($customer->tipe_konsumen, ['reseller', 'agen'], true);
                     @endphp
 
-                    <div class="p-4 rounded-2xl bg-ink-50/80 dark:bg-white/[0.03] border border-ink-200/80 dark:border-white/10 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <span class="font-bold text-sm text-ink-900 dark:text-white">👤 {{ $customer->nama }}</span>
-                                <span class="px-2 py-0.5 rounded-md bg-up-primary text-white text-[10px] font-black uppercase">
+                    <div class="p-4 rounded-xl bg-up-bg-muted border border-up-border space-y-3">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <svg class="w-4 h-4 text-up-primary shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                                <span class="font-bold text-sm text-up-text truncate">{{ $customer->nama }}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-up-primary text-white text-[11px] font-semibold uppercase leading-snug">
                                     {{ $customer->tierMembership?->nama ?? ($customer->tipe_konsumen === 'reseller' ? 'Reseller' : ($customer->tipe_konsumen === 'agen' ? 'Agen' : 'Member')) }}
                                 </span>
                             </div>
-                            <span class="text-xs text-ink-500">Saldo: <strong class="text-up-amber tabular-nums">{{ number_format($saldoPoinKonsumen) }} pts</strong></span>
+                            <span class="text-xs text-up-text-secondary">Saldo: <strong class="text-amber-600 dark:text-amber-400 tabular-nums">{{ number_format($saldoPoinKonsumen) }} pts</strong></span>
                         </div>
 
-                        <!-- Opsi Skema Poin Loyalty Member -->
-                        <div class="pt-2 border-t border-ink-200/60 dark:border-white/5 space-y-2">
-                            <label class="block text-[11px] font-bold text-ink-700 dark:text-ink-300 uppercase tracking-wider">
+                        <div class="pt-2.5 border-t border-up-border-subtle space-y-2">
+                            <label class="block text-[11px] font-semibold text-up-text-secondary uppercase tracking-wider">
                                 Skema Poin Loyalitas Member:
                             </label>
-                            <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button
                                     type="button"
                                     wire:click="batalTukarPoin"
-                                    class="p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col gap-0.5 {{ $poinDitukar === 0 ? 'bg-up-primary/10 border-up-primary text-up-primary dark:text-white shadow-sm' : 'bg-white dark:bg-white/5 border-ink-200 dark:border-white/10 text-ink-600 dark:text-ink-400 hover:border-ink-300' }}"
+                                    class="min-h-[48px] p-3 rounded-xl border text-left transition-colors cursor-pointer flex flex-col gap-0.5 {{ $poinDitukar === 0 ? 'bg-up-primary/12 border-up-primary text-up-primary' : 'bg-up-bg-surface border-up-border text-up-text-secondary hover:border-up-border-strong' }}"
                                 >
-                                    <span class="text-xs font-bold flex items-center gap-1.5">
-                                        <span>🎁</span>
+                                    <span class="text-xs font-bold flex items-center gap-1.5 text-up-text">
+                                        <svg class="w-4 h-4 text-up-primary shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
                                         <span>Simpan Poin</span>
                                     </span>
-                                    <span class="text-[10px] opacity-80">Akumulasi saldo (tidak dipotong)</span>
+                                    <span class="text-[11px] text-up-text-muted">Akumulasi saldo (tidak dipotong)</span>
                                 </button>
                                 <button
                                     type="button"
                                     wire:click="tukarSemuaPoin"
-                                    class="p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col gap-0.5 {{ $poinDitukar > 0 ? 'bg-up-mint/15 border-up-mint text-up-mint dark:text-up-mint shadow-sm' : 'bg-white dark:bg-white/5 border-ink-200 dark:border-white/10 text-ink-600 dark:text-ink-400 hover:border-ink-300' }}"
+                                    class="min-h-[48px] p-3 rounded-xl border text-left transition-colors cursor-pointer flex flex-col gap-0.5 {{ $poinDitukar > 0 ? 'bg-up-mint/15 border-up-mint text-emerald-700 dark:text-emerald-400' : 'bg-up-bg-surface border-up-border text-up-text-secondary hover:border-up-border-strong' }}"
                                 >
-                                    <span class="text-xs font-bold flex items-center gap-1.5">
-                                        <span>🏷️</span>
+                                    <span class="text-xs font-bold flex items-center gap-1.5 text-up-text">
+                                        <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
                                         <span>Diskon dari Poin</span>
                                     </span>
-                                    <span class="text-[10px] opacity-80">Tukar jadi potongan belanja</span>
+                                    <span class="text-[11px] text-up-text-muted">Tukar jadi potongan belanja</span>
                                 </button>
                             </div>
 
                             @if($poinDitukar > 0)
-                                <div class="mt-2 p-3 rounded-xl bg-up-mint/10 border border-up-mint/20 space-y-2">
-                                    <div class="flex items-center justify-between text-xs">
-                                        <span class="text-ink-700 dark:text-ink-300">Poin Ditukar:</span>
+                                <div class="mt-2 p-3 rounded-xl bg-up-mint/12 border border-up-mint/25 space-y-2">
+                                    <div class="flex items-center justify-between text-xs gap-2">
+                                        <span class="text-up-text font-medium">Poin Ditukar:</span>
                                         <div class="flex items-center gap-2">
                                             <input
                                                 type="number"
                                                 wire:model.live.debounce.250ms="poinDitukar"
                                                 min="0"
                                                 max="{{ $saldoPoinKonsumen }}"
-                                                class="w-20 px-2 py-1 rounded-lg glass-input text-xs font-bold tabular-nums text-right border-ink-200/80 dark:border-white/10"
+                                                class="ui-input-native w-24 px-2.5 py-1.5 rounded-lg bg-up-bg-input border border-up-border text-base sm:text-xs font-bold tabular-nums text-right text-up-text min-h-[40px] sm:min-h-[34px]"
+                                                aria-label="Jumlah poin ditukar"
                                             />
-                                            <span class="text-ink-500 text-xs">pts</span>
+                                            <span class="text-up-text-muted text-xs">pts</span>
                                         </div>
                                     </div>
-                                    <div class="flex justify-between text-xs font-bold text-up-mint pt-1 border-t border-up-mint/20">
+                                    <div class="flex justify-between text-xs font-bold text-emerald-700 dark:text-emerald-400 pt-1.5 border-t border-up-mint/20">
                                         <span>Nilai Diskon Poin:</span>
                                         <span class="tabular-nums">-Rp {{ number_format($diskonPoin, 0, ',', '.') }}</span>
                                     </div>
-                                    <div class="flex justify-between items-center text-[10px] text-ink-400 pt-0.5">
+                                    <div class="flex justify-between items-center text-[11px] text-up-text-muted pt-0.5">
                                         <span>Rate: 1 poin = Rp {{ number_format($ratePoin) }}</span>
                                         <button type="button" wire:click="batalTukarPoin" class="text-up-red hover:underline font-semibold cursor-pointer">Batal Tukar</button>
                                     </div>
@@ -110,44 +117,37 @@
                             @endif
                         </div>
 
-                        <!-- Opsi Skema Mitra (Reseller / Agen) -->
                         @if($isMitra)
-                            <div class="pt-2.5 border-t border-ink-200/60 dark:border-white/5 space-y-2">
-                                <label class="block text-[11px] font-bold text-ink-700 dark:text-ink-300 uppercase tracking-wider">
+                            <div class="pt-2.5 border-t border-up-border-subtle space-y-2">
+                                <label class="block text-[11px] font-semibold text-up-text-secondary uppercase tracking-wider">
                                     Skema Reward Mitra ({{ strtoupper($customer->tipe_konsumen) }}):
                                 </label>
-                                <div class="grid grid-cols-2 gap-2">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button
                                         type="button"
                                         wire:click="setModeRewardMitra('diskon_langsung')"
-                                        class="p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col gap-0.5 {{ $modeRewardMitra === 'diskon_langsung' ? 'bg-up-mint/15 border-up-mint text-up-mint dark:text-up-mint shadow-sm' : 'bg-white dark:bg-white/5 border-ink-200 dark:border-white/10 text-ink-600 dark:text-ink-400 hover:border-ink-300' }}"
+                                        class="min-h-[52px] p-3 rounded-xl border text-left transition-colors cursor-pointer flex flex-col gap-0.5 {{ $modeRewardMitra === 'diskon_langsung' ? 'bg-up-mint/15 border-up-mint text-emerald-700 dark:text-emerald-400' : 'bg-up-bg-surface border-up-border text-up-text-secondary hover:border-up-border-strong' }}"
                                     >
-                                        <span class="text-xs font-bold flex items-center justify-between">
-                                            <span class="flex items-center gap-1.5">
-                                                <span>🏷️</span>
-                                                <span>Diskon Langsung</span>
-                                            </span>
+                                        <span class="text-xs font-bold flex items-center justify-between gap-2 text-up-text">
+                                            <span>Diskon Langsung</span>
                                             @if(($diskonTierTotal ?? 0) > 0)
-                                                <span class="text-[10px] font-black bg-up-mint/20 px-1.5 py-0.2 rounded">-Rp {{ number_format($diskonTierTotal / 1000) }}rb</span>
+                                                <span class="text-[11px] font-bold bg-up-mint/20 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded tabular-nums leading-snug">-Rp {{ number_format($diskonTierTotal / 1000) }}rb</span>
                                             @endif
                                         </span>
-                                        <span class="text-[10px] opacity-80">Harga dipotong langsung di kasir</span>
+                                        <span class="text-[11px] text-up-text-muted">Harga dipotong langsung di kasir</span>
                                     </button>
                                     <button
                                         type="button"
                                         wire:click="setModeRewardMitra('komisi_akumulasi')"
-                                        class="p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col gap-0.5 {{ $modeRewardMitra === 'komisi_akumulasi' ? 'bg-up-amber/15 border-up-amber text-up-amber dark:text-up-amber shadow-sm' : 'bg-white dark:bg-white/5 border-ink-200 dark:border-white/10 text-ink-600 dark:text-ink-400 hover:border-ink-300' }}"
+                                        class="min-h-[52px] p-3 rounded-xl border text-left transition-colors cursor-pointer flex flex-col gap-0.5 {{ $modeRewardMitra === 'komisi_akumulasi' ? 'bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-400' : 'bg-up-bg-surface border-up-border text-up-text-secondary hover:border-up-border-strong' }}"
                                     >
-                                        <span class="text-xs font-bold flex items-center justify-between">
-                                            <span class="flex items-center gap-1.5">
-                                                <span>💰</span>
-                                                <span>Simpan Komisi</span>
-                                            </span>
+                                        <span class="text-xs font-bold flex items-center justify-between gap-2 text-up-text">
+                                            <span>Simpan Komisi</span>
                                             @if(($potensiKomisiTotal ?? 0) > 0)
-                                                <span class="text-[10px] font-black bg-up-amber/30 px-1.5 py-0.2 rounded">+Rp {{ number_format($potensiKomisiTotal / 1000) }}rb</span>
+                                                <span class="text-[11px] font-bold bg-amber-500/25 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded tabular-nums leading-snug">+Rp {{ number_format($potensiKomisiTotal / 1000) }}rb</span>
                                             @endif
                                         </span>
-                                        <span class="text-[10px] opacity-80">Harga retail, selisih jadi saldo komisi</span>
+                                        <span class="text-[11px] text-up-text-muted">Harga retail, selisih jadi saldo komisi</span>
                                     </button>
                                 </div>
                             </div>
@@ -155,48 +155,51 @@
                     </div>
                 @endif
 
-                <!-- 2. DISKON MANUAL KASIR (OPSIONAL & DILINDUNGI OTORISASI OWNER/SUPERADMIN) -->
-                <div class="p-4 rounded-2xl bg-ink-50/70 dark:bg-white/[0.02] border border-ink-200/80 dark:border-white/10 space-y-3" x-data="{ openManual: {{ ($diskonPersen > 0 || $diskonNominal > 0) ? 'true' : 'false' }} }">
-                    <div class="flex items-center justify-between cursor-pointer" @click="openManual = !openManual">
-                        <div class="flex items-center gap-2">
-                            <span class="text-sm">🔒</span>
-                            <div>
-                                <span class="font-bold text-xs text-ink-900 dark:text-white">Diskon Manual Kasir (Khusus / Override)</span>
-                                <p class="text-[10px] text-ink-400">Opsional — memerlukan otorisasi Owner atau Super Admin</p>
+                {{-- 2. DISKON MANUAL KASIR (OTORISASI OWNER/SUPERADMIN) --}}
+                <div class="p-4 rounded-xl bg-up-bg-muted border border-up-border space-y-3" x-data="{ openManual: {{ ($diskonPersen > 0 || $diskonNominal > 0) ? 'true' : 'false' }} }">
+                    <button type="button" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer" @click="openManual = !openManual">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <svg class="w-4 h-4 text-up-amber shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                            <div class="min-w-0">
+                                <span class="font-bold text-xs text-up-text block">Diskon Manual Kasir (Khusus / Override)</span>
+                                <p class="text-[11px] text-up-text-muted">Opsional — memerlukan otorisasi Owner atau Super Admin</p>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 shrink-0">
                             @if($diskonPersen > 0 || $diskonNominal > 0)
-                                <span class="px-2 py-0.5 rounded-md bg-up-amber/20 text-up-amber text-[10px] font-bold">
+                                <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-400 text-[11px] font-semibold leading-snug">
                                     Aktif: {{ $diskonPersen > 0 ? $diskonPersen.'%' : 'Rp '.number_format($diskonNominal) }}
                                 </span>
                             @endif
-                            <span class="text-xs text-ink-400" x-text="openManual ? '▲' : '▼'"></span>
+                            <svg class="w-4 h-4 text-up-text-muted transition-transform duration-150" :class="openManual ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
                         </div>
-                    </div>
+                    </button>
 
-                    <div x-show="openManual" x-collapse class="pt-3 border-t border-ink-200/60 dark:border-white/5 space-y-3">
-                        <!-- Switch Tipe Diskon Manual -->
+                    <div x-show="openManual" x-cloak class="pt-3 border-t border-up-border-subtle space-y-3">
                         <div>
-                            <div class="grid grid-cols-2 gap-2 p-1 bg-ink-100 dark:bg-white/5 rounded-xl border border-ink-200/80 dark:border-white/10 mb-2">
+                            <div class="grid grid-cols-2 gap-1.5 p-1 bg-up-bg-surface rounded-xl border border-up-border mb-2.5">
                                 <button
                                     type="button"
                                     wire:click="$set('tipeDiskonPilihan', 'persen')"
-                                    class="py-1.5 px-3 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 {{ $tipeDiskonPilihan === 'persen' ? 'bg-white dark:bg-ink-900 text-up-primary shadow-sm' : 'text-ink-500 hover:text-ink-900 dark:hover:text-white' }}"
+                                    class="min-h-[40px] px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer {{ $tipeDiskonPilihan === 'persen' ? 'bg-up-primary text-white' : 'text-up-text-secondary hover:text-up-text' }}"
                                 >
-                                    <span>Persen (%)</span>
+                                    Persen (%)
                                 </button>
                                 <button
                                     type="button"
                                     wire:click="$set('tipeDiskonPilihan', 'nominal')"
-                                    class="py-1.5 px-3 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 {{ $tipeDiskonPilihan === 'nominal' ? 'bg-white dark:bg-ink-900 text-up-primary shadow-sm' : 'text-ink-500 hover:text-ink-900 dark:hover:text-white' }}"
+                                    class="min-h-[40px] px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer {{ $tipeDiskonPilihan === 'nominal' ? 'bg-up-primary text-white' : 'text-up-text-secondary hover:text-up-text' }}"
                                 >
-                                    <span>Nominal (Rp)</span>
+                                    Nominal (Rp)
                                 </button>
                             </div>
 
                             @if($tipeDiskonPilihan === 'persen')
-                                <div class="space-y-1.5">
+                                <div class="space-y-2">
                                     <div class="relative">
                                         <input
                                             type="number"
@@ -204,17 +207,17 @@
                                             min="0"
                                             max="100"
                                             step="0.5"
-                                            class="w-full px-3.5 py-2.5 rounded-xl glass-input text-lg font-black tabular-nums text-ink-900 dark:text-white border-ink-200/80 dark:border-white/15 focus:ring-2 focus:ring-up-amber/30 pr-9"
+                                            class="ui-input-native w-full px-3.5 py-2.5 rounded-xl bg-up-bg-input border border-up-border text-lg font-extrabold tabular-nums text-up-text min-h-[46px] pr-9 focus:outline-none focus:border-up-amber focus:ring-2 focus:ring-up-amber/25"
                                             placeholder="0"
                                         />
-                                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 font-bold text-ink-400 text-sm">%</span>
+                                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 font-bold text-up-text-muted text-sm">%</span>
                                     </div>
                                     <div class="grid grid-cols-5 gap-1.5">
                                         @foreach([3, 5, 10, 15, 20] as $presetP)
                                             <button
                                                 type="button"
                                                 wire:click="setPresetDiskonPersen({{ $presetP }})"
-                                                class="py-1.5 px-1 rounded-lg bg-ink-100 hover:bg-ink-200 dark:bg-white/5 dark:hover:bg-white/10 text-xs font-bold tabular-nums text-ink-800 dark:text-ink-200 border border-ink-200/80 dark:border-white/10 transition active:scale-95 cursor-pointer text-center"
+                                                class="min-h-[40px] px-1 rounded-lg bg-up-bg-surface hover:bg-up-border/50 text-xs font-bold tabular-nums text-up-text border border-up-border transition-transform active:scale-95 cursor-pointer text-center"
                                             >
                                                 {{ $presetP }}%
                                             </button>
@@ -222,13 +225,13 @@
                                     </div>
                                 </div>
                             @else
-                                <div class="space-y-1.5">
+                                <div class="space-y-2">
                                     <input
                                         type="text"
                                         inputmode="numeric"
                                         x-format-number
                                         wire:model.live.debounce.200ms="tempDiskonNominal"
-                                        class="w-full px-3.5 py-2.5 rounded-xl glass-input text-lg font-black tabular-nums text-ink-900 dark:text-white border-ink-200/80 dark:border-white/15 focus:ring-2 focus:ring-up-amber/30"
+                                        class="ui-input-native w-full px-3.5 py-2.5 rounded-xl bg-up-bg-input border border-up-border text-lg font-extrabold tabular-nums text-up-text min-h-[46px] focus:outline-none focus:border-up-amber focus:ring-2 focus:ring-up-amber/25"
                                         placeholder="0"
                                     />
                                     <div class="grid grid-cols-4 gap-1.5">
@@ -236,7 +239,7 @@
                                             <button
                                                 type="button"
                                                 wire:click="setPresetDiskonNominal({{ $presetN }})"
-                                                class="py-1.5 px-1 rounded-lg bg-ink-100 hover:bg-ink-200 dark:bg-white/5 dark:hover:bg-white/10 text-xs font-bold tabular-nums text-ink-800 dark:text-ink-200 border border-ink-200/80 dark:border-white/10 transition active:scale-95 cursor-pointer text-center"
+                                                class="min-h-[40px] px-1 rounded-lg bg-up-bg-surface hover:bg-up-border/50 text-xs font-bold tabular-nums text-up-text border border-up-border transition-transform active:scale-95 cursor-pointer text-center"
                                             >
                                                 {{ number_format($presetN / 1000) }}rb
                                             </button>
@@ -246,68 +249,65 @@
                             @endif
                         </div>
 
-                        <!-- Form Input Alasan Diskon Manual -->
                         <div>
-                            <label class="block text-[11px] font-semibold text-ink-600 dark:text-ink-400 mb-1">Alasan Diskon Manual (Opsional):</label>
+                            <label class="block text-[11px] font-semibold text-up-text-secondary mb-1">Alasan Diskon Manual (Opsional):</label>
                             <input
                                 type="text"
                                 wire:model="diskonManualAlasan"
                                 placeholder="Contoh: Promo khusus toko, Clearance sale, dll"
-                                class="w-full px-3 py-2 rounded-xl glass-input text-xs text-ink-900 dark:text-white border-ink-200/80 dark:border-white/15"
+                                class="ui-input-native w-full px-3 py-2 rounded-xl bg-up-bg-input border border-up-border text-base sm:text-xs text-up-text min-h-[44px] sm:min-h-[38px]"
                             />
                         </div>
 
-                        <!-- Verifikasi Otorisasi Super Admin / Owner -->
                         @php
                             $isOwnerSuperAdmin = $this->isUserOwnerOrSuperAdmin;
                         @endphp
 
                         @if($isOwnerSuperAdmin)
-                            <div class="p-2.5 rounded-xl bg-up-mint/10 border border-up-mint/30 flex items-center gap-2 text-xs text-up-mint">
-                                <span>🛡️</span>
+                            <div class="p-3 rounded-xl bg-up-mint/12 border border-up-mint/30 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                                 <span>Terotentikasi: Anda login sebagai <strong>{{ auth()->user()->name }}</strong> (Owner/Super Admin). Diskon dapat langsung disetujui.</span>
                             </div>
                         @else
-                            <div class="p-3 rounded-xl bg-up-amber/10 border border-up-amber/30 space-y-2">
-                                <div class="flex items-center gap-1.5 text-xs font-bold text-up-amber">
-                                    <span>🔐</span>
+                            <div class="p-3 rounded-xl bg-amber-500/12 border border-amber-500/30 space-y-2">
+                                <div class="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                                     <span>Otorisasi Owner / Super Admin Diperlukan</span>
                                 </div>
-                                <p class="text-[10px] text-ink-500 dark:text-ink-400">
+                                <p class="text-[11px] text-up-text-secondary">
                                     Kasir tidak diizinkan memberi diskon manual tanpa persetujuan Owner atau Super Admin.
                                 </p>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                                     <div>
-                                        <label class="block text-[10px] font-semibold text-ink-600 dark:text-ink-400 mb-0.5">Username / Email Owner</label>
+                                        <label class="block text-[11px] font-semibold text-up-text-secondary mb-1">Username / Email Owner</label>
                                         <input
                                             type="text"
                                             wire:model="diskonSupervisorAuth"
                                             autocomplete="username"
                                             placeholder="superadmin@bremspace.id"
-                                            class="w-full px-2.5 py-1.5 rounded-lg glass-input text-xs text-ink-900 dark:text-white border-ink-200/80 dark:border-white/15"
+                                            class="ui-input-native w-full px-3 py-2 rounded-xl bg-up-bg-input border border-up-border text-base sm:text-xs text-up-text min-h-[42px] sm:min-h-[36px]"
                                         />
                                     </div>
                                     <div>
-                                        <label class="block text-[10px] font-semibold text-ink-600 dark:text-ink-400 mb-0.5">Password Owner</label>
+                                        <label class="block text-[11px] font-semibold text-up-text-secondary mb-1">Password Owner</label>
                                         <input
                                             type="password"
                                             wire:model="diskonSupervisorPassword"
                                             autocomplete="current-password"
-                                            placeholder="••••••••"
-                                            class="w-full px-2.5 py-1.5 rounded-lg glass-input text-xs text-ink-900 dark:text-white border-ink-200/80 dark:border-white/15"
+                                            placeholder="Password"
+                                            class="ui-input-native w-full px-3 py-2 rounded-xl bg-up-bg-input border border-up-border text-base sm:text-xs text-up-text min-h-[42px] sm:min-h-[36px]"
                                         />
                                     </div>
                                 </div>
                             </div>
                         @endif
 
-                        <!-- Tombol Terapkan Diskon Manual -->
                         <div class="flex items-center justify-between pt-1">
                             @if($diskonPersen > 0 || $diskonNominal > 0)
                                 <button
                                     type="button"
                                     wire:click="resetDiskonLangsung"
-                                    class="text-xs text-up-red hover:underline font-semibold cursor-pointer"
+                                    class="text-xs text-up-red hover:underline font-semibold cursor-pointer min-h-[36px]"
                                 >
                                     Hapus Diskon Manual
                                 </button>
@@ -317,15 +317,15 @@
                             <button
                                 type="button"
                                 wire:click="terapkanDiskonLangsung"
-                                class="px-4 py-2 rounded-xl bg-up-primary hover:bg-up-primary/90 text-white font-bold text-xs shadow-md shadow-up-primary/20 cursor-pointer transition active:scale-95 flex items-center gap-1.5"
+                                class="min-h-[42px] px-4 py-2 rounded-xl bg-up-primary hover:bg-up-primary-dark text-white font-bold text-xs cursor-pointer transition-transform active:scale-[0.98]"
                             >
-                                <span>Setujui & Terapkan</span>
+                                Setujui &amp; Terapkan
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- 3. LIVE SIMULASI ESTIMASI TOTAL -->
+                {{-- 3. LIVE SIMULASI ESTIMASI TOTAL --}}
                 @php
                     $potonganSimulasiManual = 0.0;
                     if ($tipeDiskonPilihan === 'persen') {
@@ -338,42 +338,41 @@
                     $estimasiTotalAkhir = max(0.0, $subtotal - $potonganSimulasiManual - $diskonPartai - $diskonPoin);
                 @endphp
 
-                <div class="p-3.5 rounded-2xl bg-up-primary/5 border border-up-primary/20 space-y-1.5 text-xs">
-                    <div class="flex justify-between text-ink-600 dark:text-ink-400">
+                <div class="p-3.5 rounded-xl bg-up-primary/8 border border-up-primary/25 space-y-1.5 text-xs">
+                    <div class="flex justify-between text-up-text-secondary">
                         <span>Subtotal Keranjang:</span>
-                        <span class="font-bold tabular-nums text-ink-900 dark:text-white">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+                        <span class="font-bold tabular-nums text-up-text">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                     </div>
                     @if($diskonPartai > 0)
-                        <div class="flex justify-between text-up-mint font-semibold">
+                        <div class="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
                             <span>- Diskon Partai ({{ $alasanPartai ?: 'Otomatis' }}):</span>
                             <span class="tabular-nums">-Rp {{ number_format($diskonPartai, 0, ',', '.') }}</span>
                         </div>
                     @endif
                     @if($diskonPoin > 0)
-                        <div class="flex justify-between text-emerald-500 font-semibold">
+                        <div class="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
                             <span>- Tukar Poin Member ({{ number_format($poinDitukar) }} pts):</span>
                             <span class="tabular-nums">-Rp {{ number_format($diskonPoin, 0, ',', '.') }}</span>
                         </div>
                     @endif
                     @if($potonganSimulasiManual > 0)
-                        <div class="flex justify-between text-up-amber font-semibold">
+                        <div class="flex justify-between text-amber-600 dark:text-amber-400 font-semibold">
                             <span>- Diskon Manual Kasir:</span>
                             <span class="tabular-nums">-Rp {{ number_format($potonganSimulasiManual, 0, ',', '.') }}</span>
                         </div>
                     @endif
-                    <div class="flex justify-between text-ink-900 dark:text-white font-black pt-1.5 border-t border-up-primary/15 text-sm">
+                    <div class="flex justify-between text-up-text font-extrabold pt-2 border-t border-up-primary/20 text-sm">
                         <span>Estimasi Total Akhir:</span>
-                        <span class="text-up-mint tabular-nums">Rp {{ number_format($estimasiTotalAkhir, 0, ',', '.') }}</span>
+                        <span class="text-emerald-600 dark:text-emerald-400 tabular-nums">Rp {{ number_format($estimasiTotalAkhir, 0, ',', '.') }}</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Footer Modal Action -->
-            <div class="flex items-center gap-2 justify-end pt-3 border-t border-ink-200/70 dark:border-white/10 shrink-0">
+            <div class="px-5 py-3.5 border-t border-up-border bg-up-bg-surface flex justify-end shrink-0">
                 <button
                     type="button"
                     wire:click="closeDiskonModal"
-                    class="px-5 py-2.5 rounded-xl bg-ink-100 hover:bg-ink-200 dark:bg-white/5 dark:hover:bg-white/10 text-ink-700 dark:text-ink-300 font-semibold text-xs cursor-pointer min-h-[42px]"
+                    class="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-up-bg-muted hover:bg-up-border text-up-text font-semibold text-xs cursor-pointer transition-colors"
                 >
                     Tutup
                 </button>

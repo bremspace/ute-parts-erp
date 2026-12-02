@@ -10,7 +10,13 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/backoffice.js'],
             refresh: true,
             fonts: [
+                bunny('Plus Jakarta Sans', {
+                    weights: [600, 700, 800],
+                }),
                 bunny('Instrument Sans', {
+                    weights: [400, 500, 600, 700],
+                }),
+                bunny('JetBrains Mono', {
                     weights: [400, 500, 600],
                 }),
             ],
@@ -25,11 +31,11 @@ export default defineConfig({
             includeAssets: ['favicon.ico', 'robots.txt', 'icons/icon.svg', 'icons/icon-erp.svg', 'icons/icon-maskable.svg', 'icons/icon-192x192.png', 'icons/icon-512x512.png', 'manifest-backoffice.json'],
             manifest: {
                 id: '/',
-                name: 'Ute Parts — ERP, POS & Marketplace',
-                short_name: 'Ute Parts',
-                description: 'ERP, POS & Marketplace untuk sparepart & servis HP',
-                theme_color: '#4F46E5',
-                background_color: '#0B0F19',
+                name: 'Bremspace — ERP, POS & Marketplace',
+                short_name: 'Bremspace',
+                description: 'ERP, POS & Marketplace untuk suku cadang & servis HP',
+                theme_color: '#4338CA',
+                background_color: '#090D16',
                 display: 'standalone',
                 orientation: 'any',
                 scope: '/',

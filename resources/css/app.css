@@ -13,22 +13,32 @@
 @source '../../app/Livewire/**/*.blade.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     --color-up-primary: var(--up-primary);
     --color-up-primary-dark: var(--up-primary-dark);
+    --color-up-primary-fg: var(--up-primary-fg);
     --color-up-accent: var(--up-accent);
+    --color-up-accent-dark: color-mix(in srgb, var(--up-accent) 85%, #000000);
     --color-up-mint: var(--up-mint);
     --color-up-amber: var(--up-amber);
     --color-up-red: var(--up-red);
 
+    --color-up-bg: var(--up-bg-root);
     --color-up-bg-root: var(--up-bg-root);
     --color-up-bg-surface: var(--up-bg-surface);
     --color-up-bg-elevated: var(--up-bg-surface-elevated);
+    --color-up-bg-input: var(--up-bg-surface-elevated);
+    --color-up-bg-muted: color-mix(in srgb, var(--up-text-main) 6%, var(--up-bg-surface-elevated));
+    --color-up-bg-hover: color-mix(in srgb, var(--up-text-main) 8%, var(--up-bg-surface-elevated));
     --color-up-border: var(--up-border-subtle);
+    --color-up-border-subtle: var(--up-border-subtle);
     --color-up-border-strong: var(--up-border-strong);
     --color-up-text: var(--up-text-main);
+    --color-up-text-secondary: var(--up-text-muted);
     --color-up-text-muted: var(--up-text-muted);
     --color-up-text-faint: var(--up-text-faint);
 
@@ -62,15 +72,15 @@
 
     @keyframes laser {
         0% {
-            top: 5%;
-            opacity: 0.8;
+            transform: translateY(-42%);
+            opacity: 0.75;
         }
         50% {
             opacity: 1;
         }
         100% {
-            top: 92%;
-            opacity: 0.8;
+            transform: translateY(42%);
+            opacity: 0.75;
         }
     }
 
@@ -109,7 +119,7 @@
 /* Mobile Anti-Overflow & Flexible Layout Guard */
 html, body {
     max-width: 100vw;
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 /* Mobile platform baseline — sentuhan terasa native, bukan "web di HP". */

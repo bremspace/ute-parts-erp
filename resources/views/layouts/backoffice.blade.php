@@ -69,7 +69,7 @@
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:600,700,800|instrument-sans:400,500,600,700|jetbrains-mono:400,500,600&display=swap" rel="stylesheet" />
 
     <script src="{{ asset('js/print-agent.js') }}"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/backoffice.js'])
@@ -99,7 +99,7 @@
              x-transition:leave="transition-opacity ease-linear duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-ink-950/70 backdrop-blur-sm z-[60] md:hidden sidebar-backdrop"
+             class="fixed inset-0 bg-slate-950/65 z-[60] md:hidden sidebar-backdrop"
              @click="sidebarOpen = false"
              aria-hidden="true"
              :class="{ 'open': sidebarOpen }"></div>
@@ -114,7 +114,7 @@
             :class="[isMobile ? (sidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64') : (sidebarCollapsed ? 'sidebar-collapsed w-[4.75rem]' : 'w-64')]">
             <!-- Brand -->
             <div class="sidebar-brand h-16 flex items-center justify-between px-5 border-b border-[var(--up-border-subtle)]">
-                <x-prism.logo size="md" :with-text="true" mode="auto" subtitle="Backoffice ERP" text-class="sidebar-brand-text" href="/app/dashboard" />
+                <x-ui.logo size="md" :with-text="true" mode="auto" subtitle="Backoffice ERP" text-class="sidebar-brand-text" href="/app/dashboard" />
                 <button type="button" @click="sidebarOpen = false" class="md:hidden p-1.5 rounded-xl text-ink-400 hover:text-ink-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer" aria-label="Tutup menu">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -150,7 +150,7 @@
                 @if(request()->routeIs('setup.wizard'))
                     <div class="p-3.5 rounded-2xl bg-up-primary/10 border border-up-primary/20 space-y-2">
                         <div class="flex items-center gap-2 font-bold text-xs text-up-primary">
-                            <span class="w-2 h-2 rounded-full bg-up-primary animate-ping"></span>
+                            <span class="w-2 h-2 rounded-full bg-up-primary" aria-hidden="true"></span>
                             <span>Inisialisasi Sistem Aktif</span>
                         </div>
                         <p class="text-[11px] leading-relaxed text-ink-500 dark:text-ink-400">
@@ -229,7 +229,7 @@
                                     );
                                 @endphp
                                 @if($pendingOnlineCount > 0)
-                                    <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-up-primary/20 text-up-primary border border-up-primary/30">
+                                    <span class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-up-primary/20 text-up-primary border border-up-primary/30">
                                         {{ $pendingOnlineCount }}
                                     </span>
                                 @endif
@@ -248,7 +248,7 @@
                                     );
                                 @endphp
                                 @if($pendingReturCount > 0)
-                                    <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-up-red/20 text-up-red border border-up-red/30">
+                                    <span class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-up-red/20 text-up-red border border-up-red/30">
                                         {{ $pendingReturCount }}
                                     </span>
                                 @endif
@@ -464,7 +464,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                             </svg>
                             <span class="sidebar-label">HR & Payroll</span>
-                            <span class="sidebar-badge ml-auto text-[10px] font-mono text-ink-500 bg-black/10 dark:bg-white/10 dark:text-white/50 px-1.5 py-0.5 rounded">F3</span>
+                            <span class="sidebar-badge ml-auto text-[11px] font-mono text-ink-500 bg-black/10 dark:bg-white/10 dark:text-white/50 px-1.5 py-0.5 rounded">F3</span>
                             <svg class="sidebar-chevron ml-1.5 w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': isDropdownOpen('hr') }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
@@ -518,7 +518,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
                         </svg>
                         <span class="sidebar-label">Omnichannel</span>
-                        <span class="sidebar-badge ml-auto text-[9px] font-semibold text-up-mint bg-up-mint/10 border border-up-mint/20 px-1.5 py-0.5 rounded">Shopee</span>
+                        <span class="sidebar-badge ml-auto text-[11px] font-semibold text-up-mint bg-up-mint/10 border border-up-mint/20 px-1.5 py-0.5 rounded">Shopee</span>
                     </a>
                 </div>
                 @endcan
@@ -547,7 +547,7 @@
                             </svg>
                             <span class="sidebar-label">Approval &amp; Log</span>
                             @if($pendingApprovalCount > 0)
-                                <span class="sidebar-badge ml-auto text-[10px] font-extrabold text-white bg-up-red animate-pulse ring-2 ring-up-red/40 px-1.5 py-0.5 rounded">{{ $pendingApprovalCount }}</span>
+                                <span class="sidebar-badge ml-auto text-[11px] font-bold text-white bg-up-red px-1.5 py-0.5 rounded-full">{{ $pendingApprovalCount }}</span>
                             @endif
                             <svg class="sidebar-chevron {{ $pendingApprovalCount > 0 ? 'ml-1.5' : 'ml-auto' }} w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': isDropdownOpen('approval') }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -563,7 +563,7 @@
                                         <span>Inbox Approval</span>
                                     </div>
                                     @if($pendingApprovalCount > 0)
-                                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-up-red text-white">
+                                        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-up-red text-white">
                                             {{ $pendingApprovalCount }}
                                         </span>
                                     @endif
@@ -779,13 +779,13 @@
                             };
                         }
                     @endphp
-                    <h2 class="text-sm sm:text-base lg:text-xl font-bold text-ink-900 dark:text-white tracking-tight truncate max-w-[130px] xs:max-w-[200px] sm:max-w-none">{{ $resolvedHeader }}</h2>
+                    <h2 class="text-xl sm:text-2xl font-display font-bold text-ink-900 dark:text-white tracking-tight truncate max-w-[160px] xs:max-w-[220px] sm:max-w-none">{{ $resolvedHeader }}</h2>
                 </div>
 
                 <!-- Shortcuts, Install Button & Status Indicator -->
                 <div class="flex items-center gap-1 sm:gap-2 lg:gap-3 flex-shrink-0">
                     <div class="hidden sm:block">
-                        <x-prism.pwa-install-prompt variant="button" />
+                        <x-ui.pwa-install-prompt variant="button" />
                     </div>
 
                     @if(request()->routeIs('pos*'))
@@ -803,22 +803,19 @@
                         <div class="h-4 w-[1px] bg-black/10 dark:bg-white/10 hidden lg:block"></div>
                     @endif
 
-                    <!-- Online Status Indicator: Green Dot (Hidden label on mobile) -->
-                    <div class="flex items-center gap-1.5 text-xs font-medium text-up-mint px-1 py-1 flex-shrink-0" title="Status Database & Sistem Online">
-                        <span class="relative flex h-2 w-2 flex-shrink-0">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-up-mint opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-up-mint"></span>
-                        </span>
+                    <!-- Online Status Indicator: Static Mint Dot -->
+                    <div class="flex items-center gap-1.5 text-xs font-medium text-up-mint px-1 py-1 shrink-0" title="Status Database & Sistem Online">
+                        <span class="inline-flex rounded-full h-2 w-2 bg-up-mint shrink-0" aria-hidden="true"></span>
                         <span class="hidden sm:inline text-[11px] font-semibold">DB Online</span>
                     </div>
 
                     @if(config('sync.enabled'))
                         <!-- Hybrid Sync: status realtime + akses detail, tampil di semua halaman -->
-                        <x-prism.sync-badge :compact="true" :detail-url="route('sync.dashboard')" class="shrink-0" />
+                        <x-ui.sync-badge :compact="true" :detail-url="route('sync.dashboard')" class="shrink-0" />
 
                         <!-- Hybrid Sync Node Role Badge — selalu terlihat supaya jelas ini cloud atau client -->
-                        <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider {{ config('sync.node_role') === 'primary_store' ? 'bg-up-primary/10 text-up-primary border-up-primary/30' : 'bg-sky-500/10 text-sky-400 border-sky-500/30' }}" title="Node: {{ config('sync.node_id') }} ({{ config('sync.node_role') }})">
-                            <span>{{ config('sync.node_role') === 'primary_store' ? '🏪 Client · '.strtoupper((string) config('sync.node_id')) : '☁️ Cloud · '.strtoupper((string) config('app.name', 'UTEPARTS')) }}</span>
+                        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold uppercase tracking-wider {{ config('sync.node_role') === 'primary_store' ? 'bg-up-primary/10 text-up-primary border-up-primary/30' : 'bg-sky-500/10 text-sky-400 border-sky-500/30' }}" title="Node: {{ config('sync.node_id') }} ({{ config('sync.node_role') }})">
+                            <span>{{ config('sync.node_role') === 'primary_store' ? 'Client · '.strtoupper((string) config('sync.node_id')) : 'Cloud · '.strtoupper((string) config('app.name', 'BREMSPACE')) }}</span>
                         </div>
                     @endif
 
@@ -838,9 +835,9 @@
                     <div class="hidden sm:block relative flex-shrink-0" x-data="fontSizeManager()" @click.outside="open = false">
                         <button type="button" @click="open = !open"
                                 title="Ukuran Font" aria-label="Ukuran Font"
-                                class="p-1.5 sm:p-2 rounded-xl text-ink-500 hover:bg-black/5 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-white/5 dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center gap-0.5 sm:gap-1 min-w-[34px] min-h-[34px] sm:min-w-[38px] sm:min-h-[38px]">
-                            <span class="font-bold text-xs tracking-tighter">A<span class="text-[10px] font-normal">A</span></span>
-                            <span class="hidden md:inline-block text-[10px] uppercase font-mono px-1 py-0.2 rounded bg-black/5 dark:bg-white/10" x-text="size"></span>
+                                class="p-1.5 sm:p-2 rounded-xl text-ink-500 hover:bg-black/5 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-white/5 dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center gap-0.5 sm:gap-1 min-w-[38px] min-h-[38px]">
+                            <span class="font-bold text-xs tracking-tighter">A<span class="text-[11px] font-normal">A</span></span>
+                            <span class="hidden md:inline-block text-[11px] uppercase font-mono px-1 py-0.5 rounded bg-black/5 dark:bg-white/10" x-text="size"></span>
                         </button>
 
                         <div x-show="open" x-cloak
@@ -860,7 +857,7 @@
                                         :class="size === item.id ? 'font-bold text-up-primary' : 'text-ink-700 dark:text-ink-300'">
                                     <div class="flex items-center gap-2">
                                         <span x-text="item.label"></span>
-                                        <span class="text-[10px] text-ink-400 font-mono" x-text="'(' + item.px + ')'"></span>
+                                        <span class="text-[11px] text-ink-400 font-mono" x-text="'(' + item.px + ')'"></span>
                                     </div>
                                     <span x-show="size === item.id" class="w-1.5 h-1.5 rounded-full bg-up-primary"></span>
                                 </button>
@@ -949,7 +946,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                             </svg>
                         </div>
-                        <span class="mt-0.5 tracking-tight text-[10px] sm:text-[11px] truncate">Home</span>
+                        <span class="mt-0.5 tracking-tight text-[11px] truncate">Home</span>
                     </a>
 
                     @canany(['pos.view', 'pos.view-own', 'pos.create'])
@@ -960,7 +957,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                             </svg>
                         </div>
-                        <span class="mt-0.5 tracking-tight text-[10px] sm:text-[11px] truncate">Kasir</span>
+                        <span class="mt-0.5 tracking-tight text-[11px] truncate">Kasir</span>
                     </a>
                     @endcanany
 
@@ -973,7 +970,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
                         </div>
-                        <span class="mt-0.5 tracking-tight text-[10px] sm:text-[11px] truncate">Servis</span>
+                        <span class="mt-0.5 tracking-tight text-[11px] truncate">Servis</span>
                     </a>
                     @endcanany
 
@@ -985,7 +982,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                             </svg>
                         </div>
-                        <span class="mt-0.5 tracking-tight text-[10px] sm:text-[11px] truncate">WMS</span>
+                        <span class="mt-0.5 tracking-tight text-[11px] truncate">WMS</span>
                     </a>
                     @endcan
 
@@ -996,7 +993,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </div>
-                        <span class="mt-0.5 tracking-tight text-[10px] sm:text-[11px] truncate">Menu</span>
+                        <span class="mt-0.5 tracking-tight text-[11px] truncate">Menu</span>
                     </button>
                 </nav>
             </div>
@@ -1011,37 +1008,45 @@
 
     <!-- [T-29] Modal Ganti Cabang — panggil API AUTH-02 lalu reload penuh agar semua modul re-query cabang baru -->
     <div id="branch-switcher-modal" x-cloak x-show="branchModal" x-transition.opacity
-         class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+         role="dialog" aria-modal="true"
+         class="ui-v2 fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 sm:p-4"
          @keydown.escape.window="branchModal = false"
          x-data="branchSwitcher()">
-        <div class="w-full max-w-sm glass-panel p-6 rounded-3xl relative" @click.outside="branchModal = false">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-black/10 dark:border-white/10">
-                <h3 class="text-lg font-bold text-ink-900 dark:text-white">Pilih Cabang Aktif</h3>
-                <button type="button" @click="branchModal = false" class="text-ink-400 hover:text-ink-900 dark:hover:text-white cursor-pointer p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5" aria-label="Tutup">✕</button>
+        <div class="w-full max-w-sm bg-up-bg-surface border border-up-border p-5 sm:p-6 rounded-t-2xl sm:rounded-2xl shadow-2xl relative text-up-text pb-[env(safe-area-inset-bottom)] sm:pb-6" @click.outside="branchModal = false">
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-up-border-subtle">
+                <h3 class="text-lg font-display font-bold text-up-text">Pilih Cabang Aktif</h3>
+                <button type="button" @click="branchModal = false" class="w-11 h-11 min-h-[44px] min-w-[44px] sm:w-9 sm:h-9 sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center text-up-text-muted hover:text-up-text cursor-pointer rounded-xl hover:bg-up-bg-hover transition-colors" aria-label="Tutup">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
 
-            <p class="text-xs text-ink-500 dark:text-ink-400 mb-3">Cabang aktif akan dipakai Dashboard, POS, WMS, dan modul lain.</p>
+            <p class="text-xs text-up-text-secondary mb-3">Cabang aktif akan dipakai Dashboard, POS, WMS, dan modul lain.</p>
 
             <div class="space-y-2">
                 @foreach($__cabangAksesList as $cb)
                     <button type="button"
                             @click="switchBranch({{ $cb->id }})"
-                            class="w-full text-left px-4 py-3 rounded-xl border transition-[background-color,border-color,transform] duration-140 cursor-pointer active:scale-[0.98]
+                            class="w-full min-h-[44px] text-left px-4 py-3 rounded-xl border transition-[background-color,border-color,transform] duration-150 cursor-pointer active:scale-[0.98]
                                     {{ session('cabang_id') == $cb->id
-                                        ? 'bg-up-primary/15 border-up-primary/50 text-up-primary dark:text-white font-bold'
-                                        : 'bg-black/[0.03] border-black/10 text-ink-800 hover:bg-black/[0.07] dark:bg-white/[0.03] dark:border-white/10 dark:text-ink-200 dark:hover:bg-white/[0.07]' }}"
+                                        ? 'bg-up-primary/12 border-up-primary/45 text-up-primary font-bold'
+                                        : 'bg-up-bg-elevated border-up-border text-up-text hover:bg-up-bg-hover' }}"
                             :disabled="switchingBranch === {{ $cb->id }}">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2">
                             <span class="text-sm font-bold">{{ $cb->nama }}</span>
-                            <span class="text-[10px] font-mono text-ink-400">{{ $cb->kode }}</span>
+                            <span class="text-[11px] font-mono text-up-text-muted">{{ $cb->kode }}</span>
                         </div>
                         @if($cb->alamat)
-                            <span class="text-[11px] text-ink-400 block mt-0.5 truncate">{{ $cb->alamat }}</span>
+                            <span class="text-[11px] text-up-text-secondary block mt-0.5 truncate">{{ $cb->alamat }}</span>
                         @endif
                         @if(session('cabang_id') == $cb->id)
-                            <span class="text-[10px] text-up-mint font-bold mt-1 block">● Aktif</span>
+                            <span class="inline-flex items-center gap-1.5 text-[11px] text-up-mint font-bold mt-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-up-mint" aria-hidden="true"></span>
+                                Aktif
+                            </span>
                         @endif
-                        <span x-show="switchingBranch === {{ $cb->id }}" class="text-[10px] text-up-amber font-bold mt-1 block">⟳ Beralih...</span>
+                        <span x-show="switchingBranch === {{ $cb->id }}" class="text-[11px] text-up-amber font-bold mt-1 block">Beralih...</span>
                     </button>
                 @endforeach
             </div>

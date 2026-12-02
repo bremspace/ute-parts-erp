@@ -11,6 +11,7 @@ use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Wms\Models\Brand;
 use App\Modules\Wms\Models\Produk;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -427,8 +428,8 @@ class CartCheckout extends Component
                 $shippingData
             );
 
-            // Simpan titik lokasi konsumen untuk transaksi berikutnya.
-            if ($latitude !== null) {
+            // Simpan titik lokasi konsumen untuk transaksi berikutnya bila kolom tersedia.
+            if ($latitude !== null && Schema::hasColumns('pelanggan', ['latitude', 'longitude'])) {
                 $customer->update(['latitude' => $latitude, 'longitude' => $longitude]);
             }
 

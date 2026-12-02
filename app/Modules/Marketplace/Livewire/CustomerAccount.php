@@ -15,6 +15,7 @@ use App\Modules\Servis\Models\TiketServis;
 use App\Support\NomorTeleponIndonesia;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -457,9 +458,12 @@ class CustomerAccount extends Component
             'telepon' => $teleponBaru,
             'tanggal_lahir' => ! empty($this->tanggalLahir) ? $this->tanggalLahir : null,
             'alamat' => ! empty($this->alamat) ? trim($this->alamat) : null,
-            'latitude' => $latitude,
-            'longitude' => $longitude,
         ];
+
+        if (Schema::hasColumns('pelanggan', ['latitude', 'longitude'])) {
+            $updateData['latitude'] = $latitude;
+            $updateData['longitude'] = $longitude;
+        }
 
         if ($this->avatarUpload) {
             $path = $this->avatarUpload->store('avatars/customers', 'public');

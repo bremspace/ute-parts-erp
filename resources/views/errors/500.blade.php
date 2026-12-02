@@ -7,16 +7,16 @@
     <link rel="icon" type="image/svg+xml" href="{{ app(\App\Modules\Crm\Services\KonfigurasiService::class)->getAppFavicon() ?: asset('icons/icon.svg') }}">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:600,700,800|instrument-sans:400,500,600,700&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#090D16] text-ink-100 font-sans antialiased min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
     <div class="w-full max-w-md relative z-10 text-center">
         <div class="mb-5 flex justify-center">
-            <x-prism.logo size="md" :with-text="true" mode="dark" subtitle="Pemulihan Sistem" :href="url('/')" />
+            <x-ui.logo size="md" :with-text="true" mode="dark" subtitle="Pemulihan Sistem" :href="url('/')" />
         </div>
 
-        <div class="glass-panel p-8 rounded-3xl relative overflow-hidden border border-white/10 shadow-2xl">
+        <div class="ui-v2 bg-up-bg-surface p-6 sm:p-8 rounded-2xl relative overflow-hidden border border-up-border shadow-2xl">
             <div class="circuit-line absolute top-0 left-0 w-full h-[2px]"></div>
 
             <span class="inline-block text-5xl font-black text-up-amber mb-2">500</span>

@@ -3,6 +3,61 @@
 Semua ringkasan task yang selesai dari `implement-plan.md` (pasca-MVP).
 Format: `[Fase X] T-XX — ringkasan`.
 
+## 2026-12-02 — [Fase 4] Rebuild UI/UX Modul Servis, Kanban Teknisi & Tracking Publik
+
+- **Dekomposisi Papan Servis (`servis-board.blade.php` & 5 Partial Modal)**:
+  - Pecah monolit `servis-board.blade.php` (3.374 baris) menjadi orkestrator Kanban/List responsif (~600 baris) + 5 partial modal lazy (`@if(...)` + `@teleport('body')`): `modal-terima-dan-pelanggan`, `modal-estimasi-dan-progress`, `modal-detail-tiket`, `modal-bayar-dan-part`, dan `modal-komplain-dan-pembatalan`.
+  - Tambahkan quick-filter **Chip Status (8 state mesin status servis)** di layar mobile `<1024px`, ganti `<x-prism.*>` ke `<x-ui.*>`, hilangkan seluruh `backdrop-blur`, `animate-pulse`, `transition-all`, emoji Unicode, serta teks `<12px` (`text-[9px]`/`text-[10px]`/`text-[11px]`).
+- **Redesign Tracking Publik & Dashboard Komplain (`tracking-publik.blade.php`, `komplain-dashboard.blade.php`)**:
+  - Hilangkan `nested-cards`, `skipped-heading`, dan `flat-type-hierarchy` pada `tracking-publik.blade.php` dengan hirarki `h1 -> h2 -> h3` yang jelas, divider hairline, modal penolakan di luar kartu utama, tombol aksi `>=48px`, dan `font-mono tabular-nums`.
+  - Refactor `komplain-dashboard.blade.php` ke `.ui-v2` Light+Dark dengan kartu daftar responsif mobile dan `tabular-nums`.
+- **Verifikasi**:
+  - Static grep anti-pattern (`0` hits), Laravel Pint (`ok`), `npm run build` + `php artisan view:cache` (`www-data`) sukses, dan PHPUnit `ServisStateMachineTest`, `ServisTrackingKonsumenTest`, `ServisBoardEstimasiKunciTest`, `ServisTerimaUnitTest`, `ServisKomplainTest`, `ServisViewRoleTest`, `ServisKanbanHistoriDanScrollTest` (**61/61 passed**, 254 assertions).
+
+## 2026-12-02 — [Marketplace Audit] Fix HTTP 500 `/shop`, Schema Resilience & Optimasi Query
+
+- **Root Cause `/shop` HTTP 500 (`ShopPage.php`, `uteparts_db`)**:
+  - `ShopPage::render()` menjalankan query `cabang` dengan kolom `latitude`/`longitude` tanpa guard saat migrasi koordinat belum dijalankan di MySQL lokal (`uteparts_db` memiliki 10 migrasi pending).
+  - Tambahkan helper `getTokoLocations()` dengan fallback aman `QueryException` di `ShopPage.php`, serta guard `Schema::hasColumns(...)` pada penyimpanan koordinat di `CartCheckout.php`, `CustomerAccount.php`, dan `OrderService.php`.
+  - Jalankan 10 migrasi pending di `uteparts_db` (`php artisan migrate --force`) hingga seluruh tabel koordinat, identitas pelanggan, `hybrid_sync_*`, dan `jurnal_rel_key` sinkron.
+- **Optimasi Query & Hilangkan N+1 (`ShopPage.php`, `ShopController.php`)**:
+  - Gabungkan pemetaan daftar model HP (`hpModelList` + `TipeHp::whereHas` + `Produk::model_kompatibel`) ke satu cache `shop.hp.merged-models.v1` dengan deduplikasi hash map, menghilangkan duplikasi pemanggilan `getHpModelListProperty()` dan loop O(N²).
+  - Hilangkan N+1 query stok varian per item pada `ShopPage::addToCart()` / `beliLangsung()` via `resolveFirstInStockVariantId()` (1 query `GROUP BY sku_variant_id`), serta pada `ShopController::produkDetail()` dengan menghitung ulang stok varian & total langsung dari koleksi `$stokRows`.
+- **Verifikasi**:
+  - `php artisan test` 12 suite Marketplace & Smoke (`79` tests, `387` assertions): seluruhnya **passed**.
+  - Live HTTP probe 17 endpoint Marketplace (`/shop`, `/shop/{slug}`, `/shop/kategori/*`, `/shop/tipe/*`, `/booking-servis`, `/estimasi-biaya`, `/panduan*`, `/cart`, `/checkout`, `/tracking`, `/account*`, `/api/shop/*`): seluruhnya **HTTP 200**.
+
+## 2026-12-02 — [Fase 3] Rebuild UI/UX Modul WMS, Master Produk, Stok, PO & Cetak
+
+- **Dekomposisi Master Produk (`produk-tab.blade.php` & `partials/produk/*`)**:
+  - Pecah monolit `produk-tab.blade.php` menjadi orkestrator ringkas + 4 partial modular (`toolbar-and-drawer`, `bulk-action-bar`, `table-and-grid`, `form-produk-shared`, `modals-produk`), mengganti seluruh `<x-prism.*>`, `backdrop-blur`, `transition-all`, dan popover `<th>` dengan `.ui-v2` Light+Dark, `<x-ui.drawer>` filter lanjutan + `<x-ui.active-filter-chips>`, `<x-ui.modal>` lazy-mount, serta panel preferensi kolom/custom filter & tampilan kartu responsif mobile.
+- **Dashboard, Stok, Monitoring Harga, Serial Number & Pencarian Produk**:
+  - Konsolidasi quick-action bar `wms-dashboard.blade.php` ke 1 DOM responsif, serta rebuild `stok-tab`, `monitoring-harga-tab`, `laporan-nomor-seri`, dan `product-search-modal` memakai primitif `<x-ui.data-table>` + `mobileCards`, input anti-zoom `text-base sm:text-xs`, target sentuh `>=44px`, dan `tabular-nums`.
+- **7 Tab Operasional & Pengadaan WMS (`transfer`, `opname`, `cycle-count`, `histori-pengadaan`, `po`, `grn`, `return-pembelian`)**:
+  - Rebuild seluruh daftar, filter stepper, panel scan barcode, dan modal detail ke `.ui-v2` + `<x-ui.modal>`/`<x-ui.searchable-select>`, serta ekstraksi `partials/shared/modal-profil-supplier.blade.php` untuk PO & Retur Pembelian dan partial modal per modul (`partials/{po,grn,retur}/modals-*`).
+- **Workspace Import/Export & Import Foto Massal (`import-export-page`, `import-foto-page`, `partials/import/*`)**:
+  - Pecah `import-export-page.blade.php` menjadi orkestrator + 4 tab (`tab-import`, `tab-atribut`, `tab-foto`, `tab-export`) dan konsolidasikan preview serta laporan status foto ke partial bersama (`foto-preview`, `foto-status-and-report`) dengan tampilan kartu mobile dan bebas animasi dekoratif/blur/emoji.
+- **Template Cetak & Barcode Thermal (`barcode-label`, `po-print`, `po-print-penolakan`, `grn-print`, `retur-pembelian-print`)**:
+  - Perbaikan kontras WCAG AA (`#047857`, `#4338CA`), hierarki heading (`h2`), skala font layar, serta pemisahan aturan cetak thermal di `@media print`.
+- **Verifikasi**:
+  - Static grep anti-pattern & scan emoji Unicode (`0` hits), Laravel Pint (`ok`), `npm run build` + `php artisan view:cache` sukses, `impeccable detect --json resources/views/modules/wms` (`0` errors, `0` non-font warnings), dan PHPUnit WMS + regresi **892/892 passed** (`5525` assertions).
+
+## 2026-12-01 — [Fase 0] Fondasi Design System, Komponen Inti UI, Global Shell, Auth, Errors & Partials
+
+- **Token CSS & Tipografi (`resources/css/{app.css,palettes.css,prism-tokens.css}`, `vite.config.js`, `resources/js/{app.js,theme.js}`)**:
+  - Tambahkan font display `Plus Jakarta Sans` & mono `JetBrains Mono` di `vite.config.js`, sinkronkan `@theme` tokens (`--color-up-primary-fg`, `--color-up-bg-*`, `--color-up-text-secondary`, `--color-up-border-subtle`) serta `--up-primary-fg` di ke-11 tema `palettes.css` (dark & light) agar kontras tombol utama minimal WCAG AA.
+  - Hapus pemaksaan global mobile `button { min-height: 44px; min-width: 44px }` dan `backdrop-filter: blur(...)` di `.sidebar-backdrop`, gerbang efek hover di `@media (hover: hover) and (pointer: fine)`, tambahkan `@media (prefers-reduced-motion: reduce)` & `@media (prefers-reduced-transparency: reduce)`, serta lindungi komponen baru dengan scope `.ui-v2` & `.ui-input-native`.
+  - Refactor `window.showToast` agar aman XSS (`textContent`), bebas `backdrop-blur-2xl`/`animate-ping`/`animate-pulse`/`transition-all`, serta memakai `scaleX` GPU progress bar.
+  - Sinkronkan branding PWA & halaman fallback offline (`public/manifest.json`, `public/manifest-backoffice.json`, `public/offline.html`) ke identitas **Bremspace** tanpa purple glow, blur, atau dependency eksternal.
+- **Konsolidasi Pustaka Komponen (`resources/views/components/ui/*` & forwarder `resources/views/components/prism/*`, root `customer-picker`/`pattern-lock`)**:
+  - Refactor seluruh 10 primitif inti (`button`, `card`, `badge`, `empty-state`, `skeleton`, `modal`, `drawer`, `data-table`, `input`, `select`) dan 13 komponen domain (`tier-badge`, `stock-gauge`, `active-filter-chips`, `customer-picker`, `pattern-lock`, `logo`, `sync-badge`, `device-access-modal`, `barcode-scan-input`, `dual-scroll`, `pwa-install-prompt`, `searchable-multi-select`, `searchable-select`) pada satu sumber tunggal `components/ui/`, dengan alias kompatibilitas penuh di `components/prism/`.
+  - Hilangkan `backdrop-blur*`, `transition-all`, `ease-in` leave, decorative `animate-ping`/`animate-pulse`, purple glow gradients, teks fungsional `<11px`, karakter `✕`/`✓` non-SVG, dan pastikan input mobile `>=16px` (`text-base sm:text-sm`).
+- **Global Shell Layouts, Auth, Errors & Partials (`resources/views/layouts/*`, `auth/*`, `errors/*`, `partials/*`)**:
+  - Update `layouts/{backoffice,marketplace,mobile-kiosk}`: viewport `viewport-fit=cover, interactive-widget=resizes-content` (cabut larangan zoom `user-scalable=no` di kiosk), hentikan marquee ticker & pulsing dots, hapus stacked blur/nested card di dropdown marketplace & modal cabang, upgrade label mobile dock ke `>=11px`, serta perbaiki hierarki heading backoffice (`text-xl sm:text-2xl`).
+  - Audit & rebuild `auth/*` (`login`, `customer-login`, `customer-register`, `customer-activate`, `two-factor-challenge`, `two-factor-setup`), `errors/{403,404,500,database-connect}` (bebas `cdn.tailwindcss.com`, `cramped-padding`, kontras `>=4.5:1`), serta `partials/{peta-printer,printer-hardware-section,riwayat-modal,thermal-receipt-modal}` (hapus emoji & perbaiki preview teks `>=11px`).
+- **Dokumentasi & Diagnostics (`DESIGN.md`, `.impeccable/design.json`, `docs/prd/PRD-Refactor-Rebuild-UI-UX-Bremspace.md`)**:
+  - Terbitkan PRD 16 fase dan sinkronkan `DESIGN.md` + sidecar `.impeccable/design.json` schema v2 dengan path aktual komponen UI.
+
 ## 2026-11-30 — Penyelarasan Installer & Dokumentasi dengan GitHub `main`
 
 - **Sumber instalasi tunggal:** seluruh installer (Docker client, Docker umum, VPS, image host) dan README sekarang secara eksplisit memakai `https://github.com/bremspace/ute-parts-erp` branch `main` sebagai satu-satunya sumber.
@@ -3788,3 +3843,29 @@ EOF
 - Cloud: token image-host bisa dilihat dengan verifikasi password akun + tombol **Backfill Ke Host** yang memanggil `images:backfill-to-host`.
 - Command `images:backfill-to-host` meng-upload foto lama `/storage/produk/...` ke host gambar dengan nama SKU, lalu mengupdate `gambar`/`foto`.
 - Test Pint & PHPStan PASS. Error 500 POS sebelumnya tetap tidak ter-reproduksi; transaksi tersimpan (post-commit).
+
+## 2026-12-01 — Refactor & Rebuild UI/UX (Fase 0 Fondasi + Fase 1 Modul POS) ✅
+
+- **PRD & Desain Sistem**: Ditetapkan roadmap rebuild multi-fase pada `docs/prd/PRD-Refactor-Rebuild-UI-UX-Bremspace.md` (standar Light+Dark `.ui-v2`, anti-AI-slop, target sentuh mobile `>=44x44px`, font `>=11px`, `0 backdrop-blur`/`transition-all`/emoji).
+- **Fase 0 — Fondasi Global**: Konsolidasi token `--up-*` & primitif `<x-ui.*>`, perapihan font Vite (`Plus Jakarta Sans`, `Instrument Sans`, `JetBrains Mono`), upgrade toast solid tanpa blur, optimasi viewport & dock mobile di layout.
+- **Fase 1 — Modul POS Kasir, Online Orders, Retur & Riwayat (`pos`)**:
+  - Pecah `pos-kasir.blade.php` (dari 2.757 -> 793 baris orkestrator + 5 partials terstruktur: `kasir-top-bar`, `kasir-search-pane`, `kasir-cart-items`, `kasir-customer-summary`, `kasir-sticky-checkout-bar`, `sn-control`; hapus `<style>` override, duplikasi 3x loop DOM keranjang menjadi 1x responsif, hapus `hidden` dead pills & `<details>`, perbaiki `bukaTambahPelangganModal` -> `openPelangganBaru`).
+  - Rebuild 11 modal POS (`payment-modal` 2-kolom desktop + bottom-sheet mobile, `kas`, `mutasi-kas`, `pelanggan-baru`, `transaksi-ditahan`, `void-transaksi`, `diskon`, `riwayat-transaksi`, `offline-actions`, `pesanan-online`, `bayar-servis`) dengan overlay solid `bg-slate-950/75`, `role="dialog" aria-modal="true"`, safe-area bottom padding, dan tombol tutup SVG `>=44x44px`.
+  - Rebuild halaman turunan & split `riwayat-transaksi-index.blade.php` (dari 2.959 -> 479 baris + 7 tab partials di `partials/riwayat-tabs/` + 2 modal di `modals/`), `pesanan-online-index.blade.php`, `retur-penjualan-index.blade.php`, serta `label-pengiriman-print.blade.php` (CSP nonce script + `Instrument Sans` + SVG).
+  - Optimasi inline DI loop di `kasir-search-pane` & `kasir-customer-summary`; update assertion CSS modal di `tests/Feature/PosFase2FixTest.php`.
+- **Verifikasi**: `npm run build` PASS, `./vendor/bin/pint --test --dirty` PASS, Blade regex audit (0 `<x-prism.*>`, 0 `backdrop-blur`, 0 `transition-all`, 0 Unicode emoji, 0 `text-[8-10px]`), dan total **259 test (1.633 assertions) PASS** pada suite unit/feature POS, Retur, Riwayat, Online, Thermal Print, dan Route Smoke.
+- **Catatan**: `impeccable detect --json resources/views/modules/pos` mencatat `0` error pada seluruh Livewire views & modals, dengan `1` warning `overused-font` khusus pada standalone print popup `label-pengiriman-print.blade.php`.
+
+## 2026-12-02 — Refactor & Rebuild UI/UX (Fase 2 Modul Marketplace & Web Konsumen) ✅
+
+- **Storefront Katalog, Detail & Checkout (`marketplace`)**:
+  - Ekstrak `partials/catalog-hero.blade.php` (Opsi A Compact Hero koheren Light+Dark `.ui-v2`, dukung semua mode CMS `hero_standard`, `carousel_replace` `aspect-[16/9]`, `hero_and_carousel`) & `partials/product-card-item.blade.php` (1x loop DOM responsif `grid`/`list`/`compact`, hapus triple DOM duplication, `tabular-nums`, `aspect-square`, `decoding="async"`).
+  - Rebuild `shop-catalog.blade.php`, `shop-detail.blade.php`, `cart-checkout.blade.php`, `partials/catalog-search-suggestions.blade.php`, `partials/product-image-preview.blade.php`, `partials/cart-quick-products.blade.php`, dan `partials/cart-quick-search.blade.php` ke `.ui-v2` Light+Dark (`bg-up-bg-surface`, `text-base sm:text-xs` input mobile, target sentuh `>=44px`, hapus `backdrop-blur`, `transition-all`, Unicode emoji, serta inline container lookup di dalam loop).
+- **Akun Konsumen, Pembayaran Duitku & Layanan Publik**:
+  - Pecah `customer-account.blade.php` (1.726 -> 507 baris orkestrator + 9 partials di `partials/account/`: `tab-orders`, `tab-notifikasi`, `tab-servis`, `tab-komisi`, `tab-membership`, `tab-sesi`, `tab-profil`, `modal-duitku-pay`, `modal-order-detail`), migrasi `<x-prism.*>` -> `<x-ui.*>`, dan perbaiki tag penutup `</div>` yang hilang di `tab-komisi`.
+  - Rebuild `booking-servis.blade.php` (`<x-ui.pattern-lock>`), `estimasi-biaya-servis.blade.php`, `panduan-index.blade.php`, dan `panduan-detail.blade.php` (`max-w-[72ch]` measure).
+- **Backoffice CMS Storefront**:
+  - Pecah `web-konsumen-settings.blade.php` (2.309 -> 223 baris orkestrator + 11 partials di `partials/settings/`: `tab-hero`, `tab-banner`, `tab-stok`, `tab-branding`, `tab-kontak`, `tab-pembayaran`, `tab-panduan`, `tab-review`, `tab-faq`, `tab-preview`, `modals`) dengan token `.ui-v2` Light+Dark dan perbaiki bug penutupan `</div>` pada `tab-branding`.
+- **Verifikasi**: `npm run build` (`vite v8.3.8`) PASS (`1.83s`), `impeccable detect --json resources/views/modules/marketplace` mencatat `0` error & `0` warning (69 advisory), `./vendor/bin/pint --test --dirty` PASS, `php artisan view:cache` PASS, Blade audit `0` `<x-prism.*>` / `backdrop-blur` / `transition-all` / emoji / `text-[8-10px]`, dan **188 test (838 assertions) PASS** di 24 file Feature suite Marketplace, Servis Booking, Duitku, Auth Konsumen, Omnichannel, RBAC & Route Smoke.
+
+
