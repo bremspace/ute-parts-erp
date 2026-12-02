@@ -822,6 +822,17 @@
                         </a>
                     @endcanany
 
+                    @can('wms.create')
+                        @if(request()->is('app/wms/produk*'))
+                            <button type="button"
+                                    onclick="window.Livewire && Livewire.dispatch('wms-produk-modal')"
+                                    class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--up-mint)] text-ink-950 text-[11px] font-bold hover:opacity-90 active:scale-95 transition cursor-pointer whitespace-nowrap"
+                                    title="Tambah produk baru">
+                                <span class="text-sm leading-none">+</span><span>Tambah Produk</span>
+                            </button>
+                        @endif
+                    @endcan
+
                     @if(config('sync.enabled'))
                         {{-- Tanpa remote URL badge hanya menunjukkan "No URL" — tidak membantu di header. --}}
                         @if(config('sync.remote_url'))
