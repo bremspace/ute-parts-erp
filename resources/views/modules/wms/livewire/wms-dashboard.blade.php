@@ -25,7 +25,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <!-- Tab-specific Quick Action (Desktop) -->
             <div class="hidden lg:flex items-center gap-2 flex-shrink-0">
-                @if(in_array($activeTab, ['produk', 'stok']))
+                @if($activeTab === 'stok')
                     <div class="flex items-center gap-2">
                         {{-- Atur Rak sekarang ada di top bar (berdampingan dengan DB Online). --}}
                         @can('wms.create')
@@ -73,7 +73,7 @@
 
             <!-- Tab-specific Quick Action (Mobile/Tablet) -->
             <div class="lg:hidden w-full flex-shrink-0">
-                @if(in_array($activeTab, ['produk', 'stok']))
+                @if($activeTab === 'stok')
                     <div class="flex items-center gap-2 w-full">
                         {{-- Atur Rak sekarang ada di top bar (berdampingan dengan DB Online). --}}
                         @can('wms.create')
