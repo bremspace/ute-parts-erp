@@ -1,5 +1,5 @@
 param(
-    [string]$TargetDir = (Join-Path $env:USERPROFILE 'Documents\BremspaceBackups'),
+    [string]$TargetDir = (Join-Path $env:USERPROFILE 'Documents\UTEDatabaseBackups'),
     [int]$KeepDays = 7,
     [string]$RemoteUrl = 'https://uteparts.id',
     [string]$ApiSecret = ''

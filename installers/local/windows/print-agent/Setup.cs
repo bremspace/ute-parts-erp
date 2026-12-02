@@ -3,17 +3,17 @@ using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 
-namespace Bremspace.PrintAgent.Setup
+namespace UTE.PrintAgent.Setup
 {
     internal static class SetupProgram
     {
         [STAThread]
         private static void Main()
         {
-            string temp = Path.Combine(Path.GetTempPath(), "BremspacePrintAgentSetup_" + Guid.NewGuid().ToString("N"));
+            string temp = Path.Combine(Path.GetTempPath(), "UTEPrintAgentSetup_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);
 
-            Extract("BremspacePrintAgent.exe", Path.Combine(temp, "BremspacePrintAgent.exe"));
+            Extract("UTEPrintAgent.exe", Path.Combine(temp, "UTEPrintAgent.exe"));
             Extract("install.ps1", Path.Combine(temp, "install.ps1"));
             Extract("uninstall.ps1", Path.Combine(temp, "uninstall.ps1"));
 

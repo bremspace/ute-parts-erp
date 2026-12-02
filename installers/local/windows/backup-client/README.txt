@@ -1,7 +1,7 @@
 BACKUP CLOUD → PC (OTOMATIS)
 
 CARA PALING MUDAH (APLIKASI TRAY)
-- Instal: jalankan installers/local/windows/backup-app/dist/BremspaceBackupSetup.exe
+- Instal: jalankan installers/local/windows/backup-app/dist/UTEDatabaseBackupSetup.exe
 - Ikon muncul di system tray. Klik kanan:
   * Cek Sekarang
   * Pengaturan... (interval menit/jam, jalankan saat dibuka, jalankan saat ditutup,
@@ -27,15 +27,15 @@ CARA PASANG
    SYNC_NODE_ID=<id node client>
 2. Jalankan:
    powershell -ExecutionPolicy Bypass -File install-backup-task.ps1
-3. Tugas Windows "Bremspace Cloud Backup" jalan tiap 03:30 & 14:00.
-4. Shortcut Start Menu "Cek Backup Bremspace" — klik untuk cek & buka folder backup.
+3. Tugas Windows "UTE Database Backup" jalan tiap 03:30 & 14:00.
+4. Shortcut Start Menu "Cek UTE Database Backup" — klik untuk cek & buka folder backup.
 
 UJI MANUAL
 powershell -ExecutionPolicy Bypass -File auto-backup.ps1
 
 HASIL
-- File masuk ke: Documents\BremspaceBackups
-- Log: Documents\BremspaceBackups\backup.log
+- File masuk ke: Documents\UTEDatabaseBackups
+- Log: Documents\UTEDatabaseBackups\backup.log
 - Backup lebih tua dari 7 hari otomatis dihapus.
 - File diverifikasi ukuran + SHA256 sebelum disimpan.
 
