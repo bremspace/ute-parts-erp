@@ -5,10 +5,12 @@ namespace App\Modules\Rbac\Livewire;
 use App\Models\User;
 use App\Modules\Akunting\Models\AkunCOA;
 use App\Modules\Akunting\Services\PajakService;
+use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Models\TierMembership;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Marketplace\Services\DuitkuService;
 use App\Modules\Marketplace\Services\WebKonsumenService;
+use App\Modules\Notifikasi\Jobs\KirimNotifikasiJob;
 use App\Modules\Notifikasi\Models\NotifikasiKeluar;
 use App\Modules\Notifikasi\Services\OpenWaManagerService;
 use App\Modules\Notifikasi\Services\WaTemplateService;
@@ -311,6 +313,7 @@ class SettingsRbac extends Component
         'wa_device_id' => '',
         'wa_session' => '',
         'wa_test_number' => '',
+        'wa_test_name' => '',
         'wa_auto_notif_transaksi' => true,
         'wa_auto_notif_servis' => true,
 
@@ -363,6 +366,20 @@ class SettingsRbac extends Component
 
     /** @var array<int, array<string, mixed>> Riwayat WA terbaru untuk panel status. */
     public array $waRecentLogs = [];
+
+    /** Tab aktif halaman WA: server | template | log. */
+    public string $waTab = 'server';
+
+    /** Filter log WA: semua | gagal | antrean | terkirim | dimatikan. */
+    public string $waLogFilter = 'semua';
+
+    /** Setup lanjutan (token, QR, sesi baru) disembunyikan agar halaman tidak ribet. */
+    public bool $waAdvancedOpen = false;
+
+    public string $waResendMessage = '';
+
+    /** Ringkasan cepat untuk tab bar halaman WA. */
+    public array $waRingkasan = ['server' => 0, 'aktif' => 0, 'sehat' => 0, 'gagal' => 0, 'antrean' => 0];
 
     /** Indikator aman untuk frontend bahwa token WA sudah tersimpan (tanpa mengirim rahasia). */
     public bool $waTokenConfigured = false;
@@ -1411,6 +1428,8 @@ class SettingsRbac extends Component
             $this->integrasiForm['wa_url'] = $savedWa['url'] ?? 'https://api.fonnte.com/send';
             $this->integrasiForm['wa_device_id'] = $savedWa['device_id'] ?? '';
             $this->integrasiForm['wa_session'] = $savedWa['session'] ?? '';
+            $this->integrasiForm['wa_test_name'] = (string) ($savedWa['wa_test_name'] ?? '');
+            $this->integrasiForm['wa_test_number'] = (string) ($savedWa['wa_test_number'] ?? '');
             $this->integrasiForm['wa_auto_notif_transaksi'] = (bool) ($savedWa['auto_notif_transaksi'] ?? true);
             $this->integrasiForm['wa_auto_notif_servis'] = (bool) ($savedWa['auto_notif_servis'] ?? true);
             $this->waMode = (string) ($savedWa['mode'] ?? WhatsAppGatewayService::MODE_PRIMARY);
@@ -1471,6 +1490,8 @@ class SettingsRbac extends Component
         if (is_array($envOpenWa) && filled($envOpenWa['api_key'] ?? null)) {
             $this->integrasiForm['wa_session'] = $this->integrasiForm['wa_session'] ?: (string) ($envOpenWa['session'] ?? '');
         }
+
+        $this->refreshWaRingkasan();
 
         $savedDuitku = $config->get('duitku_gateway_config');
         if (is_array($savedDuitku)) {
@@ -1742,28 +1763,123 @@ class SettingsRbac extends Component
         $this->waTokenConfigured = $this->resolveWaToken() !== '';
     }
 
-    /** Muat 8 log WA terbaru untuk panel status/error di halaman integrasi. */
+    /** Muat log WA terbaru untuk panel log: nama penerima, nomor utuh, status, error. */
     public function refreshWaRecentLogs(): void
     {
-        $this->waRecentLogs = NotifikasiKeluar::query()
-            ->where('tipe', 'wa')
-            ->latest()
-            ->limit(8)
-            ->get()
-            ->map(function (NotifikasiKeluar $log): array {
-                $event = (string) ($log->payload['wa_template'] ?? '');
-                $label = app(WaTemplateService::class)->event($event)['label'] ?? ($log->judul ?: 'WA');
+        $statusMap = [
+            'gagal' => ['gagal'],
+            'antrean' => ['pending'],
+            'terkirim' => ['terkirim'],
+            'dimatikan' => ['terlewat'],
+        ];
 
-                return [
-                    'id' => $log->id,
-                    'label' => $label,
-                    'status' => (string) $log->status,
-                    'tujuan' => $this->maskNomor((string) ($log->tujuan ?? '')),
-                    'error' => (string) ($log->error ?? ''),
-                    'waktu' => optional($log->created_at)->format('d M Y H:i:s'),
-                ];
-            })
-            ->all();
+        $query = NotifikasiKeluar::query()->where('tipe', 'wa');
+        if (isset($statusMap[$this->waLogFilter])) {
+            $query->whereIn('status', $statusMap[$this->waLogFilter]);
+        }
+
+        $logs = $query->latest()->limit(40)->get();
+
+        $pelangganIds = $logs->pluck('pelanggan_id')->filter()->unique()->all();
+        $namaPelanggan = $pelangganIds === []
+            ? collect()
+            : Pelanggan::whereIn('id', $pelangganIds)->pluck('nama', 'id');
+
+        $this->refreshWaRingkasan();
+
+        $this->waRecentLogs = $logs->map(function (NotifikasiKeluar $log) use ($namaPelanggan): array {
+            $event = (string) ($log->payload['wa_template'] ?? '');
+            $label = app(WaTemplateService::class)->event($event)['label'] ?? ($log->judul ?: 'WA');
+
+            $nama = (string) ($log->payload['nama_penerima'] ?? $log->payload['wa_vars']['nama'] ?? '');
+            if ($nama === '' && $log->pelanggan_id) {
+                $nama = (string) ($namaPelanggan[$log->pelanggan_id] ?? '');
+            }
+            if ($nama === '') {
+                $nama = 'Penerima umum';
+            }
+
+            return [
+                'id' => $log->id,
+                'label' => $label,
+                'nama' => $nama,
+                'status' => (string) $log->status,
+                'tujuan' => (string) ($log->tujuan ?? '-'),
+                'tujuan_mask' => $this->maskNomor((string) ($log->tujuan ?? '')),
+                'error' => (string) ($log->error ?? ''),
+                'waktu' => optional($log->created_at)->format('d M Y H:i:s'),
+                'konten' => (string) ($log->konten ?? ''),
+                'bisa_resend' => $log->status !== 'terkirim',
+            ];
+        })->all();
+    }
+
+    public function refreshWaRingkasan(): void
+    {
+        $sehat = 0;
+        foreach ($this->waServerStatus as $status) {
+            if ($status['ok'] ?? false) {
+                $sehat++;
+            }
+        }
+
+        $this->waRingkasan = [
+            'server' => count($this->waServers),
+            'aktif' => collect($this->waServers)->filter(fn ($s) => (bool) ($s['enabled'] ?? false))->count(),
+            'sehat' => $sehat,
+            'gagal' => NotifikasiKeluar::where('tipe', 'wa')->where('status', 'gagal')->count(),
+            'antrean' => NotifikasiKeluar::where('tipe', 'wa')->where('status', 'pending')->count(),
+        ];
+    }
+
+    public function setWaTab(string $tab): void
+    {
+        if (! in_array($tab, ['server', 'template', 'log'], true)) {
+            return;
+        }
+
+        $this->waTab = $tab;
+        if ($tab === 'log') {
+            $this->refreshWaRecentLogs();
+        }
+    }
+
+    public function setWaLogFilter(string $filter): void
+    {
+        if (! in_array($filter, ['semua', 'gagal', 'antrean', 'terkirim', 'dimatikan'], true)) {
+            return;
+        }
+
+        $this->waLogFilter = $filter;
+        $this->refreshWaRecentLogs();
+    }
+
+    /** Kirim ulang pesan WA yang gagal / tertahan / sengaja dimatikan. */
+    public function resendWaLog(int $id): void
+    {
+        if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin mengirim ulang WA.')) {
+            return;
+        }
+
+        $log = NotifikasiKeluar::where('tipe', 'wa')->find($id);
+        if (! $log) {
+            $this->waResendMessage = 'Log #'.$id.' tidak ditemukan.';
+
+            return;
+        }
+
+        if ($log->status === 'terkirim') {
+            $this->waResendMessage = 'Log #'.$id.' sudah terkirim, tidak perlu kirim ulang.';
+
+            return;
+        }
+
+        $log->update(['status' => 'pending', 'error' => null]);
+        KirimNotifikasiJob::dispatch($log->id);
+
+        $this->waResendMessage = 'Pesan #'.$id.' masuk antrean kirim ulang.';
+        $this->dispatch('alert', ['type' => 'success', 'message' => $this->waResendMessage]);
+        $this->refreshWaRecentLogs();
     }
 
     public function previewWaTemplate(?string $event = null): void
@@ -1925,6 +2041,7 @@ class SettingsRbac extends Component
                 'wa_template' => $event,
                 'wa_test' => true,
                 'wa_render_source' => $service->isCustomized($event) ? 'kustom' : 'referensi',
+                'nama_penerima' => trim((string) ($this->integrasiForm['wa_test_name'] ?? '')) ?: (auth()->user()->name ?? 'Admin'),
             ],
             'status' => $hasil['ok'] ? 'terkirim' : 'gagal',
             'error' => $hasil['ok'] ? null : $hasil['error'],
@@ -2218,7 +2335,9 @@ class SettingsRbac extends Component
             'integrasiForm.wa_session.required_if' => 'ID Sesi OpenWA wajib diisi atau jalankan Setup Otomatis.',
         ]);
 
-        $pesan = '🔔 *Uji Coba WhatsApp Gateway '.config('app.name', 'Bremspace')." ERP*\n\nKoneksi WhatsApp Gateway berhasil terhubung dengan sistem.\n\n📅 Waktu: ".now()->format('d M Y H:i:s')."\n👤 Diuji oleh: ".auth()->user()->name."\n\n_Pesan ini dikirim otomatis oleh sistem._";
+        $namaUji = trim((string) ($this->integrasiForm['wa_test_name'] ?? ''));
+        $sapaan = $namaUji !== '' ? "Halo {$namaUji},\n\n" : '';
+        $pesan = '🔔 *Uji Coba WhatsApp Gateway '.config('app.name', 'Bremspace')." ERP*\n\n{$sapaan}Koneksi WhatsApp Gateway berhasil terhubung dengan sistem.\n\n📅 Waktu: ".now()->format('d M Y H:i:s')."\n👤 Diuji oleh: ".auth()->user()->name."\n\n_Pesan ini dikirim otomatis oleh sistem._";
 
         $hasil = app(WhatsAppGatewayService::class)->kirimDenganConfig([
             'provider' => $this->integrasiForm['wa_provider'],
@@ -2237,6 +2356,7 @@ class SettingsRbac extends Component
             'payload' => [
                 'wa_test' => true,
                 'provider' => $this->integrasiForm['wa_provider'],
+                'nama_penerima' => $namaUji !== '' ? $namaUji : (auth()->user()->name ?? 'Admin'),
             ],
             'status' => $hasil['ok'] ? 'terkirim' : 'gagal',
             'error' => $hasil['ok'] ? null : $hasil['error'],
@@ -2334,6 +2454,8 @@ class SettingsRbac extends Component
             'session' => $this->integrasiForm['wa_session'],
             'auto_notif_transaksi' => $autoTransaksi,
             'auto_notif_servis' => $autoServis,
+            'wa_test_name' => (string) ($this->integrasiForm['wa_test_name'] ?? ''),
+            'wa_test_number' => (string) ($this->integrasiForm['wa_test_number'] ?? ''),
             'mode' => $this->waMode,
             'servers' => $this->normalizeWaServersForSave(),
         ], 'Konfigurasi WhatsApp Gateway');
@@ -2425,6 +2547,55 @@ class SettingsRbac extends Component
     }
 
     /** Simpan SATU server saja, tanpa perlu menekan Simpan Pengaturan global. */
+    public function toggleWaAdvanced(): void
+    {
+        $this->waAdvancedOpen = ! $this->waAdvancedOpen;
+    }
+
+    /** Tulis seluruh daftar server (dipakai toggle aktif & hapus) agar langsung tersimpan. */
+    private function persistWaServers(): void
+    {
+        $config = app(KonfigurasiService::class);
+        $saved = $config->get('wa_gateway_config');
+        $saved = is_array($saved) ? $saved : [];
+        $saved['servers'] = $this->normalizeWaServersForSave();
+        $saved['mode'] = $this->waMode;
+        $config->set('wa_gateway_config', $saved, 'Konfigurasi WhatsApp Gateway');
+
+        // Token plaintext tidak boleh tertinggal di state publik Livewire.
+        foreach ($this->waServers as $i => $server) {
+            if ((string) ($server['token'] ?? '') !== '') {
+                $this->waServers[$i]['token'] = '';
+                $this->waServers[$i]['token_tersimpan'] = true;
+            }
+        }
+    }
+
+    /** Checklist server: klik sekali, status aktif/nonaktif langsung tersimpan. */
+    public function toggleWaServer(int $index): void
+    {
+        if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin mengubah server WhatsApp.')
+            || ! isset($this->waServers[$index])) {
+            return;
+        }
+
+        if (trim((string) ($this->waServers[$index]['url'] ?? '')) === '') {
+            $this->waGatewayMessage = 'Isi URL server terlebih dahulu sebelum mengaktifkannya.';
+
+            return;
+        }
+
+        $this->waServers[$index]['enabled'] = ! (bool) ($this->waServers[$index]['enabled'] ?? false);
+        $this->persistWaServers();
+
+        $label = (string) ($this->waServers[$index]['label'] ?? ('Server '.($index + 1)));
+        $this->waGatewayMessage = $this->waServers[$index]['enabled']
+            ? "Server {$label} AKTIF — sekarang dipakai untuk mengirim WA."
+            : "Server {$label} NONAKTIF — tidak dipakai untuk mengirim WA.";
+        $this->dispatch('alert', ['type' => 'success', 'message' => $this->waGatewayMessage]);
+        $this->refreshWaRingkasan();
+    }
+
     public function simpanWaServer(int $index): void
     {
         if (! $this->boleh('pengaturan.manage') || ! isset($this->waServers[$index]) || ! is_array($this->waServers[$index])) {
@@ -2473,6 +2644,7 @@ class SettingsRbac extends Component
         }
         $this->resetErrorBag();
         $this->waGatewayMessage = 'Server '.$normalized['label'].' tersimpan. Token terenkripsi dan langsung dipakai pengiriman.';
+        $this->refreshWaRingkasan();
     }
 
     public function tambahWaServer(): void
@@ -2489,6 +2661,7 @@ class SettingsRbac extends Component
             'priority' => count($this->waServers) + 1,
             'sessions' => [],
         ];
+        $this->refreshWaRingkasan();
     }
 
     public function hapusWaServer(int $index): void
@@ -2503,6 +2676,10 @@ class SettingsRbac extends Component
         } elseif ($this->waServerRevealIndex !== null && $this->waServerRevealIndex > $index) {
             $this->waServerRevealIndex--;
         }
+        $this->persistWaServers();
+        $this->waGatewayMessage = 'Server dihapus dari daftar.';
+        $this->dispatch('alert', ['type' => 'success', 'message' => $this->waGatewayMessage]);
+        $this->refreshWaRingkasan();
     }
 
     /** Ambil daftar sesi dari server OpenWA tersebut (boleh VPS lain). */
@@ -2564,6 +2741,7 @@ class SettingsRbac extends Component
         $this->waGatewayMessage = $result['ok']
             ? 'Server '.$id.' sehat.'
             : 'Server '.$id.': '.(string) $result['error'];
+        $this->refreshWaRingkasan();
     }
 
     public function revealWaServerKey(int $index): void
@@ -2655,15 +2833,43 @@ class SettingsRbac extends Component
 
             return;
         }
+        $labelServer = (string) ($this->waServers[$index]['label'] ?? 'server');
+        $namaUji = trim((string) ($this->integrasiForm['wa_test_name'] ?? ''));
+        $sapaan = $namaUji !== '' ? "Halo {$namaUji},\n\n" : '';
+        $pesan = '🔔 *Uji gateway '.config('app.name')." — {$labelServer}*\n\n{$sapaan}Pesan uji dari server {$labelServer} berhasil diproses.\n\n📅 ".now()->format('d M Y H:i:s');
+
         $hasil = app(WhatsAppGatewayService::class)->kirimDenganConfig([
             'provider' => WhatsAppGatewayService::PROVIDER_OPENWA,
             'url' => (string) $this->waServers[$index]['url'],
             'token' => $token,
             'session' => $sessionId,
-        ], $tujuan, '🔔 Uji gateway '.config('app.name').' — '.(string) ($this->waServers[$index]['label'] ?? 'server'));
+        ], $tujuan, $pesan);
+
+        NotifikasiKeluar::create([
+            'tipe' => 'wa',
+            'kategori' => 'sistem',
+            'tujuan' => $tujuan,
+            'judul' => 'Uji Server: '.$labelServer,
+            'konten' => $pesan,
+            'payload' => [
+                'wa_test' => true,
+                'server_id' => (string) ($this->waServers[$index]['id'] ?? ''),
+                'nama_penerima' => $namaUji !== '' ? $namaUji : (auth()->user()->name ?? 'Admin'),
+            ],
+            'status' => $hasil['ok'] ? 'terkirim' : 'gagal',
+            'error' => $hasil['ok'] ? null : $hasil['error'],
+            'user_id' => auth()->id(),
+        ]);
+
         $this->waGatewayMessage = $hasil['ok']
-            ? 'Uji kirim berhasil lewat '.(string) ($this->waServers[$index]['label'] ?? 'server').'.'
+            ? 'Uji kirim berhasil ke '.$this->maskNomor($tujuan).' lewat '.$labelServer.'.'
             : 'Uji kirim gagal: '.(string) $hasil['error'];
+        $this->dispatch('alert', [
+            'type' => $hasil['ok'] ? 'success' : 'error',
+            'message' => $this->waGatewayMessage,
+        ]);
+        $this->refreshWaRecentLogs();
+        $this->refreshWaRingkasan();
     }
 
     // ── OpenWA Management Methods ───────────────────────────────────────

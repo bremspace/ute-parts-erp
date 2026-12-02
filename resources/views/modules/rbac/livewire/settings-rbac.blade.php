@@ -3980,6 +3980,61 @@
                 <!-- Main Form (Col Span 2) -->
                 <div class="lg:col-span-2 space-y-6">
                     @if($isub === '' || $isub === 'wa')
+                    @php $waShowAll = ($isub === ''); @endphp
+                    <!-- ===== Halaman WA: 3 langkah jelas ===== -->
+                    <div class="p-3 sm:p-4 rounded-2xl glass-panel border border-white/10 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <h2 class="text-sm sm:text-base font-bold text-white">WhatsApp Gateway</h2>
+                                <p class="text-[11px] text-ink-400 mt-0.5">Urutan kerja: pilih server aktif → atur isi pesan → pantau & kirim ulang yang gagal.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 text-[10px] font-bold shrink-0">
+                                <span class="px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-ink-300">{{ $waRingkasan['server'] }} server</span>
+                                <span class="px-2 py-1 rounded-lg bg-up-mint/15 border border-up-mint/25 text-up-mint">{{ $waRingkasan['aktif'] }} aktif</span>
+                                <span class="px-2 py-1 rounded-lg bg-up-primary/15 border border-up-primary/25 text-up-primary">{{ $waRingkasan['sehat'] }} sehat</span>
+                                @if($waRingkasan['gagal'] > 0)
+                                    <span class="px-2 py-1 rounded-lg bg-up-red/15 border border-up-red/25 text-up-red">{{ $waRingkasan['gagal'] }} gagal</span>
+                                @endif
+                            </div>
+                        </div>
+                        @if(! $waShowAll)
+                        <div class="flex flex-wrap gap-2" role="tablist" aria-label="Bagian pengaturan WhatsApp">
+                            @foreach([
+                                'server' => ['🖥️', '1. Server & Uji Kirim', 'Centang server aktif, cek koneksi, kirim WA uji'],
+                                'template' => ['✉️', '2. Template Pesan', 'Nyalakan/matikan & edit isi pesan otomatis'],
+                                'log' => ['📋', '3. Log & Kirim Ulang', 'Lihat yang gagal, nama & nomor penerima, resend'],
+                            ] as $tabKey => $tabInfo)
+                                <button type="button" wire:click="setWaTab('{{ $tabKey }}')" role="tab"
+                                        aria-selected="{{ $waTab === $tabKey ? 'true' : 'false' }}"
+                                        class="px-3 py-2 rounded-xl border text-left cursor-pointer transition min-h-[44px] {{ $waTab === $tabKey ? 'bg-up-primary/15 border-up-primary/40' : 'bg-white/5 border-white/10 hover:border-white/25' }}">
+                                    <span class="block text-xs font-bold {{ $waTab === $tabKey ? 'text-up-primary' : 'text-white' }}">{{ $tabInfo[0] }} {{ $tabInfo[1] }}</span>
+                                    <span class="block text-[10px] text-ink-400 mt-0.5">{{ $tabInfo[2] }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                        @else
+                        <p class="text-[10px] text-ink-400">Tampilan «Semua Integrasi» — ketiga bagian (Server, Template, Log) ditampilkan berurutan. Buka <code class="font-mono text-up-primary">sub=wa</code> untuk tampilan bertab yang lebih ringkas.</p>
+                        @endif
+                    </div>
+
+                    @if($waShowAll || $waTab === 'server')
+                    <!-- Nomor uji dipakai semua tombol "Uji Kirim" di bawah -->
+                    <div class="p-3 sm:p-4 rounded-2xl bg-up-amber/[0.06] border border-up-amber/25">
+                        <p class="text-xs font-bold text-white mb-2">📲 Nomor untuk uji kirim</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-ink-300 mb-1">Nama penerima (opsional)</label>
+                                <input type="text" wire:model="integrasiForm.wa_test_name" placeholder="Mis. Pak Budi / Kasir Toko" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" />
+                                <p class="text-[10px] text-ink-400 mt-1">Nama ini muncul di pesan uji & log.</p>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-ink-300 mb-1">Nomor WhatsApp tujuan uji *</label>
+                                <input type="text" wire:model="integrasiForm.wa_test_number" placeholder="08xxxxxxxxxx atau 628xxxxxxxxxx" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" />
+                                <p class="text-[10px] text-ink-400 mt-1">Dipakai tombol <strong class="text-white">Uji Kirim</strong> pada tiap server di bawah.</p>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Multi Gateway WhatsApp -->
                     <x-prism.glass-card title="Multi Gateway WhatsApp (Multi VPS)" subtitle="Beberapa server OpenWA di VPS berbeda, masing-masing bisa punya banyak sesi. Pilih mana yang dipakai.">
                         <div class="space-y-3">
@@ -4000,27 +4055,36 @@
                             </div>
 
                             @forelse($waServers as $i => $server)
-                                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
-                                    <div class="flex flex-wrap items-center gap-2 justify-between">
-                                        <div class="flex items-center gap-2">
-                                            <label class="flex items-center gap-1 text-[10px] font-bold text-ink-400 uppercase cursor-pointer">
-                                                <input type="checkbox" wire:model="waServers.{{ $i }}.enabled" class="accent-up-primary" /> Aktif
-                                            </label>
-                                            <input type="text" wire:model="waServers.{{ $i }}.label" placeholder="Label server (mis. VPS Jakarta)" class="px-2.5 py-1.5 rounded-lg glass-input text-xs font-bold" />
-                                            @if(($waServerStatus[$server['id'] ?? ''] ?? null) !== null)
-                                                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold border {{ ($waServerStatus[$server['id']]['ok'] ?? false) ? 'bg-up-mint/15 text-up-mint border-up-mint/25' : 'bg-up-red/15 text-up-red border-up-red/25' }}">
-                                                    {{ ($waServerStatus[$server['id']]['ok'] ?? false) ? 'SEHAT' : 'GAGAL' }}
+                                @php
+                                    $serverAktif = (bool) ($server['enabled'] ?? false);
+                                    $serverSehat = isset($waServerStatus[$server['id'] ?? '']) ? (bool) ($waServerStatus[$server['id']]['ok'] ?? false) : null;
+                                @endphp
+                                <div class="p-3 rounded-xl border space-y-3 {{ $serverAktif ? 'bg-up-mint/[0.04] border-up-mint/25' : 'bg-white/[0.02] border-white/10' }}">
+                                    <!-- Baris 1: status aktif + nama server -->
+                                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+                                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                            <button type="button" wire:click="toggleWaServer({{ $i }})" role="switch" aria-checked="{{ $serverAktif ? 'true' : 'false' }}" title="Klik untuk menyalakan / mematikan server ini" class="inline-flex items-center gap-2 cursor-pointer shrink-0 group">
+                                                <span class="w-5 h-5 rounded-md border-2 flex items-center justify-center text-[11px] font-black leading-none transition {{ $serverAktif ? 'bg-up-mint border-up-mint text-ink-950' : 'bg-white/5 border-white/25 text-transparent group-hover:border-white/50' }}">✓</span>
+                                                <span class="text-[11px] font-bold {{ $serverAktif ? 'text-up-mint' : 'text-ink-400' }}">{{ $serverAktif ? 'AKTIF' : 'NONAKTIF' }}</span>
+                                            </button>
+                                            <input type="text" wire:model="waServers.{{ $i }}.label" placeholder="Nama server (mis. VPS Jakarta)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg glass-input text-xs font-bold" />
+                                            @if($serverSehat !== null)
+                                                <span class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-bold border {{ $serverSehat ? 'bg-up-mint/15 text-up-mint border-up-mint/25' : 'bg-up-red/15 text-up-red border-up-red/25' }}">
+                                                    {{ $serverSehat ? '● SEHAT' : '● GAGAL' }}
                                                 </span>
+                                            @else
+                                                <span class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-bold border bg-white/5 text-ink-400 border-white/10">BELUM DICEK</span>
                                             @endif
                                         </div>
                                         <div class="flex flex-wrap gap-1.5">
-                                            <button type="button" wire:click="simpanWaServer({{ $i }})" wire:loading.attr="disabled" class="px-2 py-1 rounded-lg bg-up-mint/15 hover:bg-up-mint/25 border border-up-mint/25 text-[10px] font-bold text-up-mint cursor-pointer">Simpan Server</button>
-                                            <button type="button" wire:click="cekWaServer({{ $i }})" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-ink-200 cursor-pointer">Cek</button>
-                                            <button type="button" wire:click="muatSesiWaServer({{ $i }})" wire:loading.attr="disabled" class="px-2 py-1 rounded-lg bg-up-primary/15 hover:bg-up-primary/25 border border-up-primary/25 text-[10px] font-bold text-up-primary cursor-pointer">Muat Sesi</button>
-                                            <button type="button" wire:click="ujiWaServer({{ $i }})" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-ink-200 cursor-pointer">Uji Kirim</button>
-                                            <button type="button" wire:click="hapusWaServer({{ $i }})" class="px-2 py-1 rounded-lg bg-up-red/10 hover:bg-up-red/20 border border-up-red/25 text-[10px] font-bold text-up-red cursor-pointer">Hapus</button>
+                                            <button type="button" wire:click="ujiWaServer({{ $i }})" wire:loading.attr="disabled" class="px-3 py-1.5 rounded-lg bg-up-amber/15 hover:bg-up-amber/25 border border-up-amber/40 text-[10px] font-bold text-up-amber cursor-pointer disabled:opacity-50">📲 Uji Kirim</button>
+                                            <button type="button" wire:click="cekWaServer({{ $i }})" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-ink-200 cursor-pointer">🔎 Cek Koneksi</button>
+                                            <button type="button" wire:click="muatSesiWaServer({{ $i }})" wire:loading.attr="disabled" class="px-2.5 py-1.5 rounded-lg bg-up-primary/15 hover:bg-up-primary/25 border border-up-primary/25 text-[10px] font-bold text-up-primary cursor-pointer">🔄 Muat Sesi</button>
+                                            <button type="button" wire:click="simpanWaServer({{ $i }})" wire:loading.attr="disabled" class="px-2.5 py-1.5 rounded-lg bg-up-mint/15 hover:bg-up-mint/25 border border-up-mint/25 text-[10px] font-bold text-up-mint cursor-pointer">💾 Simpan</button>
+                                            <button type="button" wire:click="hapusWaServer({{ $i }})" wire:confirm="Hapus server ini dari daftar?" class="px-2.5 py-1.5 rounded-lg bg-up-red/10 hover:bg-up-red/20 border border-up-red/25 text-[10px] font-bold text-up-red cursor-pointer">🗑 Hapus</button>
                                         </div>
                                     </div>
+                                    <p class="text-[10px] text-ink-400">Tombol <strong class="text-up-amber">📲 Uji Kirim</strong> mengirim ke nomor pada kartu <strong class="text-white">Nomor untuk uji kirim</strong> di atas. Centang sesi yang dipakai sebelum uji.</p>
 
                                     <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
                                         <div class="md:col-span-2">
@@ -4096,6 +4160,18 @@
                         </div>
                     </x-prism.glass-card>
 
+                    @if(! $waShowAll)
+                    <!-- Setup lanjutan: disembunyikan agar halaman utama tetap sederhana -->
+                    <button type="button" wire:click="toggleWaAdvanced" class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.05] cursor-pointer transition text-left">
+                        <span>
+                            <span class="block text-xs font-bold text-white">⚙️ Setup lanjutan (jarang diubah)</span>
+                            <span class="block text-[10px] text-ink-400 mt-0.5">Kredensial gateway lama (Fonnte/Wablas), Setup Otomatis OpenWA, QR / kode pairing, dan uji gateway lama.</span>
+                        </span>
+                        <span class="shrink-0 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[10px] font-bold text-up-primary">{{ $waAdvancedOpen ? 'Tutup ▲' : 'Buka ▼' }}</span>
+                    </button>
+                    @endif
+
+                    @if($waShowAll || $waAdvancedOpen)
                     <!-- WhatsApp Gateway Card -->
                     <x-prism.glass-card title="WhatsApp Gateway & Notifikasi Otomatis" subtitle="Koneksi gateway pesan keluar via WhatsApp (Fonnte, Wablas, OpenWA self-hosted, atau Custom)">
                         <div class="space-y-4">
@@ -4379,6 +4455,22 @@
                         </div>
                     </x-prism.glass-card>
 
+                    <div class="p-3 sm:p-4 rounded-2xl bg-white/[0.02] border border-white/10 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-white">Uji gateway lama (bukan server OpenWA)</p>
+                            <p class="text-[10px] text-ink-400 mt-0.5">Khusus provider Fonnte / Wablas / Custom. Memakai nomor uji di atas dan kredensial pada kartu Setup lanjutan.</p>
+                        </div>
+                        <button type="button" wire:click="testKirimWa" wire:loading.attr="disabled" class="shrink-0 px-4 py-2.5 rounded-xl bg-up-primary hover:opacity-95 text-white font-bold text-xs disabled:opacity-50 cursor-pointer">📲 Kirim Pesan Uji</button>
+                    </div>
+                    @endif
+                    @endif
+
+                    @if($waShowAll || $waTab === 'template')
+                    <div class="p-3 sm:p-4 rounded-2xl bg-up-primary/[0.06] border border-up-primary/25">
+                        <p class="text-xs font-bold text-white mb-1">✉️ Template Pesan</p>
+                        <p class="text-[11px] text-ink-300 leading-relaxed">Di sini Anda menyalakan/mematikan notifikasi otomatis dan mengedit isi pesannya. Perubahan kredensial server <strong class="text-white">tidak</strong> ada di sini — ada di tab <strong class="text-white">1. Server &amp; Uji Kirim</strong>. Tombol <strong class="text-white">Kirim Uji Template Ini</strong> memakai nomor uji yang sama.</p>
+                    </div>
+
                     @php
                         $waTpl = app(\App\Modules\Notifikasi\Services\WaTemplateService::class);
                         $waSummary = $waTpl->summary();
@@ -4576,6 +4668,83 @@
                             @endif
                         </div>
                     </x-prism.glass-card>
+                    @endif
+
+                    @if($waShowAll || $waTab === 'log')
+                    <x-prism.glass-card title="Log Pengiriman WA" subtitle="40 pesan terakhir. Nama & nomor penerima ditampilkan lengkap. Yang gagal / tertahan bisa dikirim ulang.">
+                        <div class="space-y-3">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                @foreach([
+                                    'semua' => 'Semua',
+                                    'gagal' => '❌ Gagal'.($waRingkasan['gagal'] > 0 ? ' ('.$waRingkasan['gagal'].')' : ''),
+                                    'antrean' => '⏳ Antrean'.($waRingkasan['antrean'] > 0 ? ' ('.$waRingkasan['antrean'].')' : ''),
+                                    'terkirim' => '✅ Terkirim',
+                                    'dimatikan' => '⏭ Dimatikan',
+                                ] as $filterKey => $filterLabel)
+                                    <button type="button" wire:click="setWaLogFilter('{{ $filterKey }}')" class="px-3 py-1.5 rounded-xl border text-[10px] font-bold cursor-pointer transition {{ $waLogFilter === $filterKey ? 'bg-up-primary/15 border-up-primary/40 text-up-primary' : 'bg-white/5 border-white/10 text-ink-300 hover:bg-white/10' }}">{{ $filterLabel }}</button>
+                                @endforeach
+                                <button type="button" wire:click="refreshWaRecentLogs" class="ml-auto px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-ink-200 cursor-pointer">🔄 Refresh</button>
+                            </div>
+
+                            @if($waResendMessage !== '')
+                                <div class="p-2.5 rounded-xl bg-up-mint/10 border border-up-mint/25 text-[11px] text-up-mint">{{ $waResendMessage }}</div>
+                            @endif
+
+                            @forelse($waRecentLogs as $log)
+                                @php
+                                    $statusInfo = match($log['status']) {
+                                        'terkirim' => ['Terkirim', 'bg-up-mint/15 text-up-mint border-up-mint/25'],
+                                        'gagal' => ['Gagal', 'bg-up-red/15 text-up-red border-up-red/25'],
+                                        'pending' => ['Antrean', 'bg-up-amber/15 text-up-amber border-up-amber/25'],
+                                        'terlewat' => ['Dimatikan', 'bg-white/5 text-ink-400 border-white/10'],
+                                        default => [$log['status'], 'bg-white/5 text-ink-400 border-white/10'],
+                                    };
+                                    $nomorWa = preg_replace('/\D/', '', (string) $log['tujuan']) ?: '';
+                                @endphp
+                                <div class="p-3 rounded-xl border space-y-2 {{ $log['status'] === 'gagal' ? 'bg-up-red/[0.04] border-up-red/25' : 'bg-white/[0.02] border-white/10' }}">
+                                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span class="text-[11px] font-bold text-white">{{ $log['label'] }}</span>
+                                                <span class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-bold border {{ $statusInfo[1] }}">{{ $statusInfo[0] }}</span>
+                                                <span class="text-[10px] text-ink-400">#{{ $log['id'] }} · {{ $log['waktu'] }}</span>
+                                            </div>
+                                            <div class="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                                                <span class="text-[10px] text-ink-400">Penerima</span>
+                                                <span class="text-xs font-bold text-white">{{ $log['nama'] }}</span>
+                                                @if($nomorWa !== '')
+                                                    <a href="https://wa.me/{{ $nomorWa }}" target="_blank" rel="noopener" class="text-xs font-mono text-up-primary hover:underline select-all">+{{ $nomorWa }}</a>
+                                                @else
+                                                    <span class="text-xs font-mono text-ink-400">-</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        @if($log['bisa_resend'])
+                                            <button type="button" wire:click="resendWaLog({{ $log['id'] }})" wire:loading.attr="disabled" class="shrink-0 px-3 py-2 rounded-xl bg-up-amber/15 hover:bg-up-amber/25 border border-up-amber/30 text-[10px] font-bold text-up-amber cursor-pointer disabled:opacity-50">↻ Kirim Ulang</button>
+                                        @endif
+                                    </div>
+                                    @if($log['error'] !== '')
+                                        <p class="text-[10px] text-up-red leading-snug break-words">⚠ {{ $log['error'] }}</p>
+                                    @endif
+                                    @if($log['status'] === 'terlewat')
+                                        <p class="text-[10px] text-ink-400">Sengaja tidak dikirim karena template dimatikan. Aktifkan event-nya di tab <strong class="text-white">2. Template Pesan</strong> agar pesan baru tidak tertahan lagi.</p>
+                                    @endif
+                                    @if($log['konten'] !== '')
+                                        <details>
+                                            <summary class="text-[10px] text-ink-400 cursor-pointer hover:text-white select-none">Lihat isi pesan</summary>
+                                            <pre class="mt-2 whitespace-pre-wrap font-sans text-[11px] text-ink-200 leading-relaxed bg-black/20 border border-white/5 rounded-lg p-2.5">{{ $log['konten'] }}</pre>
+                                        </details>
+                                    @endif
+                                </div>
+                            @empty
+                                <div class="p-6 rounded-xl border border-white/10 bg-white/[0.02] text-center">
+                                    <p class="text-xs font-bold text-white">Tidak ada log untuk filter ini</p>
+                                    <p class="text-[10px] text-ink-400 mt-1">Coba filter lain atau klik Refresh.</p>
+                                </div>
+                            @endforelse
+                        </div>
+                    </x-prism.glass-card>
+                    @endif
                     @endif
 
                     @if($isub === '' || $isub === 'duitku')
@@ -5037,66 +5206,24 @@
                 <!-- Sidebar Test & Status (Col Span 1) -->
                 <div class="space-y-6">
                     @if($isub === '' || $isub === 'wa')
-                    <x-prism.glass-card title="Status Pengiriman WA" subtitle="8 aktivitas terbaru, termasuk yang sengaja dimatikan">
-                        <div class="space-y-2">
-                            @forelse($waRecentLogs as $log)
-                                @php
-                                    $statusInfo = match($log['status']) {
-                                        'terkirim' => ['Terkirim', 'bg-up-mint/15 text-up-mint border-up-mint/25'],
-                                        'gagal' => ['Gagal', 'bg-up-red/15 text-up-red border-up-red/25'],
-                                        'pending' => ['Antrean', 'bg-up-amber/15 text-up-amber border-up-amber/25'],
-                                        'terlewat' => ['Dimatikan', 'bg-white/5 text-ink-400 border-white/10'],
-                                        default => [$log['status'], 'bg-white/5 text-ink-400 border-white/10'],
-                                    };
-                                @endphp
-                                <div class="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                                    <div class="flex items-start justify-between gap-2">
-                                        <p class="text-[11px] font-semibold text-ink-200 leading-snug">{{ $log['label'] }}</p>
-                                        <span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border {{ $statusInfo[1] }}">{{ $statusInfo[0] }}</span>
-                                    </div>
-                                    <p class="text-[10px] text-ink-400">{{ $log['waktu'] }} · {{ $log['tujuan'] }}</p>
-                                    @if($log['error'] !== '')
-                                        <p class="text-[10px] text-up-red leading-snug break-words">{{ $log['error'] }}</p>
-                                    @endif
+                    <x-prism.glass-card title="Ringkasan Cepat" subtitle="Kondisi gateway WhatsApp saat ini">
+                        <div class="space-y-2.5">
+                            <div class="grid grid-cols-2 gap-2 text-center">
+                                <div class="p-2.5 rounded-xl bg-up-mint/10 border border-up-mint/20">
+                                    <p class="text-lg font-bold text-up-mint">{{ $waRingkasan['aktif'] }}/{{ $waRingkasan['server'] }}</p>
+                                    <p class="text-[10px] text-ink-400">Server aktif</p>
                                 </div>
-                            @empty
-                                <p class="text-[11px] text-ink-400">Belum ada aktivitas WhatsApp.</p>
-                            @endforelse
-                            <button
-                                type="button"
-                                wire:click="refreshWaRecentLogs"
-                                class="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-[11px] font-bold text-ink-200 border border-white/10 transition-colors cursor-pointer"
-                            >
-                                Refresh Status
-                            </button>
-                        </div>
-                    </x-prism.glass-card>
-
-                    <x-prism.glass-card title="Uji Coba WhatsApp" subtitle="Pastikan pesan gateway dapat terkirim">
-                        <div class="space-y-3.5">
-                            <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1">Nomor WhatsApp Penerima Tes</label>
-                                <input type="text" wire:model="integrasiForm.wa_test_number" placeholder="Contoh: 081234567890" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" />
-                                <p class="text-[10px] text-ink-400 mt-1">Format: 08xx atau 628xx</p>
+                                <div class="p-2.5 rounded-xl border {{ $waRingkasan['gagal'] > 0 ? 'bg-up-red/10 border-up-red/20' : 'bg-white/5 border-white/10' }}">
+                                    <p class="text-lg font-bold {{ $waRingkasan['gagal'] > 0 ? 'text-up-red' : 'text-white' }}">{{ $waRingkasan['gagal'] }}</p>
+                                    <p class="text-[10px] text-ink-400">Pesan gagal</p>
+                                </div>
                             </div>
-                            <button
-                                type="button"
-                                wire:click="testKirimWa"
-                                wire:loading.attr="disabled"
-                                class="w-full py-2.5 px-4 rounded-xl bg-up-primary hover:opacity-95 text-white font-bold text-xs shadow-md shadow-up-primary/25 transition-[transform,opacity] active:scale-[0.98] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
-                            >
-                                <span wire:loading.remove wire:target="testKirimWa">📲 Kirim Pesan Uji Coba</span>
-                                <span wire:loading wire:target="testKirimWa">Mengirim pesan...</span>
-                            </button>
-
-                            <div class="pt-3 border-t border-white/5 space-y-2 text-[11px] text-ink-400">
-                                <p class="font-semibold text-white">Panduan Singkat Gateway:</p>
-                                <ul class="list-disc list-inside space-y-1">
-                                    <li>Scan QR di dasbor provider WA pilihan Anda.</li>
-                                    <li>Salin token API ke formulir ini dan klik Simpan.</li>
-                                    <li>Lakukan tes kirim di atas untuk memvalidasi nomor terhubung.</li>
-                                </ul>
+                            <div class="space-y-1.5 text-[11px]">
+                                <p class="flex items-start gap-2 text-ink-300"><span class="text-up-primary font-bold">1</span> Centang server yang boleh mengirim, lalu <strong class="text-white">Cek Koneksi</strong>.</p>
+                                <p class="flex items-start gap-2 text-ink-300"><span class="text-up-primary font-bold">2</span> Isi <strong class="text-white">nomor uji</strong>, klik <strong class="text-white">Uji Kirim</strong> pada server.</p>
+                                <p class="flex items-start gap-2 text-ink-300"><span class="text-up-primary font-bold">3</span> Ada yang gagal? Buka tab <strong class="text-white">Log</strong> → <strong class="text-white">Kirim Ulang</strong>.</p>
                             </div>
+                            <button type="button" wire:click="setWaTab('log')" class="w-full py-2 rounded-xl bg-up-primary/15 hover:bg-up-primary/25 border border-up-primary/30 text-[11px] font-bold text-up-primary cursor-pointer">📋 Lihat Log &amp; Kirim Ulang</button>
                         </div>
                     </x-prism.glass-card>
                     @endif
