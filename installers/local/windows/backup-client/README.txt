@@ -1,5 +1,22 @@
 BACKUP CLOUD → PC (OTOMATIS)
 
+CARA PALING MUDAH (APLIKASI TRAY)
+- Instal: jalankan installers/local/windows/backup-app/dist/BremspaceBackupSetup.exe
+- Ikon muncul di system tray. Klik kanan:
+  * Cek Sekarang
+  * Pengaturan... (interval menit/jam, jalankan saat dibuka, jalankan saat ditutup,
+    folder, retensi hari, URL cloud, API secret)
+  * Buka Folder Backup
+  * Keluar
+- Agen jalan otomatis saat login lewat registry Run.
+
+PENGATURAN YANG DIDUKUNG
+- Interval: isi angka + pilih Menit atau Jam (mis. 30 Menit atau 6 Jam).
+- "Jalankan sekali saat aplikasi dibuka" — cek langsung saat tray start.
+- "Jalankan sekali saat aplikasi ditutup" — cek sebelum keluar.
+
+CARA LAMA (Task Scheduler) — sudah dinonaktifkan di PC ini, cukup sebagai cadangan.
+
 Cloud sudah membuat backup tiap 02:00 dan 13:00 di storage/app/backups.
 Folder ini berisi penjemput backup tersebut ke PC karyawan.
 

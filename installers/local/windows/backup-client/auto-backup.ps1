@@ -43,8 +43,8 @@ $envFile = @(
     (Join-Path $projectRoot 'storage\.env')
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 
-if (-not $envFile) { throw "File .env aplikasi tidak ditemukan di $projectRoot" }
-$barisEnv = Get-Content $envFile
+# .env boleh tidak ada — kredensial bisa datang dari parameter tray app.
+$barisEnv = if ($envFile) { Get-Content $envFile } else { @() }
 
 $secret = Get-EnvValue $barisEnv 'SYNC_API_SECRET'
 $nodeId = Get-EnvValue $barisEnv 'SYNC_NODE_ID'
