@@ -109,9 +109,7 @@
 /* Mobile Anti-Overflow & Flexible Layout Guard */
 html, body {
     max-width: 100vw;
-    /* clip mencegah overflow horizontal tanpa memaksa overflow-y jadi auto,
-       supaya position:sticky pada header backoffice tetap menempel. */
-    overflow-x: clip;
+    overflow-x: hidden;
 }
 
 /* Mobile platform baseline — sentuhan terasa native, bukan "web di HP". */
