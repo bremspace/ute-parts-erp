@@ -156,7 +156,11 @@ class CartCheckout extends Component
             $this->samedayDicari = true;
             $this->samedayPilihan = null;
         } catch (\Throwable $e) {
-            $this->addError('kodePosTujuan', 'Gagal mengambil tarif: '.$e->getMessage());
+            $pesan = $e->getMessage();
+            if (stripos($pesan, 'top up') !== false || stripos($pesan, 'charged') !== false) {
+                $pesan = 'saldo Biteship perlu di-top up';
+            }
+            $this->addError('kodePosTujuan', 'Gagal mengambil tarif: '.$pesan);
         }
     }
 
