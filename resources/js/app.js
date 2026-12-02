@@ -63,7 +63,7 @@ function showToast(message, type = 'info', options = {}) {
 
     // Play project-identical precision sound (unless explicitly disabled)
     if (options.sound !== false && window.playUteNotificationSound) {
-        window.playUteNotificationSound(type);
+        window.playUteNotificationSound(type, options.soundEvent || null);
     }
 
     const title = options.title || (type === 'error' ? 'Peringatan / Error' : (type === 'warning' ? 'Perhatian' : (type === 'success' ? 'Sukses' : 'Notifikasi')));
@@ -255,9 +255,15 @@ window.addEventListener('ute:notification-arrived', (e) => {
         id: data.id || null,
         title: data.judul || 'Notifikasi Sistem',
         sound: data.sound ?? true,
+        soundEvent: data.sound_event ?? null,
         unprocessed: true,
         actionUrl: data.action_url || data.url || null
     });
+});
+
+window.addEventListener('ute:sound-config', (e) => {
+    const detail = e.detail || {};
+    if (window.setUteSoundConfig) window.setUteSoundConfig(detail.config || detail);
 });
 
 // PWA Installation Prompt Manager

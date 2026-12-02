@@ -387,14 +387,16 @@ class PelangganService
             ]);
         }
 
+        $label = match ($pelanggan->tipe_konsumen) {
+            'agen' => 'Agen / Mitra B2B',
+            'reseller' => 'Reseller',
+            default => 'Member Retail',
+        };
+
+        $pending = (bool) ($approvalRequest && $approvalRequest->status === 'pending');
+
         // Kabari member via WA (bukan hanya flash/alert staf).
         if (! empty($pelanggan->telepon)) {
-            $pending = $approvalRequest && $approvalRequest->status === 'pending';
-            $label = match ($pelanggan->tipe_konsumen) {
-                'agen' => 'Agen / Mitra B2B',
-                'reseller' => 'Reseller',
-                default => 'Member Retail',
-            };
             $instruksi = empty($pelanggan->password)
                 ? 'Akun Anda belum memiliki kata sandi. Ambil kode aktivasi di CS toko lalu buat kata sandi di halaman aktivasi akun.'
                 : 'Silakan masuk dengan nomor HP dan kata sandi Anda.';
@@ -424,6 +426,20 @@ class PelangganService
                 ]
             );
         }
+
+        // Kabari staf via in-app notification (bisa dipetakan ke preset suara "member").
+        app(NotificationService::class)->kirim(
+            'inapp',
+            null,
+            'Member Baru Terdaftar',
+            "{$pelanggan->nama} mendaftar sebagai {$label}.".($pending ? ' Menunggu persetujuan owner.' : ''),
+            [
+                'kategori' => 'member',
+                'audience' => 'staf',
+                'cabang_id' => $effectiveCabang,
+                'action_url' => '/app/crm/pelanggan',
+            ]
+        );
 
         return $pelanggan->load('tierMembership');
     }

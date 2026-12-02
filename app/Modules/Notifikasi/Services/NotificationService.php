@@ -384,6 +384,10 @@ class NotificationService
             return 'approval';
         }
 
+        if (str_contains($text, 'member') || str_contains($text, 'registrasi') || str_contains($text, 'pendaftaran')) {
+            return 'member';
+        }
+
         if (str_contains($text, 'jurnal') || str_contains($text, 'neraca') || str_contains($text, 'depresiasi') || str_contains($text, 'keuangan') || str_contains($text, 'pajak') || str_contains($text, 'aset')) {
             return 'keuangan';
         }
