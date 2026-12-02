@@ -664,7 +664,7 @@
 
             <!-- 1. Table View -->
             <div x-show="wmsViewMode === 'table'">
-            <x-prism.data-table>
+            <x-prism.data-table data-produk-table>
                 <x-slot:thead>
                     <tr>
                         <!-- Checkbox Select All -->
@@ -991,9 +991,9 @@
                         <!-- Kolom SKU / Barcode (Sort & Filter) -->
                         @if($visibleColumns['sku'] ?? true)
                             <th class="py-3 px-3 min-w-[130px]">
-                                <div class="flex items-center justify-between gap-1.5">
-                                    <div wire:click="sortByColumn('sku')" class="flex items-center gap-1 cursor-pointer select-none group" title="Klik untuk mengurutkan SKU">
-                                        <span class="group-hover:text-up-primary transition-colors">SKU / Barcode</span>
+                                <div class="flex items-center justify-between gap-1.5 whitespace-nowrap">
+                                    <div wire:click="sortByColumn('sku')" class="flex items-center gap-1 cursor-pointer select-none group whitespace-nowrap" title="Klik untuk mengurutkan SKU">
+                                        <span class="whitespace-nowrap group-hover:text-up-primary transition-colors">SKU / Barcode</span>
                                         @if($sortBy === 'sku')
                                             <span class="text-up-primary font-black text-xs">{{ $sortDir === 'asc' ? '↑' : '↓' }}</span>
                                         @else

@@ -26,18 +26,28 @@
     {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5']) }}
 >
     @if($iconOnly)
-        <a href="{{ $detailUrl !== '' ? $detailUrl : route('sync.dashboard') }}"
-           :title="tooltipText"
-           class="relative inline-flex items-center gap-1 rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] px-2 py-1 text-[11px] font-bold text-[var(--up-text-main)] hover:border-[var(--up-primary)] transition cursor-pointer">
-            <svg class="h-3.5 w-3.5 shrink-0" :class="{ 'animate-spin': isSyncing }" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span x-show="pendingCount > 0 || failedCount > 0"
-                  x-text="failedCount > 0 ? '!' : pendingCount"
-                  class="min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-ink-950 text-[9px] font-black flex items-center justify-center tabular-nums"></span>
-            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full" :class="dotColorClass"></span>
-            <span class="sr-only">Sinkronisasi</span>
-        </a>
+        <div class="inline-flex items-center gap-1">
+            <button type="button" @click="triggerSync()" :disabled="isSyncing || !isOnline || !syncEnabled" :title="tooltipText"
+                    class="relative inline-flex items-center gap-1 rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] px-2 py-1 text-[11px] font-bold text-[var(--up-text-main)] hover:border-[var(--up-primary)] transition cursor-pointer disabled:cursor-not-allowed">
+                <svg class="h-3.5 w-3.5 shrink-0" :class="{ 'animate-spin': isSyncing }" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span x-show="pendingCount > 0 || failedCount > 0"
+                      x-text="failedCount > 0 ? '!' : pendingCount"
+                      class="min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-ink-950 text-[9px] font-black flex items-center justify-center tabular-nums"></span>
+                <span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full" :class="dotColorClass"></span>
+                <span class="sr-only">Sinkronisasi sekarang</span>
+            </button>
+            @if($detailUrl !== '')
+                <a href="{{ $detailUrl }}" title="Monitoring sinkronisasi"
+                   class="inline-flex items-center justify-center rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] p-1 text-[var(--up-text-main)] hover:border-[var(--up-primary)] transition cursor-pointer">
+                    <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                    </svg>
+                    <span class="sr-only">Detail sinkronisasi</span>
+                </a>
+            @endif
+        </div>
     @else
     <button
         type="button"
