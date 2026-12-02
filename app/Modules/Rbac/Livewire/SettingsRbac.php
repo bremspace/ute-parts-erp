@@ -1792,9 +1792,14 @@ class SettingsRbac extends Component
             ? collect()
             : Pelanggan::whereIn('id', $pelangganIds)->pluck('nama', 'id');
 
+        $userIds = $logs->pluck('user_id')->filter()->unique()->all();
+        $namaUser = $userIds === []
+            ? collect()
+            : User::whereIn('id', $userIds)->pluck('name', 'id');
+
         $this->refreshWaRingkasan();
 
-        $this->waRecentLogs = $logs->map(function (NotifikasiKeluar $log) use ($namaPelanggan): array {
+        $this->waRecentLogs = $logs->map(function (NotifikasiKeluar $log) use ($namaPelanggan, $namaUser): array {
             $event = (string) ($log->payload['wa_template'] ?? '');
             $label = app(WaTemplateService::class)->event($event)['label'] ?? ($log->judul ?: 'WA');
 
@@ -1802,8 +1807,15 @@ class SettingsRbac extends Component
             if ($nama === '' && $log->pelanggan_id) {
                 $nama = (string) ($namaPelanggan[$log->pelanggan_id] ?? '');
             }
+            if ($nama === '' && $log->user_id) {
+                $nama = (string) ($namaUser[$log->user_id] ?? '');
+            }
             if ($nama === '') {
-                $nama = 'Penerima umum';
+                $nama = match ((string) ($log->payload['audience'] ?? '')) {
+                    'staf' => 'Staf internal',
+                    'pelanggan' => 'Pelanggan (nama tidak tercatat)',
+                    default => 'Penerima umum',
+                };
             }
 
             return [
