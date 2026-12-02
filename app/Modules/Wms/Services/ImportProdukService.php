@@ -2870,12 +2870,16 @@ class ImportProdukService
             // Tidak ada array penuh file yang ditumpuk di memory.
             $totalBaris = iterator_count($this->streamRows($resolvedPath, $columnMapping));
             $metaRows = $this->streamRows($resolvedPath, $columnMapping);
+            // Generator hanya bisa diiterate sekali. Preload butuh stream sendiri,
+            // kalau tidak "Cannot traverse an already closed generator".
+            $preloadRows = $this->streamRows($resolvedPath, $columnMapping);
             $rowsForCommit = $this->streamRows($resolvedPath, $columnMapping);
         } else {
             // XLSX parser tetap membaca sheet utuh (XMLReader dari zip in-memory).
             $rowsForCommit = $this->parseRows($resolvedPath, $columnMapping);
             $totalBaris = count($rowsForCommit);
             $metaRows = $rowsForCommit;
+            $preloadRows = $rowsForCommit;
         }
 
         ImportLog::where('id', $importLogId)->update([
@@ -2889,7 +2893,6 @@ class ImportProdukService
         $detectedCabangId = $this->cabangTunggalDariRows($metaRows, $cabangId);
         // Queue worker tidak punya session — context job lebih dipercaya.
         $cabangId = $cabangId ?? $detectedCabangId ?? currentCabangId() ?? session('cabang_id') ?? auth()->user()?->cabang_id ?? $this->resolveCabangDefault();
-        $preloadRows = $isCsv ? $this->streamRows($resolvedPath, $columnMapping) : $rowsForCommit;
         [$existingSkuDb, $existingBarcodeDb] = $this->preloadExistingDb($preloadRows);
         $konteks = [
             'skuDalamFile' => [],

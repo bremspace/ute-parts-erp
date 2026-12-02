@@ -968,6 +968,7 @@ class HybridSyncProcessorService
             'margin_persen' => $payload['margin_persen'] ?? $produk->margin_persen,
             'gambar' => $this->resolveProdukGambar($payload, $produk),
             'foto' => $this->resolveProdukFoto($payload, $produk),
+            'ikon' => array_key_exists('ikon', $payload) ? $payload['ikon'] : $produk->ikon,
             'meta_title' => $payload['meta_title'] ?? $produk->meta_title,
             'meta_description' => $payload['meta_description'] ?? $produk->meta_description,
             'kompatibilitas_hp' => $payload['kompatibilitas_hp'] ?? $produk->kompatibilitas_hp,

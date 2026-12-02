@@ -36,6 +36,14 @@ class ProdukService
         protected NomorSeriService $nomorSeriService // [F2-3]
     ) {}
 
+    /** Ikon produk = emoji/pictogram pendek. Kosongkan untuk memakai fallback 📦. */
+    protected function bersihkanIkon(?string $ikon): ?string
+    {
+        $ikon = trim((string) $ikon);
+
+        return $ikon === '' ? null : mb_substr($ikon, 0, 8);
+    }
+
     /**
      * Buat produk baru + varian default + stok awal (opsional).
      * Bila stok_awal > 0 → jurnal pembelian dibuat.
@@ -81,9 +89,10 @@ class ProdukService
         array $multiSatuan = [],
         ?int $supplierId = null,
         array $barcodeAlt = [],
-        string $opsiSku = 'otomatis'
+        string $opsiSku = 'otomatis',
+        ?string $ikon = null
     ): Produk {
-        return DB::transaction(function () use ($nama, $kategori, $brand, $model, $kondisi, $hargaBeli, $hargaJual, $sku, $gudangId, $stokAwal, $stokMinimum, $userId, $brandId, $kualitasId, $satuanKode, $tipeHpIds, $hargaTier, $hargaFleksibel, $sn, $kategoriId, $foto, $deskripsi, $produkKompatibelIds, $abcClass, $reorderPoint, $minStock, $maxStock, $isOndemand, $barcode, $metodeHargaBeli, $marginPersen, $rakId, $multiSatuan, $supplierId, $barcodeAlt, $opsiSku) {
+        return DB::transaction(function () use ($nama, $kategori, $brand, $model, $kondisi, $hargaBeli, $hargaJual, $sku, $gudangId, $stokAwal, $stokMinimum, $userId, $brandId, $kualitasId, $satuanKode, $tipeHpIds, $hargaTier, $hargaFleksibel, $sn, $kategoriId, $foto, $deskripsi, $produkKompatibelIds, $abcClass, $reorderPoint, $minStock, $maxStock, $isOndemand, $barcode, $metodeHargaBeli, $marginPersen, $rakId, $multiSatuan, $supplierId, $barcodeAlt, $opsiSku, $ikon) {
             $satuan = $satuanKode ?: 'pcs';
             $satuanRef = $satuanKode ? SatuanUnit::where('kode', $satuanKode)->first() : null;
             if ($satuanKode && ! $satuanRef) {
@@ -178,6 +187,7 @@ class ProdukService
                 'margin_persen' => $marginPersen !== null && $marginPersen >= 0 ? $marginPersen : null,
                 'gambar' => $fotoUtamaUrl,
                 'foto' => ! empty($foto) ? array_values($foto) : null,
+                'ikon' => $this->bersihkanIkon($ikon),
                 'is_active' => true,
                 'harga_fleksibel' => $hargaFleksibel,
                 'sn' => $sn, // [F2-3]
@@ -314,9 +324,10 @@ class ProdukService
         ?int $supplierId = null,
         ?string $sku = null,
         ?array $barcodeAlt = null,
-        ?string $opsiSku = null
+        ?string $opsiSku = null,
+        ?string $ikon = null
     ): Produk {
-        return DB::transaction(function () use ($produkId, $nama, $kategori, $brand, $model, $kondisi, $hargaBeli, $hargaJual, $brandId, $kualitasId, $satuanKode, $tipeHpIds, $hargaTier, $hargaFleksibel, $sn, $kategoriId, $foto, $deskripsi, $produkKompatibelIds, $abcClass, $reorderPoint, $minStock, $maxStock, $isOndemand, $barcode, $metodeHargaBeli, $marginPersen, $multiSatuan, $supplierId, $sku, $barcodeAlt, $opsiSku) {
+        return DB::transaction(function () use ($produkId, $nama, $kategori, $brand, $model, $kondisi, $hargaBeli, $hargaJual, $brandId, $kualitasId, $satuanKode, $tipeHpIds, $hargaTier, $hargaFleksibel, $sn, $kategoriId, $foto, $deskripsi, $produkKompatibelIds, $abcClass, $reorderPoint, $minStock, $maxStock, $isOndemand, $barcode, $metodeHargaBeli, $marginPersen, $multiSatuan, $supplierId, $sku, $barcodeAlt, $opsiSku, $ikon) {
             $produk = Produk::findOrFail($produkId);
 
             $oldGambar = $produk->gambar;
@@ -403,6 +414,7 @@ class ProdukService
                 'margin_persen' => $marginPersen !== null ? ($marginPersen >= 0 ? $marginPersen : null) : $produk->margin_persen,
                 'gambar' => $fotoUtamaUrl,
                 'foto' => ! empty($foto) ? array_values($foto) : null,
+                'ikon' => $this->bersihkanIkon($ikon),
                 'harga_fleksibel' => $hargaFleksibel,
                 'sn' => $sn,
                 'abc_class' => $abcClass !== null ? (in_array($abcClass, ['A', 'B', 'C']) ? $abcClass : 'B') : $produk->abc_class,
