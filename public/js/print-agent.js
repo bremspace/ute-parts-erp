@@ -54,6 +54,23 @@
       });
     },
 
+    /** Cetak byte ESC/POS mentah — hasil presisi, tidak di-scale driver GDI. */
+    async printRaw(printer, bytes, opts) {
+      const o = opts || {};
+      const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+      let binary = '';
+      for (let i = 0; i < arr.length; i += 1) binary += String.fromCharCode(arr[i]);
+      return request('/print-raw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          printer: printer,
+          data: btoa(binary),
+          jobName: o.jobName || 'Bremspace Struk',
+        }),
+      });
+    },
+
     /** Cetak gambar (data URL PNG/JPEG) ke printer tertentu. */
     async printImage(printer, dataUrl, opts) {
       const o = opts || {};
