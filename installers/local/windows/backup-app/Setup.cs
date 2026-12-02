@@ -7,23 +7,23 @@ using System.Text;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace Bremspace.Backup.Setup
+namespace UTE.DatabaseBackup.Setup
 {
     internal static class SetupProgram
     {
         [STAThread]
         private static void Main()
         {
-            string temp = Path.Combine(Path.GetTempPath(), "BremspaceBackupSetup_" + Guid.NewGuid().ToString("N"));
+            string temp = Path.Combine(Path.GetTempPath(), "UTEDatabaseBackupSetup_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);
 
-            Extract("BackupTray.exe", Path.Combine(temp, "BackupTray.exe"));
+            Extract("UTEDatabaseBackup.exe", Path.Combine(temp, "UTEDatabaseBackup.exe"));
             Extract("auto-backup.ps1", Path.Combine(temp, "auto-backup.ps1"));
             Extract("cek-backup.cmd", Path.Combine(temp, "cek-backup.cmd"));
 
-            string dest = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bremspace", "BackupClient");
+            string dest = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UTE", "DatabaseBackup");
             Directory.CreateDirectory(dest);
-            foreach (var nama in new[] { "BackupTray.exe", "auto-backup.ps1", "cek-backup.cmd" })
+            foreach (var nama in new[] { "UTEDatabaseBackup.exe", "auto-backup.ps1", "cek-backup.cmd" })
             {
                 File.Copy(Path.Combine(temp, nama), Path.Combine(dest, nama), true);
             }
@@ -60,7 +60,7 @@ namespace Bremspace.Backup.Setup
                 sb.AppendLine("IntervalMinutes=360");
                 sb.AppendLine("RunOnExit=False");
                 sb.AppendLine("RunOnStart=True");
-                sb.AppendLine("TargetDir=" + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "BremspaceBackups"));
+                sb.AppendLine("TargetDir=" + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "UTEDatabaseBackups"));
                 sb.AppendLine("KeepDays=7");
                 sb.AppendLine("RemoteUrl=" + url);
                 sb.AppendLine("NodeId=" + node);
@@ -69,18 +69,18 @@ namespace Bremspace.Backup.Setup
             }
             catch { }
 
-            string exe = Path.Combine(dest, "BackupTray.exe");
+            string exe = Path.Combine(dest, "UTEDatabaseBackup.exe");
             var runKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
             if (runKey != null)
             {
-                runKey.SetValue("BremspaceBackup", "\"" + exe + "\"");
+                runKey.SetValue("UTEDatabaseBackup", "\"" + exe + "\"");
                 runKey.Close();
             }
 
             try
             {
                 string startMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Microsoft", "Windows", "Start Menu", "Programs");
-                string lnk = Path.Combine(startMenu, "Cek Backup Bremspace.lnk");
+                string lnk = Path.Combine(startMenu, "UTE Database Backup.lnk");
                 string ps = "$w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut('" + lnk.Replace("'", "''") + "'); $s.TargetPath='" + exe.Replace("'", "''") + "'; $s.WorkingDirectory='" + dest.Replace("'", "''") + "'; $s.Save()";
                 var psi = new ProcessStartInfo();
                 psi.FileName = "powershell.exe";
@@ -94,7 +94,7 @@ namespace Bremspace.Backup.Setup
             try { Process.Start(exe); } catch { }
             try { Directory.Delete(temp, true); } catch { }
 
-            try { File.WriteAllText(Path.Combine(dest, "install.txt"), "Bremspace Backup terpasang: " + DateTime.Now.ToString("s")); } catch { }
+            try { File.WriteAllText(Path.Combine(dest, "install.txt"), "UTE Database Backup terpasang: " + DateTime.Now.ToString("s")); } catch { }
         }
 
         private static void Extract(string resourceName, string target)

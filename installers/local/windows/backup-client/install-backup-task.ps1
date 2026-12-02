@@ -1,5 +1,5 @@
 param(
-    [string]$TargetDir = (Join-Path $env:USERPROFILE 'Documents\BremspaceBackups'),
+    [string]$TargetDir = (Join-Path $env:USERPROFILE 'Documents\UTEDatabaseBackups'),
     [int]$KeepDays = 7,
     [string]$RemoteUrl = 'https://uteparts.id'
 )
@@ -22,14 +22,14 @@ $trigger = @(
 
 $pengaturan = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
 
-Register-ScheduledTask -TaskName 'Bremspace Cloud Backup' `
+Register-ScheduledTask -TaskName 'UTE Database Backup' `
     -Action $aksi -Trigger $trigger -Settings $pengaturan `
     -User $env:USERNAME -Description 'Unduh backup database terbaru dari cloud Bremspace ERP' -Force | Out-Null
 
 # Shortcut "Cek Backup" di Start Menu — karyawan tinggal klik.
 $cekBackup = Join-Path $PSScriptRoot 'cek-backup.cmd'
 if (Test-Path $cekBackup) {
-    $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Cek Backup Bremspace.lnk'
+    $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Cek UTE Database Backup.lnk'
     $ws = New-Object -ComObject WScript.Shell
     $shortcut = $ws.CreateShortcut($shortcutPath)
     $shortcut.TargetPath = $cekBackup
@@ -38,7 +38,7 @@ if (Test-Path $cekBackup) {
     $shortcut.Save()
 }
 
-Write-Host 'Tugas terjadwal dipasang: Bremspace Cloud Backup (03:30 & 14:00).'
+Write-Host 'Tugas terjadwal dipasang: UTE Database Backup (03:30 & 14:00).'
 Write-Host "Folder backup: $TargetDir"
-Write-Host 'Start Menu: Cek Backup Bremspace'
+Write-Host 'Start Menu: Cek UTE Database Backup'
 Write-Host 'Uji sekarang: powershell -ExecutionPolicy Bypass -File auto-backup.ps1'

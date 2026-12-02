@@ -12,7 +12,7 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
-namespace Bremspace.PrintAgent
+namespace UTE.PrintAgent
 {
     internal static class Program
     {
@@ -40,8 +40,8 @@ namespace Bremspace.PrintAgent
             catch (Exception)
             {
                 MessageBox.Show(
-                    "Bremspace Print Agent sudah berjalan.\nCari ikon di system tray (pojok kanan bawah).",
-                    "Bremspace Print Agent",
+                    "UTE Print Agent sudah berjalan.\nCari ikon di system tray (pojok kanan bawah).",
+                    "UTE Print Agent",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
                 return;
@@ -49,14 +49,14 @@ namespace Bremspace.PrintAgent
 
             tray = new NotifyIcon();
             tray.Icon = SystemIcons.Application;
-            tray.Text = "Bremspace Print Agent — aktif";
+            tray.Text = "UTE Print Agent — aktif";
             tray.Visible = true;
 
             MenuItem itemStatus = new MenuItem("Buka Status", OnOpenStatus);
             MenuItem itemExit = new MenuItem("Keluar", OnExit);
             tray.ContextMenu = new ContextMenu(new MenuItem[] { itemStatus, itemExit });
             tray.DoubleClick += OnOpenStatus;
-            tray.ShowBalloonTip(6000, "Bremspace Print Agent", "Agent aktif di port 19190. Printer siap dipakai.", ToolTipIcon.Info);
+            tray.ShowBalloonTip(6000, "UTE Print Agent", "Agent aktif di port 19190. Printer siap dipakai.", ToolTipIcon.Info);
 
             Thread serverThread = new Thread(ServerLoop);
             serverThread.IsBackground = true;
@@ -198,7 +198,7 @@ namespace Bremspace.PrintAgent
             {
                 Dictionary<string, object> body = new Dictionary<string, object>();
                 body["ok"] = true;
-                body["service"] = "bremspace-print-agent";
+                body["service"] = "ute-print-agent";
                 body["version"] = 1;
                 SendJson(stream, 200, Json(body), origin);
                 return;
@@ -241,7 +241,7 @@ namespace Bremspace.PrintAgent
                     {
                         byte[] bytes = Convert.FromBase64String(base64);
                         string docName = GetString(rawJob, "jobName");
-                        if (docName.Length == 0) docName = "Bremspace Struk";
+                        if (docName.Length == 0) docName = "UTE Struk";
                         RawPrinterHelper.SendBytesToPrinter(rawPrinter, bytes, docName);
                         Dictionary<string, object> rawBody = new Dictionary<string, object>();
                         rawBody["ok"] = true;
@@ -512,7 +512,7 @@ namespace Bremspace.PrintAgent
 
             public StatusForm()
             {
-                Text = "Bremspace Print Agent — Status";
+                Text = "UTE Print Agent — Status";
                 Size = new Size(420, 300);
                 StartPosition = FormStartPosition.CenterScreen;
                 FormBorderStyle = FormBorderStyle.FixedDialog;

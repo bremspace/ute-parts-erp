@@ -6,14 +6,14 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Windows.Forms;
 
-namespace Bremspace.Backup
+namespace UTE.DatabaseBackup
 {
     internal class Pengaturan
     {
         public int IntervalMinutes = 360;
         public bool RunOnExit = false;
         public bool RunOnStart = true;
-        public string TargetDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "BremspaceBackups");
+        public string TargetDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "UTEDatabaseBackups");
         public int KeepDays = 7;
         public string RemoteUrl = "https://uteparts.id";
         public string NodeId = "STORE-01";
@@ -104,7 +104,7 @@ namespace Bremspace.Backup
 
             tray = new NotifyIcon();
             tray.Icon = SystemIcons.Application;
-            tray.Text = "Bremspace Backup — aktif";
+            tray.Text = "UTE Database Backup — aktif";
             tray.Visible = true;
 
             var menu = new ContextMenu(new[]
@@ -122,7 +122,7 @@ namespace Bremspace.Backup
             timer.Tick += (s, e) => Jalankan(false);
             TerapkanJadwal();
 
-            tray.ShowBalloonTip(5000, "Bremspace Backup", "Agent backup aktif. Klik ikon untuk cek sekarang.", ToolTipIcon.Info);
+            tray.ShowBalloonTip(5000, "UTE Database Backup", "Agent backup aktif. Klik ikon untuk cek sekarang.", ToolTipIcon.Info);
 
             if (cfg.RunOnStart)
             {
@@ -197,12 +197,12 @@ namespace Bremspace.Backup
             string skrip = Path.Combine(installDir, "auto-backup.ps1");
             if (!File.Exists(skrip))
             {
-                if (manual) MessageBox.Show("Skrip auto-backup.ps1 tidak ditemukan di " + installDir, "Bremspace Backup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (manual) MessageBox.Show("Skrip auto-backup.ps1 tidak ditemukan di " + installDir, "UTE Database Backup", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
             if (string.IsNullOrEmpty(cfg.ApiSecret))
             {
-                if (manual) MessageBox.Show("API Secret belum terisi. Buka Pengaturan.", "Bremspace Backup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (manual) MessageBox.Show("API Secret belum terisi. Buka Pengaturan.", "UTE Database Backup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -238,13 +238,13 @@ namespace Bremspace.Backup
                     }
                     catch { }
                     string ringkas = ok ? "Backup tersimpan di " + cfg.TargetDir : (err.Length > 0 ? err.Substring(0, Math.Min(160, err.Length)) : "Gagal");
-                    tray.ShowBalloonTip(6000, ok ? "Bremspace Backup — Berhasil" : "Bremspace Backup — Gagal", ringkas, ok ? ToolTipIcon.Info : ToolTipIcon.Warning);
-                    if (manual && !ok) MessageBox.Show(ringkas, "Bremspace Backup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    tray.ShowBalloonTip(6000, ok ? "UTE Database Backup — Berhasil" : "UTE Database Backup — Gagal", ringkas, ok ? ToolTipIcon.Info : ToolTipIcon.Warning);
+                    if (manual && !ok) MessageBox.Show(ringkas, "UTE Database Backup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
             catch (Exception ex)
             {
-                if (manual) MessageBox.Show(ex.Message, "Bremspace Backup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (manual) MessageBox.Show(ex.Message, "UTE Database Backup", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally { running = false; }
         }
@@ -266,7 +266,7 @@ namespace Bremspace.Backup
         public FormPengaturan(Pengaturan cfg)
         {
             Hasil = new Pengaturan();
-            Text = "Pengaturan Backup Bremspace";
+            Text = "Pengaturan UTE Database Backup";
             Size = new Size(520, 480);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
