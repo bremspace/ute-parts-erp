@@ -3975,7 +3975,7 @@
 
     @if($activeTab === 'integrasi')
         <div class="space-y-6">
-                @php $isub = (string) request('sub', ''); @endphp
+                @php $isub = $integrasiSub; @endphp
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Main Form (Col Span 2) -->
                 <div class="lg:col-span-2 space-y-6">
