@@ -1,0 +1,29 @@
+param(
+    [string]$TargetDir = (Join-Path $env:USERPROFILE 'Documents\BremspaceBackups'),
+    [int]$KeepDays = 7,
+    [string]$RemoteUrl = 'https://uteparts.id'
+)
+
+$ErrorActionPreference = 'Stop'
+$skripsi = Join-Path $PSScriptRoot 'auto-backup.ps1'
+if (-not (Test-Path $skripsi)) { throw "Skripsi tidak ditemukan: $skripsi" }
+
+New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
+
+$argumen = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -TargetDir "{1}" -KeepDays {2} -RemoteUrl "{3}"' -f $skripsi, $TargetDir, $KeepDays, $RemoteUrl
+$aksi = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argumen -WorkingDirectory $PSScriptRoot
+
+$trigger = @(
+    New-ScheduledTaskTrigger -Daily -At '03:30'
+    New-ScheduledTaskTrigger -Daily -At '14:00'
+)
+
+$pengaturan = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+
+Register-ScheduledTask -TaskName 'Bremspace Cloud Backup' `
+    -Action $aksi -Trigger $trigger -Settings $pengaturan `
+    -User $env:USERNAME -Description 'Unduh backup database terbaru dari cloud Bremspace ERP' -Force | Out-Null
+
+Write-Host 'Tugas terjadwal dipasang: Bremspace Cloud Backup (03:30 & 14:00).'
+Write-Host "Folder backup: $TargetDir"
+Write-Host 'Uji sekarang: powershell -ExecutionPolicy Bypass -File auto-backup.ps1'

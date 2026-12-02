@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HealthCheckController;
+use App\Http\Controllers\InternalBackupController;
 use App\Http\Controllers\InternalMemberNotificationController;
 use App\Http\Controllers\InternalOtpController;
 use App\Http\Controllers\InternalWaController;
@@ -329,4 +330,11 @@ Route::prefix('internal/member')->middleware(['throttle:60,1', 'verify.sync'])->
 // Kirim WA dari client lewat gateway cloud (akses publik/staf).
 Route::prefix('internal/wa')->middleware(['throttle:60,1', 'verify.sync'])->group(function () {
     Route::post('/kirim', InternalWaController::class);
+});
+
+// Backup cloud → PC client (HMAC sync, khusus node terpercaya).
+Route::prefix('internal/backup')->middleware(['throttle:30,1', 'verify.sync'])->group(function () {
+    Route::get('/latest', [InternalBackupController::class, 'latest']);
+    Route::get('/download/{filename}', [InternalBackupController::class, 'download'])
+        ->where('filename', '[A-Za-z0-9._-]+');
 });
