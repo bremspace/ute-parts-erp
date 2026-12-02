@@ -1,6 +1,7 @@
 @props([
     'compact' => false,
     'detailUrl' => '',
+    'iconOnly' => false,
 ])
 
 @php
@@ -20,7 +21,7 @@
         nodeRole: '{{ $nodeRole }}',
         remoteConfigured: {{ $remoteConfigured ? 'true' : 'false' }},
         initialRemoteReachable: {{ $remoteReachable === null ? 'null' : ($remoteReachable ? 'true' : 'false') }},
-        compact: {{ $compact ? 'true' : 'false' }}
+        compact: {{ ($compact || $iconOnly) ? 'true' : 'false' }}
     })"
     x-init="init()"
     {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5']) }}

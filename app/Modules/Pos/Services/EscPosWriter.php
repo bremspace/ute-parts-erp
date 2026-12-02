@@ -120,9 +120,9 @@ class EscPosWriter
         // ========== HEADER — alamat + telepon digabung jadi satu baris ==========
         $this->alignCenter();
         $this->bold(true)
-            ->size(0x90) // double width + double height
+            ->sizeDouble(true) // double width + double height (Font A, lalu balik Font B)
             ->text($data['nama_toko'] ?? 'BREMSPACE')
-            ->size(0x00)
+            ->normalSize()
             ->bold(false);
 
         $slogan = $data['slogan'] ?? 'Pusat Sparepart & Servis Gadget';
@@ -550,10 +550,9 @@ class EscPosWriter
     {
         $this->buf = "\x1b\x40"; // ESC @ = init printer
 
-        // Set compressed font for paper saving (GS ! 1 = half width)
-        if ($this->compressed) {
-            $this->buf .= "\x1d\x21\x01";
-        }
+        // Font B (ESC M 1) + GS ! 1 — EPPOS/58mm murah sering abaikan GS ! saja.
+        $this->fontB($this->compressed);
+        $this->buf .= "\x1d\x21".chr($this->compressed ? 0x01 : 0x00);
 
         return $this;
     }
@@ -591,11 +590,37 @@ class EscPosWriter
         return $this;
     }
 
-    private function sizeDoubleWidth(bool $on): self
+    /** ESC M — pilih Font B (42 kolom). EPPOS sering mengabaikan GS ! bit0 saja. */
+    private function fontB(bool $on): self
     {
-        $this->size($on ? self::SIZE_DBL_W : self::SIZE_NORMAL);
+        $this->buf .= "\x1b\x4d".chr($on ? 1 : 0);
 
         return $this;
+    }
+
+    /** Kembali ke ukuran dasar; 0x00 akan mematikan font compressed (42 kolom). */
+    private function normalSize(): self
+    {
+        $this->fontB($this->compressed);
+
+        return $this->size($this->compressed ? 0x01 : self::SIZE_NORMAL);
+    }
+
+    private function sizeDouble(bool $on): self
+    {
+        $this->fontB(false);
+
+        return $this->size($on ? 0x90 : ($this->compressed ? 0x01 : self::SIZE_NORMAL));
+    }
+
+    private function sizeDoubleWidth(bool $on): self
+    {
+        if (! $on) {
+            return $this->normalSize();
+        }
+        $this->fontB(false);
+
+        return $this->size(self::SIZE_DBL_W);
     }
 
     private function rule(): self

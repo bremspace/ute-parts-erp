@@ -3,6 +3,7 @@
 namespace App\Modules\Sync\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Sync\Models\HybridSyncInbox;
 use App\Modules\Sync\Models\HybridSyncOutbox;
 use App\Modules\Sync\Providers\SyncServiceProvider;
 use App\Modules\Sync\Services\SyncSchemaService;
@@ -97,6 +98,8 @@ class SyncStatusController extends Controller
             ->count();
         $failed = HybridSyncOutbox::where('status', 'failed')->count();
         $synced = HybridSyncOutbox::where('status', 'synced')->count();
+        $inboxPending = HybridSyncInbox::where('status', 'processing')->count();
+        $inboxFailed = HybridSyncInbox::whereIn('status', ['error', 'failed'])->count();
         $lastSyncedAt = HybridSyncOutbox::where('status', 'synced')
             ->max('synced_at');
 
@@ -124,6 +127,8 @@ class SyncStatusController extends Controller
             'processing_count' => $processing,
             'stuck_processing_count' => $stuckProcessing,
             'failed_count' => $failed,
+            'inbox_pending_count' => $inboxPending,
+            'inbox_failed_count' => $inboxFailed,
             'synced_count' => $synced,
             'last_synced_at' => $lastSyncedAt,
             'bootstrap' => $bootstrapProgress,

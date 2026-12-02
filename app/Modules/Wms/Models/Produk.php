@@ -30,7 +30,7 @@ use Spatie\Activitylog\Support\LogOptions;
 #[Fillable([
     'nama', 'slug', 'barcode', 'barcode_alt', 'deskripsi', 'kategori', 'kategori_id', 'brand_kompatibel',
     'model_kompatibel', 'kondisi', 'satuan', 'harga_beli',
-    'metode_harga_beli', 'harga_jual_retail', 'margin_persen', 'gambar', 'foto', 'meta_title', 'meta_description',
+    'metode_harga_beli', 'harga_jual_retail', 'margin_persen', 'gambar', 'foto', 'ikon', 'meta_title', 'meta_description',
     'kompatibilitas_hp', 'is_active',
     // [T-44]
     'brand_id', 'kualitas_id', 'supplier_id',
@@ -64,6 +64,7 @@ class Produk extends Model
      * @property float|null $margin_persen
      * @property string|null $gambar
      * @property string|null $foto
+     * @property string|null $ikon Emoji/pictogram pendek untuk master produk (backoffice)
      * @property string|null $meta_title
      * @property string|null $meta_description
      * @property string|null $kompatibilitas_hp

@@ -143,7 +143,7 @@ class HybridSyncProcessorService
 
         $nodeRole = config('sync.node_role');
 
-        return SyncExecutionGuard::runWithoutSync(function () use ($eventType, $payload, $syncUuid, $inbox, $nodeRole) {
+        $hasil = SyncExecutionGuard::runWithoutSync(function () use ($eventType, $payload, $syncUuid, $inbox, $nodeRole) {
             try {
                 DB::beginTransaction();
 
@@ -187,6 +187,46 @@ class HybridSyncProcessorService
                 ];
             }
         });
+
+        // Cloud adalah source of truth untuk node lain. Observer dinonaktifkan saat
+        // memproses event masuk (anti-echo), jadi terbitkan ulang secara eksplisit
+        // agar perubahan dari satu client ikut ke client lain.
+        if (! empty($hasil['success']) && $nodeRole === 'cloud_storefront') {
+            $this->terbitkanUlangKeNode($eventType, $payload);
+        }
+
+        return $hasil;
+    }
+
+    private function terbitkanUlangKeNode(string $eventType, array $payload): void
+    {
+        if (! in_array($eventType, ['produk.upsert', 'tipe_hp.upsert'], true)) {
+            return;
+        }
+        if (($payload['source_node'] ?? '') === config('sync.node_id')) {
+            return;
+        }
+
+        $syncUuid = (string) ($payload['sync_uuid'] ?? '');
+        if ($syncUuid === '') {
+            return;
+        }
+
+        $modelClass = $eventType === 'produk.upsert' ? Produk::class : TipeHp::class;
+        $model = $modelClass::where('sync_uuid', $syncUuid)->first();
+        if (! $model) {
+            return;
+        }
+
+        $payloadBaru = $payload;
+        $payloadBaru['sync_uuid'] = (string) Str::uuid();
+        $payloadBaru['source_node'] = (string) config('sync.node_id', 'CLOUD');
+
+        if ($model instanceof Produk) {
+            $payloadBaru['kompatibilitas_hp'] = $model->kompatibilitas_hp;
+        }
+
+        app(HybridSyncOutboxService::class)->enqueue($eventType, $model, $payloadBaru);
     }
 
     /**
@@ -968,6 +1008,7 @@ class HybridSyncProcessorService
             'margin_persen' => $payload['margin_persen'] ?? $produk->margin_persen,
             'gambar' => $this->resolveProdukGambar($payload, $produk),
             'foto' => $this->resolveProdukFoto($payload, $produk),
+            'ikon' => array_key_exists('ikon', $payload) ? $payload['ikon'] : $produk->ikon,
             'meta_title' => $payload['meta_title'] ?? $produk->meta_title,
             'meta_description' => $payload['meta_description'] ?? $produk->meta_description,
             'kompatibilitas_hp' => $payload['kompatibilitas_hp'] ?? $produk->kompatibilitas_hp,

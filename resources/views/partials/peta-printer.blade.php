@@ -32,23 +32,101 @@
         @endforeach
     </div>
 
-    <div class="mt-4 pt-4 border-t border-up-border-subtle">
-        <p class="block text-xs sm:text-sm font-semibold text-up-text mb-2">Mode Cetak Struk</p>
-        <div class="flex flex-wrap gap-4 text-xs sm:text-sm text-up-text-secondary">
-            <label class="flex items-center gap-2 min-h-[36px] cursor-pointer">
-                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="agent" class="accent-up-mint w-4 h-4">
-                <span>Agen Lokal <span class="text-up-text-muted">(disarankan)</span></span>
+    @php
+        $modeCetak = (string) ($printerForm['thermal_print_mode'] ?? 'direct');
+        $lebarKertas = (string) ($printerForm['struk_default_width'] ?? '58mm');
+        $lebarByte = $lebarKertas === '80mm' ? '80' : '58';
+        $fontMode = (string) ($printerForm['struk_font_size'] ?? 'small');
+        $fontByte = $fontMode === 'normal' ? 'normal' : 'small';
+        $presetAktif = null;
+        foreach ($strukPresets ?? [] as $presetKey => $presetItem) {
+            if ($presetItem['width'] === $lebarKertas && $presetItem['font'] === $fontMode) {
+                $presetAktif = $presetKey;
+                break;
+            }
+        }
+    @endphp
+
+    @if(!empty($strukPresets))
+        <div class="mt-4 pt-4 border-t border-up-border-subtle">
+            <p class="text-xs font-bold text-up-text mb-0.5">Model Template Struk</p>
+            <p class="text-xs text-up-text-muted mb-2.5">Klik model &rarr; lebar &amp; kepadatan terisi otomatis, lalu simpan.</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                @foreach($strukPresets as $presetKey => $presetItem)
+                    <button type="button" wire:click="terapkanPresetStruk('{{ $presetKey }}')"
+                            class="p-2.5 rounded-xl border text-left cursor-pointer transition-colors {{ $presetAktif === $presetKey ? 'border-emerald-500 bg-emerald-500/10 text-up-text' : 'border-up-border bg-up-bg-muted hover:bg-up-bg-hover text-up-text' }}">
+                        <span class="block text-xs font-bold">{{ $presetItem['label'] }}</span>
+                        <span class="block text-xs text-up-text-muted mt-0.5 leading-snug">{{ $presetItem['ket'] }}</span>
+                    </button>
+                @endforeach
+            </div>
+            @if($presetAktif === null)
+                <p class="text-xs text-amber-600 dark:text-amber-400 mt-2">Model saat ini: <strong>Adat</strong> (lebar/kepadatan diubah manual).</p>
+            @endif
+        </div>
+    @endif
+
+    <div class="mt-4 pt-4 border-t border-up-border-subtle space-y-3">
+        <div>
+            <p class="block text-xs sm:text-sm font-semibold text-up-text mb-0.5">Mode Cetak Struk</p>
+            <p class="text-xs text-up-text-muted">Pilih salah satu. Setelah ganti, klik <strong class="text-up-text">Simpan Peta Printer</strong> di bawah.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <label class="p-3 rounded-xl border cursor-pointer transition-colors {{ $modeCetak === 'direct' ? 'border-emerald-500 bg-emerald-500/10' : 'border-up-border bg-up-bg-muted hover:bg-up-bg-hover' }}">
+                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="direct" class="accent-up-mint">
+                <span class="block font-bold text-up-text mt-1">Thermal Bluetooth (BLE)</span>
+                <span class="block text-xs text-up-text-muted mt-0.5">EPPOS / printer Bluetooth langsung. <strong class="text-emerald-600 dark:text-emerald-400">Cocok untuk kasir HP/PC.</strong></span>
             </label>
-            <label class="flex items-center gap-2 min-h-[36px] cursor-pointer">
-                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="direct" class="accent-up-mint w-4 h-4">
-                <span>Langsung / thermal <span class="text-up-text-muted">(58mm)</span></span>
+            <label class="p-3 rounded-xl border cursor-pointer transition-colors {{ $modeCetak === 'agent' ? 'border-emerald-500 bg-emerald-500/10' : 'border-up-border bg-up-bg-muted hover:bg-up-bg-hover' }}">
+                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="agent" class="accent-up-mint">
+                <span class="block font-bold text-up-text mt-1">Agen Lokal (Windows)</span>
+                <span class="block text-xs text-up-text-muted mt-0.5">Printer terpasang di PC (USB/Bluetooth Windows). Perlu Print Agent.</span>
             </label>
-            <label class="flex items-center gap-2 min-h-[36px] cursor-pointer">
-                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="browser" class="accent-up-mint w-4 h-4">
-                <span>Dialog browser</span>
+            <label class="p-3 rounded-xl border cursor-pointer transition-colors {{ $modeCetak === 'browser' ? 'border-emerald-500 bg-emerald-500/10' : 'border-up-border bg-up-bg-muted hover:bg-up-bg-hover' }}">
+                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="browser" class="accent-up-mint">
+                <span class="block font-bold text-up-text mt-1">Dialog Browser</span>
+                <span class="block text-xs text-up-text-muted mt-0.5">Cadangan cetak via dialog printer browser.</span>
             </label>
         </div>
-        <p class="text-[11px] text-up-text-muted mt-1.5">Printer PC dimuat otomatis oleh Print Agent. Jika dropdown kosong, pastikan agen berjalan di PC.</p>
+
+        @if($modeCetak === 'direct')
+            <div class="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-2.5">
+                <p class="text-xs font-bold text-up-text">Thermal Bluetooth &mdash; pengaturan</p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-up-text-muted">Lebar kertas:</span>
+                        <label class="inline-flex items-center gap-1 cursor-pointer text-xs text-up-text"><input type="radio" wire:model.live="printerForm.struk_default_width" value="58mm" class="accent-up-mint"> <span>58mm</span></label>
+                        <label class="inline-flex items-center gap-1 cursor-pointer text-xs text-up-text"><input type="radio" wire:model.live="printerForm.struk_default_width" value="80mm" class="accent-up-mint"> <span>80mm</span></label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-up-text-muted">Kepadatan:</span>
+                        <label class="inline-flex items-center gap-1 cursor-pointer text-xs text-up-text"><input type="radio" wire:model.live="printerForm.struk_font_size" value="small" class="accent-up-mint"> <span>Kecil &middot; 42 kolom</span></label>
+                        <label class="inline-flex items-center gap-1 cursor-pointer text-xs text-up-text"><input type="radio" wire:model.live="printerForm.struk_font_size" value="normal" class="accent-up-mint"> <span>Normal &middot; 32 kolom (RPP02)</span></label>
+                    </div>
+                    <button type="button"
+                            onclick="if(!confirm('Cetak struk uji ' + '{{ $lebarByte }}' + 'mm sekarang?')) return; window.UteThermalPrint.testBluetooth('{{ $lebarByte }}', '{{ $fontByte }}').then(function(n){ if(window.showToast) window.showToast('Uji BLE berhasil: ' + n, 'success'); }).catch(function(e){ if(window.showToast) window.showToast('Uji BLE gagal: ' + (e && e.message ? e.message : e), 'error'); });"
+                            class="px-3.5 py-2 rounded-xl bg-up-mint hover:opacity-90 text-ink-950 font-bold text-xs min-h-[44px] cursor-pointer">
+                        Uji Cetak Bluetooth ({{ $lebarByte }}mm)
+                    </button>
+                </div>
+                <p class="text-xs text-up-text-muted leading-relaxed">
+                    Saat tombol uji ditekan, browser menampilkan pilihan perangkat Bluetooth &mdash; pilih EPPOS/printer Anda. Gunakan Chrome/Edge di perangkat yang sama dengan printer.
+                </p>
+            </div>
+        @elseif($modeCetak === 'agent')
+            <div class="p-3.5 rounded-xl border border-up-border bg-up-bg-muted space-y-2">
+                <p class="text-xs font-bold text-up-text">Agen Lokal &mdash; pengaturan</p>
+                <p class="text-xs text-up-text-muted">Pilih printer di dropdown <strong class="text-up-text">Struk Kasir / POS</strong> di atas, lalu uji:</p>
+                <button type="button" data-printer="{{ $printerForm['printer_struk'] ?? '' }}"
+                        onclick="if(!this.dataset.printer){ if(window.showToast) window.showToast('Pilih printer Struk Kasir dulu', 'warning'); return; } window.UteThermalPrint.testAgent(this.dataset.printer, '{{ $lebarByte }}', '{{ $fontByte }}').then(function(){ if(window.showToast) window.showToast('Uji agen berhasil', 'success'); }).catch(function(e){ if(window.showToast) window.showToast('Uji agen gagal: ' + (e && e.message ? e.message : e), 'error'); });"
+                        class="px-3.5 py-2 rounded-xl bg-up-bg-surface hover:bg-up-bg-hover text-up-text font-bold text-xs min-h-[44px] cursor-pointer border border-up-border">
+                    Uji Cetak Agen ({{ $lebarByte }}mm)
+                </button>
+            </div>
+        @else
+            <p class="text-xs text-up-text-muted">Dialog browser akan dibuka saat mencetak. Pastikan printer default di browser sudah sesuai.</p>
+        @endif
     </div>
 
     <div class="mt-4 pt-4 border-t border-up-border-subtle flex flex-wrap items-center gap-3">

@@ -715,3 +715,17 @@
     @include('partials.riwayat-modal')
     @include('partials.thermal-receipt-modal')
 </div>
+
+@push('scripts')
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+    window.copyServisTracking = function (tombol) {
+        const url = tombol && tombol.dataset ? tombol.dataset.url : '';
+        if (!url || !navigator.clipboard) return;
+        navigator.clipboard.writeText(url).then(function () {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Tautan tracking tersalin', 'success');
+            }
+        }).catch(function () {});
+    };
+</script>
+@endpush

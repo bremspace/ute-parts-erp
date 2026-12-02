@@ -5,10 +5,12 @@ namespace App\Modules\Rbac\Livewire;
 use App\Models\User;
 use App\Modules\Akunting\Models\AkunCOA;
 use App\Modules\Akunting\Services\PajakService;
+use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Models\TierMembership;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Marketplace\Services\DuitkuService;
 use App\Modules\Marketplace\Services\WebKonsumenService;
+use App\Modules\Notifikasi\Jobs\KirimNotifikasiJob;
 use App\Modules\Notifikasi\Models\NotifikasiKeluar;
 use App\Modules\Notifikasi\Services\OpenWaManagerService;
 use App\Modules\Notifikasi\Services\WaTemplateService;
@@ -181,6 +183,14 @@ class SettingsRbac extends Component
 
     public bool $printerDetecting = false;
 
+    /** Preset cepat template struk: turunan dari lebar kertas + kepadatan. */
+    public array $strukPresets = [
+        'rpp02_58' => ['label' => 'RPP02 / 58mm', 'ket' => '32 kolom — huruf normal (paling aman)', 'width' => '58mm', 'font' => 'normal'],
+        'eppos_58' => ['label' => 'EPPOS / 58mm', 'ket' => '42 kolom — huruf kecil', 'width' => '58mm', 'font' => 'small'],
+        'standar_80' => ['label' => 'Standar / 80mm', 'ket' => '48 kolom — huruf normal', 'width' => '80mm', 'font' => 'normal'],
+        'padat_80' => ['label' => 'Padat / 80mm', 'ket' => '64 kolom — huruf kecil', 'width' => '80mm', 'font' => 'small'],
+    ];
+
     public array $printerForm = [
         'label_preset' => '33x15',
         'label_width' => 33.0,
@@ -193,6 +203,7 @@ class SettingsRbac extends Component
         'label_show_price' => true,
         'label_show_sku' => true,
         'struk_default_width' => '80mm',
+        'struk_font_size' => 'small',
         'struk_footer' => 'Terima kasih atas kunjungan Anda',
         // Printer Hardware
         'thermal_printer_name' => '',
@@ -302,6 +313,7 @@ class SettingsRbac extends Component
         'wa_device_id' => '',
         'wa_session' => '',
         'wa_test_number' => '',
+        'wa_test_name' => '',
         'wa_auto_notif_transaksi' => true,
         'wa_auto_notif_servis' => true,
 
@@ -354,6 +366,23 @@ class SettingsRbac extends Component
 
     /** @var array<int, array<string, mixed>> Riwayat WA terbaru untuk panel status. */
     public array $waRecentLogs = [];
+
+    /** Sub-tab integrasi (?sub=wa/duitku/...), disimpan agar tidak hilang saat Livewire update. */
+    public string $integrasiSub = '';
+
+    /** Tab aktif halaman WA: server | template | log. */
+    public string $waTab = 'server';
+
+    /** Filter log WA: semua | gagal | antrean | terkirim | dimatikan. */
+    public string $waLogFilter = 'semua';
+
+    /** Setup lanjutan (token, QR, sesi baru) disembunyikan agar halaman tidak ribet. */
+    public bool $waAdvancedOpen = false;
+
+    public string $waResendMessage = '';
+
+    /** Ringkasan cepat untuk tab bar halaman WA. */
+    public array $waRingkasan = ['server' => 0, 'aktif' => 0, 'sehat' => 0, 'gagal' => 0, 'antrean' => 0];
 
     /** Indikator aman untuk frontend bahwa token WA sudah tersimpan (tanpa mengirim rahasia). */
     public bool $waTokenConfigured = false;
@@ -445,6 +474,10 @@ class SettingsRbac extends Component
 
     public function mount(?string $tab = null, ?string $sub = null): void
     {
+        // Query ?sub hanya terbaca pada request halaman penuh. Simpan ke state
+        // agar filter sub-tab tidak hilang saat Livewire melakukan update AJAX.
+        $this->integrasiSub = (string) request('sub', '');
+
         if ($sub !== null && in_array($sub, ['struk', 'label', 'wms_doc', 'hr_slip', 'laporan', 'pengiriman'], true)) {
             $this->activeTab = 'printer';
             $this->printerSubTab = $sub;
@@ -957,6 +990,7 @@ class SettingsRbac extends Component
             'label_show_price' => (bool) ($labelCfg['show_price'] ?? true),
             'label_show_sku' => (bool) ($labelCfg['show_sku'] ?? true),
             'struk_default_width' => (string) ($strukCfg['default_width'] ?? '80mm'),
+            'struk_font_size' => (string) ($strukCfg['font_size'] ?? 'small'),
             'struk_footer' => (string) ($strukCfg['footer_text'] ?? 'Terima kasih atas kunjungan Anda'),
             'thermal_printer_name' => (string) ($strukCfg['thermal_printer_name'] ?? ''),
             'thermal_bluetooth_mac' => (string) ($strukCfg['thermal_bluetooth_mac'] ?? ''),
@@ -1097,6 +1131,19 @@ class SettingsRbac extends Component
         };
     }
 
+    public function terapkanPresetStruk(string $preset): void
+    {
+        if (! isset($this->strukPresets[$preset])) {
+            return;
+        }
+
+        $p = $this->strukPresets[$preset];
+        $this->printerForm['struk_default_width'] = $p['width'];
+        $this->printerForm['struk_font_size'] = $p['font'];
+        $this->strukForm['default_width'] = $p['width'];
+        $this->strukForm['font_size'] = $p['font'];
+    }
+
     public function simpanPengaturanPrinter(): void
     {
         if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin mengubah konfigurasi printer.')) {
@@ -1111,6 +1158,7 @@ class SettingsRbac extends Component
             'printerForm.label_margin_left' => 'required|numeric|min:0|max:20',
             'printerForm.label_margin_right' => 'required|numeric|min:0|max:20',
             'printerForm.struk_default_width' => 'required|in:80mm,58mm,a4',
+            'printerForm.struk_font_size' => 'required|in:small,normal',
             'printerForm.thermal_print_mode' => 'required|in:direct,browser,agent',
             'printerForm.printer_struk' => 'nullable|string|max:100',
             'printerForm.printer_label_qr' => 'nullable|string|max:100',
@@ -1138,6 +1186,7 @@ class SettingsRbac extends Component
 
         $strukData = array_merge($config->getStrukConfig(), [
             'default_width' => $this->printerForm['struk_default_width'],
+            'font_size' => $this->printerForm['struk_font_size'],
             'footer_text' => $this->printerForm['struk_footer'],
             'thermal_printer_name' => trim((string) ($this->printerForm['printer_struk'] ?? '')),
             'thermal_bluetooth_mac' => $this->printerForm['thermal_bluetooth_mac'],
@@ -1175,6 +1224,7 @@ class SettingsRbac extends Component
 
         // Sinkronkan ke strukForm
         $this->strukForm['default_width'] = $this->printerForm['struk_default_width'];
+        $this->strukForm['font_size'] = $this->printerForm['struk_font_size'];
         $this->strukForm['footer_text'] = $this->printerForm['struk_footer'];
         $this->strukForm['thermal_printer_name'] = $this->printerForm['thermal_printer_name'];
         $this->strukForm['thermal_bluetooth_mac'] = $this->printerForm['thermal_bluetooth_mac'];
@@ -1385,6 +1435,8 @@ class SettingsRbac extends Component
             $this->integrasiForm['wa_url'] = $savedWa['url'] ?? 'https://api.fonnte.com/send';
             $this->integrasiForm['wa_device_id'] = $savedWa['device_id'] ?? '';
             $this->integrasiForm['wa_session'] = $savedWa['session'] ?? '';
+            $this->integrasiForm['wa_test_name'] = (string) ($savedWa['wa_test_name'] ?? '');
+            $this->integrasiForm['wa_test_number'] = (string) ($savedWa['wa_test_number'] ?? '');
             $this->integrasiForm['wa_auto_notif_transaksi'] = (bool) ($savedWa['auto_notif_transaksi'] ?? true);
             $this->integrasiForm['wa_auto_notif_servis'] = (bool) ($savedWa['auto_notif_servis'] ?? true);
             $this->waMode = (string) ($savedWa['mode'] ?? WhatsAppGatewayService::MODE_PRIMARY);
@@ -1445,6 +1497,8 @@ class SettingsRbac extends Component
         if (is_array($envOpenWa) && filled($envOpenWa['api_key'] ?? null)) {
             $this->integrasiForm['wa_session'] = $this->integrasiForm['wa_session'] ?: (string) ($envOpenWa['session'] ?? '');
         }
+
+        $this->refreshWaRingkasan();
 
         $savedDuitku = $config->get('duitku_gateway_config');
         if (is_array($savedDuitku)) {
@@ -1716,28 +1770,135 @@ class SettingsRbac extends Component
         $this->waTokenConfigured = $this->resolveWaToken() !== '';
     }
 
-    /** Muat 8 log WA terbaru untuk panel status/error di halaman integrasi. */
+    /** Muat log WA terbaru untuk panel log: nama penerima, nomor utuh, status, error. */
     public function refreshWaRecentLogs(): void
     {
-        $this->waRecentLogs = NotifikasiKeluar::query()
-            ->where('tipe', 'wa')
-            ->latest()
-            ->limit(8)
-            ->get()
-            ->map(function (NotifikasiKeluar $log): array {
-                $event = (string) ($log->payload['wa_template'] ?? '');
-                $label = app(WaTemplateService::class)->event($event)['label'] ?? ($log->judul ?: 'WA');
+        $statusMap = [
+            'gagal' => ['gagal'],
+            'antrean' => ['pending'],
+            'terkirim' => ['terkirim'],
+            'dimatikan' => ['terlewat'],
+        ];
 
-                return [
-                    'id' => $log->id,
-                    'label' => $label,
-                    'status' => (string) $log->status,
-                    'tujuan' => $this->maskNomor((string) ($log->tujuan ?? '')),
-                    'error' => (string) ($log->error ?? ''),
-                    'waktu' => optional($log->created_at)->format('d M Y H:i:s'),
-                ];
-            })
-            ->all();
+        $query = NotifikasiKeluar::query()->where('tipe', 'wa');
+        if (isset($statusMap[$this->waLogFilter])) {
+            $query->whereIn('status', $statusMap[$this->waLogFilter]);
+        }
+
+        $logs = $query->latest()->limit(40)->get();
+
+        $pelangganIds = $logs->pluck('pelanggan_id')->filter()->unique()->all();
+        $namaPelanggan = $pelangganIds === []
+            ? collect()
+            : Pelanggan::whereIn('id', $pelangganIds)->pluck('nama', 'id');
+
+        $userIds = $logs->pluck('user_id')->filter()->unique()->all();
+        $namaUser = $userIds === []
+            ? collect()
+            : User::whereIn('id', $userIds)->pluck('name', 'id');
+
+        $this->refreshWaRingkasan();
+
+        $this->waRecentLogs = $logs->map(function (NotifikasiKeluar $log) use ($namaPelanggan, $namaUser): array {
+            $event = (string) ($log->payload['wa_template'] ?? '');
+            $label = app(WaTemplateService::class)->event($event)['label'] ?? ($log->judul ?: 'WA');
+
+            $nama = (string) ($log->payload['nama_penerima'] ?? $log->payload['wa_vars']['nama'] ?? '');
+            if ($nama === '' && $log->pelanggan_id) {
+                $nama = (string) ($namaPelanggan[$log->pelanggan_id] ?? '');
+            }
+            if ($nama === '' && $log->user_id) {
+                $nama = (string) ($namaUser[$log->user_id] ?? '');
+            }
+            if ($nama === '') {
+                $nama = match ((string) ($log->payload['audience'] ?? '')) {
+                    'staf' => 'Staf internal',
+                    'pelanggan' => 'Pelanggan (nama tidak tercatat)',
+                    default => 'Penerima umum',
+                };
+            }
+
+            return [
+                'id' => $log->id,
+                'label' => $label,
+                'nama' => $nama,
+                'status' => (string) $log->status,
+                'tujuan' => (string) ($log->tujuan ?? '-'),
+                'tujuan_mask' => $this->maskNomor((string) ($log->tujuan ?? '')),
+                'error' => (string) ($log->error ?? ''),
+                'waktu' => optional($log->created_at)->format('d M Y H:i:s'),
+                'konten' => (string) ($log->konten ?? ''),
+                'bisa_resend' => $log->status !== 'terkirim',
+            ];
+        })->all();
+    }
+
+    public function refreshWaRingkasan(): void
+    {
+        $sehat = 0;
+        foreach ($this->waServerStatus as $status) {
+            if ($status['ok'] ?? false) {
+                $sehat++;
+            }
+        }
+
+        $this->waRingkasan = [
+            'server' => count($this->waServers),
+            'aktif' => collect($this->waServers)->filter(fn ($s) => (bool) ($s['enabled'] ?? false))->count(),
+            'sehat' => $sehat,
+            'gagal' => NotifikasiKeluar::where('tipe', 'wa')->where('status', 'gagal')->count(),
+            'antrean' => NotifikasiKeluar::where('tipe', 'wa')->where('status', 'pending')->count(),
+        ];
+    }
+
+    public function setWaTab(string $tab): void
+    {
+        if (! in_array($tab, ['server', 'template', 'log'], true)) {
+            return;
+        }
+
+        $this->waTab = $tab;
+        if ($tab === 'log') {
+            $this->refreshWaRecentLogs();
+        }
+    }
+
+    public function setWaLogFilter(string $filter): void
+    {
+        if (! in_array($filter, ['semua', 'gagal', 'antrean', 'terkirim', 'dimatikan'], true)) {
+            return;
+        }
+
+        $this->waLogFilter = $filter;
+        $this->refreshWaRecentLogs();
+    }
+
+    /** Kirim ulang pesan WA yang gagal / tertahan / sengaja dimatikan. */
+    public function resendWaLog(int $id): void
+    {
+        if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin mengirim ulang WA.')) {
+            return;
+        }
+
+        $log = NotifikasiKeluar::where('tipe', 'wa')->find($id);
+        if (! $log) {
+            $this->waResendMessage = 'Log #'.$id.' tidak ditemukan.';
+
+            return;
+        }
+
+        if ($log->status === 'terkirim') {
+            $this->waResendMessage = 'Log #'.$id.' sudah terkirim, tidak perlu kirim ulang.';
+
+            return;
+        }
+
+        $log->update(['status' => 'pending', 'error' => null]);
+        KirimNotifikasiJob::dispatch($log->id);
+
+        $this->waResendMessage = 'Pesan #'.$id.' masuk antrean kirim ulang.';
+        $this->dispatch('alert', ['type' => 'success', 'message' => $this->waResendMessage]);
+        $this->refreshWaRecentLogs();
     }
 
     public function previewWaTemplate(?string $event = null): void
@@ -1899,6 +2060,7 @@ class SettingsRbac extends Component
                 'wa_template' => $event,
                 'wa_test' => true,
                 'wa_render_source' => $service->isCustomized($event) ? 'kustom' : 'referensi',
+                'nama_penerima' => trim((string) ($this->integrasiForm['wa_test_name'] ?? '')) ?: (auth()->user()->name ?? 'Admin'),
             ],
             'status' => $hasil['ok'] ? 'terkirim' : 'gagal',
             'error' => $hasil['ok'] ? null : $hasil['error'],
@@ -2192,7 +2354,9 @@ class SettingsRbac extends Component
             'integrasiForm.wa_session.required_if' => 'ID Sesi OpenWA wajib diisi atau jalankan Setup Otomatis.',
         ]);
 
-        $pesan = '🔔 *Uji Coba WhatsApp Gateway '.config('app.name', 'Bremspace')." ERP*\n\nKoneksi WhatsApp Gateway berhasil terhubung dengan sistem.\n\n📅 Waktu: ".now()->format('d M Y H:i:s')."\n👤 Diuji oleh: ".auth()->user()->name."\n\n_Pesan ini dikirim otomatis oleh sistem._";
+        $namaUji = trim((string) ($this->integrasiForm['wa_test_name'] ?? ''));
+        $sapaan = $namaUji !== '' ? "Halo {$namaUji},\n\n" : '';
+        $pesan = '🔔 *Uji Coba WhatsApp Gateway '.config('app.name', 'Bremspace')." ERP*\n\n{$sapaan}Koneksi WhatsApp Gateway berhasil terhubung dengan sistem.\n\n📅 Waktu: ".now()->format('d M Y H:i:s')."\n👤 Diuji oleh: ".auth()->user()->name."\n\n_Pesan ini dikirim otomatis oleh sistem._";
 
         $hasil = app(WhatsAppGatewayService::class)->kirimDenganConfig([
             'provider' => $this->integrasiForm['wa_provider'],
@@ -2211,6 +2375,7 @@ class SettingsRbac extends Component
             'payload' => [
                 'wa_test' => true,
                 'provider' => $this->integrasiForm['wa_provider'],
+                'nama_penerima' => $namaUji !== '' ? $namaUji : (auth()->user()->name ?? 'Admin'),
             ],
             'status' => $hasil['ok'] ? 'terkirim' : 'gagal',
             'error' => $hasil['ok'] ? null : $hasil['error'],
@@ -2308,6 +2473,8 @@ class SettingsRbac extends Component
             'session' => $this->integrasiForm['wa_session'],
             'auto_notif_transaksi' => $autoTransaksi,
             'auto_notif_servis' => $autoServis,
+            'wa_test_name' => (string) ($this->integrasiForm['wa_test_name'] ?? ''),
+            'wa_test_number' => (string) ($this->integrasiForm['wa_test_number'] ?? ''),
             'mode' => $this->waMode,
             'servers' => $this->normalizeWaServersForSave(),
         ], 'Konfigurasi WhatsApp Gateway');
@@ -2399,6 +2566,55 @@ class SettingsRbac extends Component
     }
 
     /** Simpan SATU server saja, tanpa perlu menekan Simpan Pengaturan global. */
+    public function toggleWaAdvanced(): void
+    {
+        $this->waAdvancedOpen = ! $this->waAdvancedOpen;
+    }
+
+    /** Tulis seluruh daftar server (dipakai toggle aktif & hapus) agar langsung tersimpan. */
+    private function persistWaServers(): void
+    {
+        $config = app(KonfigurasiService::class);
+        $saved = $config->get('wa_gateway_config');
+        $saved = is_array($saved) ? $saved : [];
+        $saved['servers'] = $this->normalizeWaServersForSave();
+        $saved['mode'] = $this->waMode;
+        $config->set('wa_gateway_config', $saved, 'Konfigurasi WhatsApp Gateway');
+
+        // Token plaintext tidak boleh tertinggal di state publik Livewire.
+        foreach ($this->waServers as $i => $server) {
+            if ((string) ($server['token'] ?? '') !== '') {
+                $this->waServers[$i]['token'] = '';
+                $this->waServers[$i]['token_tersimpan'] = true;
+            }
+        }
+    }
+
+    /** Checklist server: klik sekali, status aktif/nonaktif langsung tersimpan. */
+    public function toggleWaServer(int $index): void
+    {
+        if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin mengubah server WhatsApp.')
+            || ! isset($this->waServers[$index])) {
+            return;
+        }
+
+        if (trim((string) ($this->waServers[$index]['url'] ?? '')) === '') {
+            $this->waGatewayMessage = 'Isi URL server terlebih dahulu sebelum mengaktifkannya.';
+
+            return;
+        }
+
+        $this->waServers[$index]['enabled'] = ! (bool) ($this->waServers[$index]['enabled'] ?? false);
+        $this->persistWaServers();
+
+        $label = (string) ($this->waServers[$index]['label'] ?? ('Server '.($index + 1)));
+        $this->waGatewayMessage = $this->waServers[$index]['enabled']
+            ? "Server {$label} AKTIF — sekarang dipakai untuk mengirim WA."
+            : "Server {$label} NONAKTIF — tidak dipakai untuk mengirim WA.";
+        $this->dispatch('alert', ['type' => 'success', 'message' => $this->waGatewayMessage]);
+        $this->refreshWaRingkasan();
+    }
+
     public function simpanWaServer(int $index): void
     {
         if (! $this->boleh('pengaturan.manage') || ! isset($this->waServers[$index]) || ! is_array($this->waServers[$index])) {
@@ -2447,6 +2663,7 @@ class SettingsRbac extends Component
         }
         $this->resetErrorBag();
         $this->waGatewayMessage = 'Server '.$normalized['label'].' tersimpan. Token terenkripsi dan langsung dipakai pengiriman.';
+        $this->refreshWaRingkasan();
     }
 
     public function tambahWaServer(): void
@@ -2463,6 +2680,7 @@ class SettingsRbac extends Component
             'priority' => count($this->waServers) + 1,
             'sessions' => [],
         ];
+        $this->refreshWaRingkasan();
     }
 
     public function hapusWaServer(int $index): void
@@ -2477,6 +2695,10 @@ class SettingsRbac extends Component
         } elseif ($this->waServerRevealIndex !== null && $this->waServerRevealIndex > $index) {
             $this->waServerRevealIndex--;
         }
+        $this->persistWaServers();
+        $this->waGatewayMessage = 'Server dihapus dari daftar.';
+        $this->dispatch('alert', ['type' => 'success', 'message' => $this->waGatewayMessage]);
+        $this->refreshWaRingkasan();
     }
 
     /** Ambil daftar sesi dari server OpenWA tersebut (boleh VPS lain). */
@@ -2538,6 +2760,7 @@ class SettingsRbac extends Component
         $this->waGatewayMessage = $result['ok']
             ? 'Server '.$id.' sehat.'
             : 'Server '.$id.': '.(string) $result['error'];
+        $this->refreshWaRingkasan();
     }
 
     public function revealWaServerKey(int $index): void
@@ -2629,15 +2852,43 @@ class SettingsRbac extends Component
 
             return;
         }
+        $labelServer = (string) ($this->waServers[$index]['label'] ?? 'server');
+        $namaUji = trim((string) ($this->integrasiForm['wa_test_name'] ?? ''));
+        $sapaan = $namaUji !== '' ? "Halo {$namaUji},\n\n" : '';
+        $pesan = '🔔 *Uji gateway '.config('app.name')." — {$labelServer}*\n\n{$sapaan}Pesan uji dari server {$labelServer} berhasil diproses.\n\n📅 ".now()->format('d M Y H:i:s');
+
         $hasil = app(WhatsAppGatewayService::class)->kirimDenganConfig([
             'provider' => WhatsAppGatewayService::PROVIDER_OPENWA,
             'url' => (string) $this->waServers[$index]['url'],
             'token' => $token,
             'session' => $sessionId,
-        ], $tujuan, '🔔 Uji gateway '.config('app.name').' — '.(string) ($this->waServers[$index]['label'] ?? 'server'));
+        ], $tujuan, $pesan);
+
+        NotifikasiKeluar::create([
+            'tipe' => 'wa',
+            'kategori' => 'sistem',
+            'tujuan' => $tujuan,
+            'judul' => 'Uji Server: '.$labelServer,
+            'konten' => $pesan,
+            'payload' => [
+                'wa_test' => true,
+                'server_id' => (string) ($this->waServers[$index]['id'] ?? ''),
+                'nama_penerima' => $namaUji !== '' ? $namaUji : (auth()->user()->name ?? 'Admin'),
+            ],
+            'status' => $hasil['ok'] ? 'terkirim' : 'gagal',
+            'error' => $hasil['ok'] ? null : $hasil['error'],
+            'user_id' => auth()->id(),
+        ]);
+
         $this->waGatewayMessage = $hasil['ok']
-            ? 'Uji kirim berhasil lewat '.(string) ($this->waServers[$index]['label'] ?? 'server').'.'
+            ? 'Uji kirim berhasil ke '.$this->maskNomor($tujuan).' lewat '.$labelServer.'.'
             : 'Uji kirim gagal: '.(string) $hasil['error'];
+        $this->dispatch('alert', [
+            'type' => $hasil['ok'] ? 'success' : 'error',
+            'message' => $this->waGatewayMessage,
+        ]);
+        $this->refreshWaRecentLogs();
+        $this->refreshWaRingkasan();
     }
 
     // ── OpenWA Management Methods ───────────────────────────────────────
@@ -3288,6 +3539,10 @@ class SettingsRbac extends Component
     // Master Produk & Katalog Sub-Tab & Modals
     #[Url(as: 'sub')]
     public string $masterProdukSubTab = 'kategori'; // kategori, brand, kualitas, satuan, kondisi, tipe_hp
+
+    public string $masterAtributSearch = '';
+
+    public string $masterAtributSort = 'nama'; // nama, terpakai, terbaru
 
     // Batch Selection untuk Master Atribut Produk & Part
     public array $selectedKategoriIds = [];
@@ -6027,6 +6282,38 @@ class SettingsRbac extends Component
                 ->orderBy('model')
                 ->get();
             $merekHpOptions = TipeHp::where('is_active', true)->distinct()->orderBy('merk')->pluck('merk')->filter()->values()->all();
+
+            // Pencarian & pengurutan cepat untuk semua sub-tab master atribut.
+            if ($this->masterAtributSearch !== '') {
+                $term = mb_strtolower(trim($this->masterAtributSearch));
+                $cocok = fn ($nilai) => str_contains(mb_strtolower((string) $nilai), $term);
+
+                $kategoriList = $kategoriList->filter(fn ($k) => $cocok($k->nama) || $cocok($k->parent?->nama))->values();
+                $brandList = $brandList->filter(fn ($b) => $cocok($b->nama) || $cocok($b->keterangan))->values();
+                $kualitasList = $kualitasList->filter(fn ($k) => $cocok($k->nama) || $cocok($k->brand?->nama))->values();
+                $satuanList = $satuanList->filter(fn ($s) => $cocok($s->kode) || $cocok($s->nama))->values();
+                $kondisiList = array_values(array_filter(
+                    $kondisiList,
+                    fn ($k) => $cocok(is_array($k) ? ($k['nama'] ?? ($k['kode'] ?? '')) : $k)
+                ));
+                $merkHpList = $merkHpList->filter(fn ($m) => $cocok($m->merk))->values();
+                $tipeHpList = $tipeHpList->filter(fn ($t) => $cocok($t->merk) || $cocok($t->model))->values();
+            }
+
+            if ($this->masterAtributSort !== 'nama') {
+                $terbaru = $this->masterAtributSort === 'terbaru';
+                $urutkan = fn ($collection) => $terbaru
+                    ? $collection->sortByDesc('id')->values()
+                    : $collection->sortByDesc(fn ($row) => $row->produk_count ?? 0)->values();
+
+                $brandList = $urutkan($brandList);
+                $kualitasList = $urutkan($kualitasList);
+                $tipeHpList = $urutkan($tipeHpList);
+                $satuanList = $terbaru
+                    ? $satuanList->sortByDesc('id')->values()
+                    : $satuanList->sortByDesc('nama')->values();
+                $merkHpList = $merkHpList->sortByDesc('total_model')->values();
+            }
             $existingModelsForSelectedMerk = (! empty($this->tipeHpForm['merk']) && $this->tipeHpForm['merk'] !== '__custom__')
                 ? TipeHp::where('is_active', true)
                     ->where('merk', $this->tipeHpForm['merk'])

@@ -5,6 +5,7 @@ namespace App\Modules\Pos\Livewire;
 use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Marketplace\Services\DuitkuPaymentProcessor;
 use App\Modules\Marketplace\Services\DuitkuService;
+use App\Modules\Notifikasi\Services\CloudWaService;
 use App\Modules\Omnichannel\Services\ChannelSyncService;
 use App\Modules\Pos\Models\ReturnPenjualan;
 use App\Modules\Pos\Models\Transaksi;
@@ -425,6 +426,8 @@ class RiwayatTransaksiIndex extends Component
             'tanggal' => $trx->created_at?->format('d/m/Y H:i:s'),
             'kasir' => $trx->kasir?->name ?? ($isOnline ? 'Sistem Online' : 'Kasir'),
             'pelanggan' => $trx->pelanggan?->nama ?? 'Pelanggan Umum',
+            'telepon' => $trx->pelanggan?->telepon ?: ($trx->pengiriman?->telepon_tujuan ?? null),
+            'pelanggan_sync_uuid' => $trx->pelanggan?->sync_uuid,
             'metode_bayar' => $trx->metode_bayar,
             'subtotal' => (float) $trx->subtotal,
             'diskon' => $diskonKasirItem,
@@ -488,6 +491,47 @@ class RiwayatTransaksiIndex extends Component
         ];
 
         $this->showDetailModal = true;
+    }
+
+    /** Kirim ringkasan transaksi ke WA pelanggan lewat gateway cloud. */
+    public function kirimStrukWa(): void
+    {
+        $detail = $this->selectedDetail;
+        if (! $detail || empty($detail['telepon'])) {
+            $this->dispatch('alert', ['type' => 'warning', 'message' => 'Nomor WhatsApp pelanggan belum tersedia.']);
+
+            return;
+        }
+
+        $baris = [
+            config('app.name', 'Bremspace'),
+            'STRUK TRANSAKSI',
+            'No: '.($detail['no_transaksi'] ?? '-'),
+            'Tanggal: '.($detail['tanggal'] ?? '-'),
+            'Pelanggan: '.($detail['pelanggan'] ?? 'Umum'),
+        ];
+        foreach (($detail['items'] ?? []) as $item) {
+            $baris[] = ($item['qty'] ?? 1).'x '.($item['nama'] ?? 'Item')
+                .' = Rp '.number_format((float) ($item['subtotal'] ?? 0), 0, ',', '.');
+        }
+        $baris[] = 'TOTAL: Rp '.number_format((float) ($detail['total'] ?? 0), 0, ',', '.');
+        $baris[] = 'Terima kasih atas kunjungan Anda.';
+
+        $berhasil = app(CloudWaService::class)->kirim(
+            (string) $detail['telepon'],
+            'Struk Transaksi '.($detail['no_transaksi'] ?? ''),
+            implode("\n", $baris),
+            [
+                'audience' => 'pelanggan',
+                'kategori' => 'transaksi',
+                'pelanggan_sync_uuid' => $detail['pelanggan_sync_uuid'] ?? null,
+                'sumber' => 'kasir',
+            ]
+        );
+
+        $this->dispatch('alert', $berhasil
+            ? ['type' => 'success', 'message' => 'Struk dikirim via WA (cloud).']
+            : ['type' => 'error', 'message' => 'Gagal mengirim WA. Coba lagi beberapa saat.']);
     }
 
     public function lihatDetailServis(int $id): void

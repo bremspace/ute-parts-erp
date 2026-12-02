@@ -55,7 +55,9 @@ class EscPosWriterCompactLayoutTest extends TestCase
         ]);
 
         // Header: nama toko besar, alamat dan nomor HP di baris terpisah tanpa '-'.
-        $this->assertStringContainsString("\x1b\x45\x01\x1d\x21\x90UTEParts", $output);
+        $this->assertStringContainsString("\x1b\x45\x01\x1b\x4d\x00\x1d\x21\x90UTEParts", $output);
+        // Setelah header besar, Font B (ESC M 1) + GS ! 1 aktif kembali → 42 kolom.
+        $this->assertStringContainsString("UTEParts\n\x1b\x4d\x01\x1d\x21\x01\x1b\x45\x00", $output);
         $this->assertStringContainsString("Jl. Veteran No. 12\n0812-3456", $output);
         $this->assertStringNotContainsString('Telp/WA:', $output);
         $this->assertStringNotContainsString('No. 12 -', $output);
@@ -79,7 +81,7 @@ class EscPosWriterCompactLayoutTest extends TestCase
 
         // TOTAL lebih besar (double width), bold, ringkas satu baris.
         $this->assertStringNotContainsString("\x1d\x21\x10TOTAL:", $output);
-        $this->assertStringContainsString("\x1b\x45\x01\x1d\x21\x80TOTAL: Rp 13.000", $output);
+        $this->assertStringContainsString("\x1b\x45\x01\x1b\x4d\x00\x1d\x21\x80TOTAL: Rp 13.000", $output);
 
         // Footer teks/caption tidak dicetak; yang ada hanya garansi bila tersedia.
         $this->assertStringNotContainsString('Terima kasih atas kunjungan Anda!', $output);

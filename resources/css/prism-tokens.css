@@ -6,6 +6,7 @@ html, body {
 
 #main-content {
     max-width: 100vw;
+    /* clip tidak membuat scroll container — sticky toolbar tetap menempel ke viewport. */
     overflow-x: clip;
 }
 
@@ -499,9 +500,14 @@ html:not(.dark) ::-webkit-scrollbar-thumb:hover {
 /* ===== [T-46 & Update 2026] Sidebar PC: Collapsible Icon-Rail in Natural Flex Flow =====
    Sidebar stays in document flex flow (never position:fixed on desktop) to prevent covering main content. */
 @media (min-width: 768px) {
+    /* Klik hamburger menyembunyikan sidebar total — bukan lagi icon-rail. */
     aside.sidebar-collapsed {
-        width: 4.75rem !important;
-        overflow-x: hidden;
+        width: 0 !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        border-width: 0 !important;
+        overflow: hidden !important;
+        visibility: hidden;
     }
 
     /* Saat collapsed: sembunyikan label & submenu (hanya icon rail) */
@@ -689,4 +695,24 @@ svg[stroke-width] {
         background-color: rgba(148, 163, 184, 0.12);
         color: var(--up-text-main, #0F172A);
     }
+}
+
+/* Master produk: header kolom tetap terlihat saat daftar discroll. */
+[data-produk-table] [data-scroll-bot] {
+    max-height: calc(100vh - 230px);
+    min-height: 240px;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+}
+[data-produk-table] thead {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+[data-produk-grid] {
+    max-height: calc(100vh - 230px);
+    min-height: 240px;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding-right: 2px;
 }

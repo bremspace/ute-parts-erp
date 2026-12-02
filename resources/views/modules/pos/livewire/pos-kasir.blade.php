@@ -704,7 +704,21 @@
                 </div>
             </div>
 
-            <div class="p-3 overflow-y-auto flex-1 space-y-2 overscroll-contain">
+            <!-- Sheet Body / List Pelanggan -->
+            <div x-data="{
+                    initMore() {
+                        const sentinel = this.$refs.pelangganSentinelMobile;
+                        if (!sentinel) return;
+                        const observer = new IntersectionObserver((entries) => {
+                            if (entries[0].isIntersecting && $wire.pelangganLimit < 200) $wire.loadMorePelanggan();
+                        }, { root: this.$refs.pelangganListMobile, rootMargin: '40px' });
+                        observer.observe(sentinel);
+                    }
+                 }"
+                 x-init="initMore()"
+                 x-ref="pelangganListMobile"
+                 class="p-3 overflow-y-auto flex-1 space-y-1.5 divide-y divide-up-border-subtle">
+                <!-- Option Pelanggan Umum -->
                 <button
                     type="button"
                     wire:click="setPelanggan(null)"
@@ -768,6 +782,13 @@
                             </span>
                         @endif
                     </button>
+                    <div x-ref="pelangganSentinelMobile" class="h-4"></div>
+                    @if($this->pelangganCari->count() >= $pelangganLimit && $pelangganLimit < 200)
+                        <button type="button" wire:click="loadMorePelanggan"
+                                class="w-full py-2 text-center text-xs font-bold text-up-primary hover:bg-up-primary/10 rounded-xl cursor-pointer">
+                            Muat lebih banyak pelanggan
+                        </button>
+                    @endif
                 @empty
                     @if(!empty($pelangganSearch))
                         <div class="py-6 text-center text-up-text-muted space-y-2">

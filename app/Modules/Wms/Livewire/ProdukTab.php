@@ -99,6 +99,8 @@ class ProdukTab extends Component
 
     public int $perPage = 25;
 
+    public bool $infiniteScroll = false;
+
     public array $selectedProdukIds = [];
 
     public bool $selectAll = false;
@@ -129,6 +131,7 @@ class ProdukTab extends Component
     public bool $findReplaceHasPreviewed = false;
 
     public array $bulkEditFields = [
+        'ikon' => false,
         'kategori_id' => false,
         'brand_id' => false,
         'kualitas_id' => false,
@@ -148,6 +151,7 @@ class ProdukTab extends Component
     ];
 
     public array $bulkEditForm = [
+        'ikon' => '',
         'kategori_id' => null,
         'brand_id' => null,
         'supplier_id' => null,
@@ -248,7 +252,7 @@ class ProdukTab extends Component
     public bool $showProdukModal = false;
 
     public array $produkForm = [
-        'nama' => '', 'barcode' => '', 'kategori' => '', 'kategori_id' => null, 'brand_kompatibel' => '', 'model_kompatibel' => '',
+        'nama' => '', 'ikon' => '', 'barcode' => '', 'kategori' => '', 'kategori_id' => null, 'brand_kompatibel' => '', 'model_kompatibel' => '',
         'kondisi' => 'baru', 'harga_beli' => 0, 'harga_jual_retail' => 0,
         'sku' => '', 'gudang_id' => null, 'rak_id' => null, 'stok_awal' => 0, 'stok_minimum' => 0,
         'deskripsi' => '',
@@ -416,6 +420,7 @@ class ProdukTab extends Component
                 'wms_produk_tab_custom_filters',
                 'wms_produk_tab_visible_columns',
                 'wms_produk_tab_hidden_gudangs',
+                'wms_produk_tab_infinite_scroll',
             ]);
             if (is_array($prefs['wms_produk_tab_custom_filters'] ?? null)) {
                 $this->visibleFilters = array_merge($this->visibleFilters, $prefs['wms_produk_tab_custom_filters']);
@@ -426,6 +431,16 @@ class ProdukTab extends Component
             if (is_array($prefs['wms_produk_tab_hidden_gudangs'] ?? null)) {
                 $this->hiddenGudangs = $prefs['wms_produk_tab_hidden_gudangs'];
             }
+            if (array_key_exists('wms_produk_tab_infinite_scroll', $prefs) && $prefs['wms_produk_tab_infinite_scroll'] !== null) {
+                $this->infiniteScroll = (bool) $prefs['wms_produk_tab_infinite_scroll'];
+            }
+        }
+    }
+
+    public function updatedInfiniteScroll(): void
+    {
+        if ($userId = auth()->id()) {
+            UserPreference::setPref($userId, 'wms_produk_tab_infinite_scroll', $this->infiniteScroll);
         }
     }
 
@@ -1254,6 +1269,7 @@ class ProdukTab extends Component
 
         $this->validate([
             'produkForm.nama' => 'required|string',
+            'produkForm.ikon' => 'nullable|string|max:32',
             'produkForm.barcode' => 'nullable|string|max:50|unique:produk,barcode',
             'produkForm.satuan_kode' => 'required|exists:satuan_unit,kode',
             'produkForm.harga_beli' => 'required|numeric|min:0',
@@ -1400,7 +1416,8 @@ class ProdukTab extends Component
                 multiSatuan: $this->produkForm['multi_satuan'] ?? [],
                 supplierId: ! empty($this->produkForm['supplier_id']) ? (int) $this->produkForm['supplier_id'] : null,
                 barcodeAlt: $altList,
-                opsiSku: $this->produkForm['opsi_sku'] ?? 'otomatis'
+                opsiSku: $this->produkForm['opsi_sku'] ?? 'otomatis',
+                ikon: $this->produkForm['ikon'] ?? null
             );
 
             $this->showProdukModal = false;
@@ -1559,6 +1576,7 @@ class ProdukTab extends Component
 
         $this->editProdukForm = [
             'nama' => $p->nama,
+            'ikon' => $p->ikon ?? '',
             'sku' => $p->skuVariants->first()?->sku ?? '',
             'barcode' => $p->barcode ?? '',
             'kategori' => $p->kategori,
@@ -1847,6 +1865,7 @@ class ProdukTab extends Component
 
         $this->validate([
             'editProdukForm.nama' => 'required|string',
+            'editProdukForm.ikon' => 'nullable|string|max:32',
             'editProdukForm.sku' => [
                 'nullable',
                 'string',
@@ -1965,7 +1984,8 @@ class ProdukTab extends Component
                 supplierId: ! empty($this->editProdukForm['supplier_id']) ? (int) $this->editProdukForm['supplier_id'] : null,
                 sku: isset($this->editProdukForm['sku']) ? trim((string) $this->editProdukForm['sku']) : null,
                 barcodeAlt: $altList,
-                opsiSku: $this->editProdukForm['opsi_sku'] ?? 'manual'
+                opsiSku: $this->editProdukForm['opsi_sku'] ?? 'manual',
+                ikon: $this->editProdukForm['ikon'] ?? null
             );
 
             // Simpan perubahan lokasi rak stok per gudang
@@ -2876,6 +2896,16 @@ class ProdukTab extends Component
         } else {
             $this->selectedProdukIds = array_values(array_diff($currentSelected, $currentPageIds));
         }
+    }
+
+    #[On('produk-muat-lebih')]
+    public function muatLebihBanyak(): void
+    {
+        if (! $this->infiniteScroll) {
+            return;
+        }
+
+        $this->perPage += 25;
     }
 
     public function sortByColumn(string $column): void
@@ -3836,6 +3866,7 @@ class ProdukTab extends Component
         }
 
         $this->bulkEditFields = [
+            'ikon' => false,
             'kategori_id' => false,
             'brand_id' => false,
             'kualitas_id' => false,
@@ -3854,6 +3885,7 @@ class ProdukTab extends Component
         ];
 
         $this->bulkEditForm = [
+            'ikon' => '',
             'kategori_id' => null,
             'brand_id' => null,
             'kualitas_id' => null,
@@ -3926,6 +3958,11 @@ class ProdukTab extends Component
         DB::transaction(function () use ($produks, $activeFields, $kategoriNama, $brandKompatibel, $pindahRak, $targetRak, $cabangId) {
             foreach ($produks as $p) {
                 $updates = [];
+
+                if (! empty($activeFields['ikon'])) {
+                    $ikon = trim((string) ($this->bulkEditForm['ikon'] ?? ''));
+                    $updates['ikon'] = $ikon === '' ? null : mb_substr($ikon, 0, 8);
+                }
 
                 if (! empty($activeFields['kategori_id'])) {
                     $updates['kategori_id'] = $this->bulkEditForm['kategori_id'] ?: null;

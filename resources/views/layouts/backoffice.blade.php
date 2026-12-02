@@ -111,7 +111,7 @@
                    fixed inset-y-0 left-0 z-[70] shadow-xl md:shadow-none
                    transition-[width,transform] duration-200 ease-out
                    md:static md:top-0 md:h-screen md:max-h-screen md:inset-auto md:z-30 md:translate-x-0"
-            :class="[isMobile ? (sidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64') : (sidebarCollapsed ? 'sidebar-collapsed w-[4.75rem]' : 'w-64')]">
+            :class="[isMobile ? (sidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64') : (sidebarCollapsed ? 'sidebar-collapsed w-0' : 'w-64')]">
             <!-- Brand -->
             <div class="sidebar-brand h-16 flex items-center justify-between px-5 border-b border-[var(--up-border-subtle)]">
                 <x-ui.logo size="md" :with-text="true" mode="auto" subtitle="Backoffice ERP" text-class="sidebar-brand-text" href="/app/dashboard" />
@@ -728,7 +728,7 @@
         <!-- Main Content Area -->
         <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-[var(--up-bg-root)]">
             <!-- Top App Bar -->
-            <header class="h-14 sm:h-16 border-b border-[var(--up-border-subtle)] bg-[var(--up-bg-surface)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between z-[70]">
+            <header class="h-12 sm:h-14 border-b border-[var(--up-border-subtle)] bg-[var(--up-bg-surface)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between z-[70]">
                 <div class="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 sm:flex-initial mr-1 sm:mr-0">
                     <!-- Menu Button: <768 toggle drawer · >=768 toggle collapse icon-rail (persist) -->
                     <button @click="toggleSidebar()"
@@ -783,7 +783,7 @@
                 </div>
 
                 <!-- Shortcuts, Install Button & Status Indicator -->
-                <div class="flex items-center gap-1 sm:gap-2 lg:gap-3 flex-shrink-0">
+                <div class="flex items-center gap-1 sm:gap-1.5 lg:gap-2 flex-shrink-0">
                     <div class="hidden sm:block">
                         <x-ui.pwa-install-prompt variant="button" />
                     </div>
@@ -809,9 +809,29 @@
                         <span class="hidden sm:inline text-[11px] font-semibold">DB Online</span>
                     </div>
 
+                    {{-- Atur Rak dipindah ke baris atas supaya selalu reachable --}}
+                    @canany(['pengaturan.manage', 'user.view'])
+                        <a href="/app/pengaturan?tab=cabang" wire:navigate
+                           class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] text-[var(--up-text-main)] text-[11px] font-bold hover:border-[var(--up-primary)] transition cursor-pointer whitespace-nowrap"
+                           title="Kelola Lokasi Rak di Pengaturan">
+                            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M7 6v12M17 6v12"/></svg>
+                            <span>Atur Rak</span>
+                        </a>
+                    @endcanany
+
+                    @can('wms.create')
+                        @if(request()->is('app/wms/produk*'))
+                            <button type="button"
+                                    onclick="window.Livewire && Livewire.dispatch('wms-produk-modal')"
+                                    class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-up-mint text-ink-950 text-[11px] font-bold hover:opacity-90 active:scale-95 transition cursor-pointer whitespace-nowrap"
+                                    title="Tambah produk baru">
+                                <span class="text-sm leading-none">+</span><span>Tambah Produk</span>
+                            </button>
+                        @endif
+                    @endcan
+
                     @if(config('sync.enabled'))
-                        <!-- Hybrid Sync: status realtime + akses detail, tampil di semua halaman -->
-                        <x-ui.sync-badge :compact="true" :detail-url="route('sync.dashboard')" class="shrink-0" />
+                        <x-ui.sync-badge :icon-only="true" :detail-url="route('sync.dashboard')" class="shrink-0" />
 
                         <!-- Hybrid Sync Node Role Badge — selalu terlihat supaya jelas ini cloud atau client -->
                         <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold uppercase tracking-wider {{ config('sync.node_role') === 'primary_store' ? 'bg-up-primary/10 text-up-primary border-up-primary/30' : 'bg-sky-500/10 text-sky-400 border-sky-500/30' }}" title="Node: {{ config('sync.node_id') }} ({{ config('sync.node_role') }})">

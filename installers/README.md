@@ -72,13 +72,15 @@ Cocok untuk server/cloud yang memang perlu container ERP lengkap. Tidak perlu in
 
 #### `installers/local/windows/` (Khusus Windows)
 - `start-install.bat` (dan alias `install.bat`) — **Installer utama 1-klik Windows**. Otomatis cek environment, download PHP portable jika belum ada, setup DB, migrasi, dan jalankan server di port `1741`.
-- `unas.bat` — **Installer 1-klik edisi Unas** (memanggil `unas-setup.ps1` dengan elevasi Administrator).
+- `unas.bat` — **Installer 1-klik edisi Unas** (memanggil `unas-setup.ps1` dengan elevasi Administrator). Versi **standalone**: menjalankan seeder lokal dan bukan node sync cloud-first. Untuk PC kasir yang harus konsisten dengan cloud, pakai `docker-client/install.bat`.
 - `setup-local-store-node.bat` — Setup cepat PC toko Windows (mode Offline-First / Hybrid Sync) jika PHP sudah terpasang di PATH.
 - `start_app.bat` — Menyalakan server lokal (`localhost:1741`), database portable, queue worker, scheduler, dan catch-up sync di background.
 - `stop-server.bat` — Menghentikan server lokal, Docker container, queue worker, scheduler, dan database portable.
 - `update-system.bat` — Memperbarui aplikasi (Docker pull/migrate atau `SystemUpdater.php`).
 - `install.ps1`, `unas-setup.ps1`, `setup-windows-php.ps1` — Engine PowerShell yang dipanggil oleh file `.bat` di atas.
 - `run-server-background.vbs`, `run-command-background.vbs` — Helper VBScript agar PHP server & worker berjalan di background tanpa jendela CMD terbuka.
+- `print-agent/` — Agen cetak lokal (EXE tray, port `19190`). CORS membatasi Origin ke localhost dan domain `uteparts.id`.
+- `backup-app/` + `backup-client/` — Penjemput backup cloud ke PC. Aplikasi tray menyimpan secret terenkripsi (DPAPI) dan mengirimkannya via environment variable, bukan argumen proses.
 
 #### `installers/local/linux/` (Khusus Linux & macOS)
 - `setup-local-store-node.sh` — Setup cepat PC toko Linux/macOS (mode Offline-First / Hybrid Sync).

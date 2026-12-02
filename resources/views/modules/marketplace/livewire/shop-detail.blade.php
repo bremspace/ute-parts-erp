@@ -54,7 +54,9 @@
                     '@context' => 'https://schema.org/',
                     '@type' => 'Product',
                     'name' => $produk->nama,
-                    'image' => [$fotoUtama ?: asset('icons/icon-512x512.png')],
+                    'image' => $galeri
+                        ? collect($galeri)->pluck('url')->filter()->values()->all()
+                        : [$fotoUtama ?: asset('icons/icon-512x512.png')],
                     'description' => strip_tags($produk->deskripsi ?: $produk->nama),
                     'sku' => $produk->sku ?: 'PRD-' . $produk->id,
                     'mpn' => $produk->kode ?: 'PRD-' . $produk->id,
@@ -140,21 +142,26 @@
         </nav>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            {{-- Left: Swipeable Interactive Gallery --}}
+            {{-- Left: Swipeable Interactive Gallery + Counter + Lightbox (.ui-v2) --}}
             <div
-                class="lg:col-span-6 space-y-3.5 lg:sticky lg:top-24"
+                class="lg:col-span-6 space-y-3.5 lg:sticky lg:top-24 min-w-0"
                 x-data="{
                     mediaList: @js($galleryUrls),
                     activeMedia: @js($fotoUtama),
+                    lightbox: false,
                     touchStartX: 0,
+                    get total() { return (this.mediaList || []).length; },
+                    get activeIndex() {
+                        const idx = (this.mediaList || []).indexOf(this.activeMedia);
+                        return idx >= 0 ? idx : 0;
+                    },
                     isVideo(url) { return Boolean(url && url.match(/\.(mp4|webm|ogg)(\?.*)?$/i)); },
                     stepMedia(delta) {
                         if (!this.mediaList || this.mediaList.length < 2) return;
-                        const idx = this.mediaList.indexOf(this.activeMedia);
-                        const cur = idx >= 0 ? idx : 0;
-                        this.activeMedia = this.mediaList[(cur + delta + this.mediaList.length) % this.mediaList.length];
+                        this.activeMedia = this.mediaList[(this.activeIndex + delta + this.mediaList.length) % this.mediaList.length];
                     }
                 }"
+                @keydown.escape.window="lightbox = false"
             >
                 <div
                     class="aspect-square bg-up-bg-surface rounded-2xl border border-up-border flex items-center justify-center overflow-hidden relative shadow-sm"
@@ -169,8 +176,9 @@
                         <img
                             :src="activeMedia"
                             alt="{{ $produk->nama }}"
-                            class="w-full h-full object-contain transition-opacity duration-200"
+                            class="w-full h-full object-contain transition-opacity duration-200 cursor-zoom-in"
                             decoding="async"
+                            @click="if (total > 0) lightbox = true"
                             x-on:error="if (activeMedia !== @js($fotoDefault) && @js($fotoDefault)) { activeMedia = @js($fotoDefault); } else { activeMedia = null; }"
                         >
                     </template>
@@ -183,11 +191,21 @@
                         </div>
                     </template>
 
+                    <template x-if="total > 1">
+                        <div class="absolute top-3 right-3 flex items-center gap-1.5 z-10">
+                            <span class="px-2.5 py-1 rounded-full bg-slate-900/80 text-white text-xs font-bold tabular-nums" x-text="(activeIndex + 1) + ' / ' + total"></span>
+                            <button type="button" @click.stop="lightbox = true" title="Perbesar foto" aria-label="Perbesar foto"
+                                    class="w-8 h-8 rounded-full bg-slate-900/80 text-white flex items-center justify-center hover:bg-slate-900 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                            </button>
+                        </div>
+                    </template>
+
                     @if(count($galeri) > 1)
-                        <button type="button" @click="stepMedia(-1)" class="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/75 hover:bg-slate-900 text-white items-center justify-center cursor-pointer transition-colors" aria-label="Gambar sebelumnya">
+                        <button type="button" @click="stepMedia(-1)" class="flex absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/75 hover:bg-slate-900 text-white items-center justify-center cursor-pointer transition-colors" aria-label="Gambar sebelumnya">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                         </button>
-                        <button type="button" @click="stepMedia(1)" class="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/75 hover:bg-slate-900 text-white items-center justify-center cursor-pointer transition-colors" aria-label="Gambar berikutnya">
+                        <button type="button" @click="stepMedia(1)" class="flex absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/75 hover:bg-slate-900 text-white items-center justify-center cursor-pointer transition-colors" aria-label="Gambar berikutnya">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                         </button>
                     @endif
@@ -219,6 +237,36 @@
                         @endforeach
                     </div>
                 @endif
+
+                {{-- Lightbox Preview --}}
+                <div x-show="lightbox" x-cloak class="fixed inset-0 z-[80] bg-slate-950/92 flex items-center justify-center p-4 sm:p-10"
+                     @click.self="lightbox = false">
+                    <button type="button" @click="lightbox = false" aria-label="Tutup"
+                            class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20 cursor-pointer z-10">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                    <template x-if="total > 1">
+                        <button type="button" @click="stepMedia(-1)" aria-label="Foto sebelumnya"
+                                class="absolute left-3 sm:left-8 w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20 cursor-pointer z-10">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                        </button>
+                    </template>
+                    <div class="max-w-5xl w-full flex flex-col items-center gap-3" @click.stop>
+                        <template x-if="activeMedia && !isVideo(activeMedia)">
+                            <img :src="activeMedia" alt="{{ $produk->nama }}" class="max-h-[78vh] w-auto max-w-full object-contain rounded-2xl">
+                        </template>
+                        <template x-if="activeMedia && isVideo(activeMedia)">
+                            <video :src="activeMedia" controls autoplay loop class="max-h-[78vh] max-w-full rounded-2xl"></video>
+                        </template>
+                        <span class="text-white/80 text-xs font-semibold tabular-nums" x-show="total > 1" x-text="(activeIndex + 1) + ' / ' + total"></span>
+                    </div>
+                    <template x-if="total > 1">
+                        <button type="button" @click="stepMedia(1)" aria-label="Foto berikutnya"
+                                class="absolute right-3 sm:right-8 w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20 cursor-pointer z-10">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                        </button>
+                    </template>
+                </div>
             </div>
 
             {{-- Right: Product Specifications & Purchase Controls --}}

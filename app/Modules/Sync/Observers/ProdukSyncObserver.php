@@ -75,6 +75,7 @@ class ProdukSyncObserver
                     'margin_persen' => $this->toNullableFloat($model, 'margin_persen'),
                     'gambar' => $model->gambar,
                     'foto' => $model->foto,
+                    'ikon' => $model->ikon,
                     'meta_title' => $model->meta_title,
                     'meta_description' => $model->meta_description,
                     'kompatibilitas_hp' => $model->kompatibilitas_hp,
