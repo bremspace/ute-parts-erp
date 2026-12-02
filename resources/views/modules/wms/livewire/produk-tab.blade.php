@@ -115,7 +115,7 @@
     <!-- TAB 1b: MASTER PRODUK -->
         <div class="space-y-4">
             <!-- Search & Filters — toolbar sticky supaya filter tetap mudah saat scroll -->
-            <div class="space-y-2.5 sticky top-0 z-30 -mt-2.5 sm:-mt-4 lg:-mt-6 -mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6 pt-2 pb-2 bg-[var(--up-bg-root)] border-b border-[var(--up-border-subtle)] shadow-lg shadow-black/20 before:content-[''] before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-[var(--up-bg-root)]">
+            <div class="space-y-2 sticky top-0 z-30 -mt-2.5 sm:-mt-4 lg:-mt-6 -mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6 pt-1.5 pb-1.5 bg-[var(--up-bg-root)] border-b border-[var(--up-border-subtle)] shadow-lg shadow-black/20 before:content-[''] before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-[var(--up-bg-root)]">
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                     <div class="flex-1 min-w-0">
                         <x-prism.barcode-scan-input placeholder="Cari produk: nama, brand, model, SKU, barcode..." model="produkSearch" title="Scan Barcode Master Produk" />
@@ -338,15 +338,19 @@
                             </select>
                         </div>
 
-                        <!-- Per Page Selector -->
-                        <div class="flex items-center gap-1.5 bg-white/5 border border-white/10 px-2 py-1 rounded-xl">
+                        <!-- Per Page Selector + Infinite scroll -->
+                        <div class="flex items-center gap-1.5 bg-[var(--up-glass-bg)] border border-[var(--up-glass-border)] px-2 py-1 rounded-xl">
                             <span class="text-[10px] text-ink-400">Hal:</span>
-                            <select wire:model.live="perPage" class="bg-transparent text-xs font-semibold text-ink-200 outline-none cursor-pointer">
+                            <select wire:model.live="perPage" class="bg-transparent text-xs font-semibold text-[var(--up-text-main)] outline-none cursor-pointer">
                                 <option value="12" class="bg-ink-900 text-white">12</option>
                                 <option value="25" class="bg-ink-900 text-white">25</option>
                                 <option value="50" class="bg-ink-900 text-white">50</option>
                                 <option value="100" class="bg-ink-900 text-white">100</option>
                             </select>
+                            <label class="inline-flex items-center gap-1 pl-1.5 border-l border-[var(--up-glass-border)] cursor-pointer select-none" title="Muat otomatis lebih banyak saat daftar digeser ke bawah">
+                                <input type="checkbox" wire:model.live="infiniteScroll" class="rounded border-white/20 bg-ink-900 text-up-primary focus:ring-0 cursor-pointer">
+                                <span class="text-[10px] font-semibold text-[var(--up-text-main)]">Infinite</span>
+                            </label>
                         </div>
 
                         <!-- View Switcher (Table vs Grid) -->
@@ -2005,13 +2009,17 @@
                 @endforelse
 
                 <x-slot:pagination>
-                    {{ $produks->links() }}
+                    @unless($infiniteScroll)
+                        {{ $produks->links() }}
+                    @else
+                        <div class="px-3 py-2 text-center text-[11px] text-ink-400">Memuat otomatis saat digeser ke bawah…</div>
+                    @endunless
                 </x-slot:pagination>
             </x-prism.data-table>
             </div>
 
             <!-- 2. Grid View -->
-            <div x-show="wmsViewMode === 'grid'" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5" x-cloak>
+            <div x-show="wmsViewMode === 'grid'" data-produk-grid data-produk-scroll class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5" x-cloak>
                 @forelse($produks as $p)
                     @php
                         $stokTotal = $p->stokItems->sum('jumlah');
@@ -5909,3 +5917,30 @@ Baterai iPhone 11	SKU-BAT-02	150000	Original	20	RAK-A1
         </div>
     </template>
 </div>
+
+@push('scripts')
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+(function () {
+    function bind() {
+        document.querySelectorAll('[data-produk-scroll]').forEach(function (el) {
+            if (el.dataset.produkBound) return;
+            el.dataset.produkBound = '1';
+            el.addEventListener('scroll', function () {
+                if (el.scrollTop + el.clientHeight < el.scrollHeight - 240) return;
+                if (el.dataset.produkLoading || !window.Livewire) return;
+                el.dataset.produkLoading = '1';
+                window.Livewire.dispatch('produk-muat-lebih');
+                window.setTimeout(function () { delete el.dataset.produkLoading; }, 600);
+            }, { passive: true });
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', bind);
+    document.addEventListener('livewire:navigated', bind);
+    document.addEventListener('livewire:load', bind);
+    if (window.Livewire && Livewire.hook) {
+        Livewire.hook('morph.updated', function () { window.setTimeout(bind, 0); });
+    }
+})();
+</script>
+@endpush

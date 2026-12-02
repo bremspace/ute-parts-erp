@@ -99,6 +99,8 @@ class ProdukTab extends Component
 
     public int $perPage = 25;
 
+    public bool $infiniteScroll = false;
+
     public array $selectedProdukIds = [];
 
     public bool $selectAll = false;
@@ -2883,6 +2885,16 @@ class ProdukTab extends Component
         } else {
             $this->selectedProdukIds = array_values(array_diff($currentSelected, $currentPageIds));
         }
+    }
+
+    #[On('produk-muat-lebih')]
+    public function muatLebihBanyak(): void
+    {
+        if (! $this->infiniteScroll) {
+            return;
+        }
+
+        $this->perPage += 25;
     }
 
     public function sortByColumn(string $column): void
