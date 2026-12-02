@@ -36,19 +36,22 @@
         <p class="block text-xs font-bold text-white mb-1">Mode Cetak Struk</p>
         <div class="flex flex-wrap gap-3 text-xs">
             <label class="flex items-center gap-1.5 cursor-pointer">
-                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="agent" class="accent-up-mint">
-                <span>Agen Lokal <span class="text-ink-400">(disarankan, tanpa QZ)</span></span>
+                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="direct" class="accent-up-mint">
+                <span>Langsung / thermal <span class="text-up-mint font-semibold">(pilih ini untuk Bluetooth BLE / EPPOS 58mm)</span></span>
             </label>
             <label class="flex items-center gap-1.5 cursor-pointer">
-                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="direct" class="accent-up-mint">
-                <span>Langsung / thermal <span class="text-ink-400">(58mm)</span></span>
+                <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="agent" class="accent-up-mint">
+                <span>Agen Lokal <span class="text-ink-400">(printer terpasang sebagai driver Windows)</span></span>
             </label>
             <label class="flex items-center gap-1.5 cursor-pointer">
                 <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="browser" class="accent-up-mint">
-                <span>Dialog browser</span>
+                <span>Dialog browser <span class="text-ink-400">(cadangan)</span></span>
             </label>
         </div>
-        <p class="text-[10px] text-ink-400 mt-1">Printer PC dimuat otomatis oleh Print Agent. Jika dropdown kosong, pastikan agen berjalan di PC.</p>
+        <p class="text-[10px] text-ink-400 mt-1.5 leading-relaxed">
+            Bluetooth BLE: pilih <strong class="text-white">Langsung / thermal</strong>, set lebar kertas <strong class="text-white">58mm</strong>,
+            lalu klik <strong class="text-white">Pilih Printer</strong> sekali di modal struk untuk pairing. Jangan pakai Agen Lokal untuk EPPOS BLE.
+        </p>
     </div>
 
     <div class="mt-3 flex flex-wrap items-center gap-2">
