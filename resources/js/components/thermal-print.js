@@ -1480,12 +1480,15 @@ function thermalPrinter(config = {}) {
             printer = list[0] || '';
           }
           if (!printer) throw new Error('Belum ada printer di Print Agent');
-          const lines = buildReceiptText(payload, paperWidth);
-          await window.PrintAgent.printLines(printer, lines, {
-            fontSize: paperWidth === 80 ? 10 : 9,
+          // ESC/POS mentah — jangan pakai printLines/GDI: driver 58mm (termasuk
+          // EPPOS Bluetooth) akan me-wrap & meng-scale teks sehingga berantakan.
+          const agentEsc = new window.EscPos(paperWidth);
+          const agentBytes = agentEsc.buildReceipt(payload, paperWidth);
+          await window.PrintAgent.printRaw(printer, agentBytes, {
+            jobName: 'Struk ' + (this.data.no_transaksi || this.data.no_referensi || ''),
           });
           this.pairedPrinterName = printer;
-          this.showToast('Struk dicetak via Agent → ' + printer);
+          this.showToast('Struk dicetak via Agent (ESC/POS) → ' + printer);
           return;
         }
 

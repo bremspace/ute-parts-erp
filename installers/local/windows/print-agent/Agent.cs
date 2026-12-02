@@ -5,6 +5,8 @@ using System.Drawing.Printing;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
@@ -211,6 +213,49 @@ namespace Bremspace.PrintAgent
                 body["printers"] = names;
                 SendJson(stream, 200, Json(body), origin);
                 return;
+            }
+
+            if (method == "POST" && path == "/print-raw")
+            {
+                string jsonRaw = Encoding.UTF8.GetString(all, bodyStart, contentLength);
+                JavaScriptSerializer serializerRaw = new JavaScriptSerializer();
+                serializerRaw.MaxJsonLength = 12 * 1024 * 1024;
+                Dictionary<string, object> rawJob = serializerRaw.DeserializeObject(jsonRaw) as Dictionary<string, object>;
+                if (rawJob == null)
+                {
+                    SendJson(stream, 400, ErrorBody("JSON tidak valid"), origin);
+                    return;
+                }
+
+                string rawPrinter = GetString(rawJob, "printer");
+                string base64 = GetString(rawJob, "data");
+                if (rawPrinter.Length == 0 || base64.Length == 0)
+                {
+                    SendJson(stream, 400, ErrorBody("Printer & data base64 wajib diisi"), origin);
+                    return;
+                }
+
+                lock (PrintLock)
+                {
+                    try
+                    {
+                        byte[] bytes = Convert.FromBase64String(base64);
+                        string docName = GetString(rawJob, "jobName");
+                        if (docName.Length == 0) docName = "Bremspace Struk";
+                        RawPrinterHelper.SendBytesToPrinter(rawPrinter, bytes, docName);
+                        Dictionary<string, object> rawBody = new Dictionary<string, object>();
+                        rawBody["ok"] = true;
+                        rawBody["printer"] = rawPrinter;
+                        rawBody["output"] = "PRINT_RAW_OK";
+                        SendJson(stream, 200, Json(rawBody), origin);
+                        return;
+                    }
+                    catch (Exception ex)
+                    {
+                        SendJson(stream, 500, ErrorBody(ex.Message), origin);
+                        return;
+                    }
+                }
             }
 
             if (method == "POST" && path == "/print")
@@ -506,6 +551,83 @@ namespace Bremspace.PrintAgent
             {
                 listBox.Items.Clear();
                 foreach (string name in PrinterSettings.InstalledPrinters) listBox.Items.Add(name);
+            }
+        }
+
+        /// <summary>
+        /// Kirim byte ESC/POS mentah ke driver printer (Winspool).
+        /// Menghindari GDI yang bikin struk 58mm berantakan (wrap/font/driver scaling).
+        /// </summary>
+        internal static class RawPrinterHelper
+        {
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+            private struct DOCINFOW
+            {
+                [MarshalAs(UnmanagedType.LPWStr)] public string pDocName;
+                [MarshalAs(UnmanagedType.LPWStr)] public string pOutputFile;
+                [MarshalAs(UnmanagedType.LPWStr)] public string pDataType;
+            }
+
+            [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
+            private static extern bool OpenPrinter(string pPrinterName, out IntPtr phPrinter, IntPtr pDefault);
+
+            [DllImport("winspool.drv", SetLastError = true)]
+            private static extern bool ClosePrinter(IntPtr hPrinter);
+
+            [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
+            private static extern int StartDocPrinter(IntPtr hPrinter, int level, ref DOCINFOW di);
+
+            [DllImport("winspool.drv", SetLastError = true)]
+            private static extern bool EndDocPrinter(IntPtr hPrinter);
+
+            [DllImport("winspool.drv", SetLastError = true)]
+            private static extern bool StartPagePrinter(IntPtr hPrinter);
+
+            [DllImport("winspool.drv", SetLastError = true)]
+            private static extern bool EndPagePrinter(IntPtr hPrinter);
+
+            [DllImport("winspool.drv", SetLastError = true)]
+            private static extern bool WritePrinter(IntPtr hPrinter, IntPtr pBytes, int dwCount, out int dwWritten);
+
+            public static void SendBytesToPrinter(string printerName, byte[] bytes, string docName)
+            {
+                IntPtr handle = IntPtr.Zero;
+                if (!OpenPrinter(printerName, out handle, IntPtr.Zero))
+                {
+                    throw new Win32Exception(Marshal.GetLastWin32Error(), "Gagal membuka printer: " + printerName);
+                }
+
+                IntPtr buffer = IntPtr.Zero;
+                try
+                {
+                    DOCINFOW di = new DOCINFOW();
+                    di.pDocName = docName;
+                    di.pDataType = "RAW";
+                    if (StartDocPrinter(handle, 1, ref di) == 0)
+                    {
+                        throw new Win32Exception(Marshal.GetLastWin32Error(), "Gagal memulai dokumen cetak");
+                    }
+                    if (!StartPagePrinter(handle))
+                    {
+                        throw new Win32Exception(Marshal.GetLastWin32Error(), "Gagal memulai halaman cetak");
+                    }
+
+                    buffer = Marshal.AllocHGlobal(bytes.Length);
+                    Marshal.Copy(bytes, 0, buffer, bytes.Length);
+                    int written = 0;
+                    if (!WritePrinter(handle, buffer, bytes.Length, out written) || written != bytes.Length)
+                    {
+                        throw new Win32Exception(Marshal.GetLastWin32Error(), "Gagal menulis byte ke printer");
+                    }
+
+                    EndPagePrinter(handle);
+                    EndDocPrinter(handle);
+                }
+                finally
+                {
+                    if (buffer != IntPtr.Zero) Marshal.FreeHGlobal(buffer);
+                    ClosePrinter(handle);
+                }
             }
         }
     }
