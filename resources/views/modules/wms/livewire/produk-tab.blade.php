@@ -1099,10 +1099,10 @@
 
                         <!-- Kolom Harga Jual (Sort & Filter) -->
                         @if($visibleColumns['harga_jual'] ?? true)
-                            <th class="py-3 px-3 min-w-[140px]">
-                                <div class="flex items-center justify-between gap-1.5">
-                                    <div wire:click="sortByColumn('harga_jual')" class="flex items-center gap-1 cursor-pointer select-none group" title="Klik untuk mengurutkan Harga Jual">
-                                        <span class="group-hover:text-up-primary transition-colors">Harga ({{ $labelTierAktif }})</span>
+                            <th class="py-3 px-3 min-w-[180px]">
+                                <div class="flex items-center justify-between gap-1.5 whitespace-nowrap">
+                                    <div wire:click="sortByColumn('harga_jual')" class="flex items-center gap-1 cursor-pointer select-none group whitespace-nowrap" title="Klik untuk mengurutkan Harga Jual">
+                                        <span class="whitespace-nowrap group-hover:text-up-primary transition-colors">Harga ({{ $labelTierAktif }})</span>
                                         @if(in_array($sortBy, ['harga_jual', 'harga_jual_retail', 'harga_beli']))
                                             <span class="text-up-primary font-black text-xs">{{ $sortDir === 'asc' ? '↑' : '↓' }}</span>
                                         @else
@@ -1201,9 +1201,9 @@
                         <!-- Kolom Stok Total (WAJIB teks persis 'Stok Total' untuk test compatibility) -->
                         @if($visibleColumns['stok'] ?? true)
                             <th class="py-3 px-3 min-w-[120px]">
-                                <div class="flex items-center justify-between gap-1.5">
-                                    <div wire:click="sortByColumn('stok')" class="flex items-center gap-1 cursor-pointer select-none group" title="Klik untuk mengurutkan Stok Total">
-                                        <span class="group-hover:text-up-primary transition-colors">Stok Total</span>
+                                <div class="flex items-center justify-between gap-1.5 whitespace-nowrap">
+                                    <div wire:click="sortByColumn('stok')" class="flex items-center gap-1 cursor-pointer select-none group whitespace-nowrap" title="Klik untuk mengurutkan Stok Total">
+                                        <span class="whitespace-nowrap group-hover:text-up-primary transition-colors">Stok Total</span>
                                         @if(in_array($sortBy, ['stok', 'total_stok']))
                                             <span class="text-up-primary font-black text-xs">{{ $sortDir === 'asc' ? '↑' : '↓' }}</span>
                                         @else
