@@ -6,7 +6,8 @@ html, body {
 
 #main-content {
     max-width: 100vw;
-    overflow-x: hidden;
+    /* clip tidak membuat scroll container — sticky toolbar tetap menempel ke viewport. */
+    overflow-x: clip;
 }
 
 *, ::before, ::after {
@@ -74,9 +75,9 @@ html, body {
 }
 
 .glass-input {
-    background: rgba(11, 16, 32, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #F8FAFC;
+    background: var(--up-bg-surface-elevated, rgba(11, 16, 32, 0.8));
+    border: 1px solid var(--up-glass-border, rgba(255, 255, 255, 0.12));
+    color: var(--up-text-main, #F8FAFC);
     transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
     min-height: 44px; /* [T-30] Touch-friendly minimum height */
 }
@@ -84,8 +85,8 @@ html, body {
 .glass-input:focus {
     outline: none;
     border-color: var(--up-primary);
-    box-shadow: 0 0 0 2px rgba(91, 79, 233, 0.25);
-    background: rgba(14, 21, 43, 0.95);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--up-primary) 25%, transparent);
+    background: var(--up-bg-surface-elevated, rgba(14, 21, 43, 0.95));
 }
 
 /* [T-48] Tactile press feedback on buttons and interactive elements */
@@ -313,9 +314,9 @@ html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([ty
 html[data-theme="dark"] select,
 html[data-theme="dark"] textarea,
 html[data-theme="dark"] .glass-input {
-    background-color: rgba(15, 23, 42, 0.85);
-    border-color: rgba(255, 255, 255, 0.12);
-    color: #F8FAFC !important;
+    background-color: var(--up-bg-surface-elevated, rgba(15, 23, 42, 0.85));
+    border-color: var(--up-glass-border, rgba(255, 255, 255, 0.12));
+    color: var(--up-text-main, #F8FAFC) !important;
 }
 
 html[data-theme="light"] input::placeholder,
@@ -337,7 +338,7 @@ html:not(.dark) textarea:focus,
 html:not(.dark) .glass-input:focus {
     background-color: #FFFFFF !important;
     border-color: var(--up-primary) !important;
-    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--up-primary) 20%, transparent) !important;
 }
 
 select option {

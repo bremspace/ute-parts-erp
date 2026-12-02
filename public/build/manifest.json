@@ -67,7 +67,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-BooFZxLy.css",
+    "file": "assets/app-deR5ePRj.css",
     "name": "app",
     "names": [
       "app.css"
@@ -76,7 +76,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-mMEcKY3c.js",
+    "file": "assets/app-C47VL9xl.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -88,7 +88,7 @@
     ],
     "css": [
       "assets/app-1DTFk8zz.css",
-      "assets/app-BooFZxLy.css"
+      "assets/app-deR5ePRj.css"
     ],
     "assets": [
       "assets/marker-icon-hN30_KVU.png",
