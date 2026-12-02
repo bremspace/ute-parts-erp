@@ -68,7 +68,7 @@ class ImagesSyncFromHostCommand extends Command
                     'thumb' => (string) ($f['thumb'] ?? ($f['url'] ?? '')),
                     'path' => null,
                     'thumb_path' => null,
-                    'is_primary' => $this->indexFromFile((string) ($f['name'] ?? '')) === 1,
+                    'is_primary' => false,
                 ])
                 ->filter(fn ($i) => $i['url'] !== '')
                 ->all();
@@ -79,9 +79,18 @@ class ImagesSyncFromHostCommand extends Command
                 continue;
             }
 
+            $foto = $this->gabungkanFoto($produk->foto, $urls);
+            if ($foto === (is_array($produk->foto) ? array_values($produk->foto) : null)) {
+                $skipped += $group->count();
+
+                continue;
+            }
+
+            $utama = collect($foto)->first(fn ($f) => ! empty($f['is_primary'])) ?? $foto[0];
+
             $produk->update([
-                'gambar' => $urls[0]['url'],
-                'foto' => $urls,
+                'gambar' => $utama['url'],
+                'foto' => $foto,
             ]);
             $updated++;
         }
@@ -91,6 +100,68 @@ class ImagesSyncFromHostCommand extends Command
         $this->info("Selesai: {$updated} produk diperbarui, {$skipped} file dilewati, {$missing} missing.");
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Gabungkan daftar file host dengan foto yang sudah tersimpan.
+     *
+     * Urutan dan foto utama pilihan user dipertahankan. Scanner hanya
+     * menambah file baru di host dan membuang file yang sudah tidak ada —
+     * sehingga edit manual tidak akan ditimpa tiap 20 menit.
+     *
+     * @param  array<int, array<string, mixed>>  $dariHost
+     * @return array<int, array<string, mixed>>
+     */
+    private function gabungkanFoto(mixed $tersimpan, array $dariHost): array
+    {
+        $lama = is_array($tersimpan)
+            ? $tersimpan
+            : (json_decode((string) $tersimpan, true) ?: []);
+        $lama = array_values(array_filter($lama, 'is_array'));
+
+        $utamaLama = '';
+        foreach ($lama as $f) {
+            if (! empty($f['is_primary']) && ! empty($f['url'])) {
+                $utamaLama = (string) $f['url'];
+                break;
+            }
+        }
+
+        // URL hasil upload bisa membawa ?v= cache-buster — samakan hanya path-nya.
+        $kunci = fn ($url) => parse_url((string) $url, PHP_URL_PATH) ?: (string) $url;
+
+        $urlHost = collect($dariHost)->keyBy(fn ($f) => $kunci($f['url']));
+        $foto = [];
+        foreach ($lama as $f) {
+            $k = $kunci($f['url'] ?? '');
+            if ($k === '' || ! isset($urlHost[$k])) {
+                continue;
+            }
+            $f['is_primary'] = false;
+            $foto[] = $f;
+        }
+
+        $terpakai = array_map(fn ($url) => $kunci($url), array_column($foto, 'url'));
+        foreach ($dariHost as $f) {
+            if (in_array($kunci($f['url']), $terpakai, true)) {
+                continue;
+            }
+            $foto[] = $f;
+        }
+
+        if ($foto === []) {
+            return [];
+        }
+
+        $utama = $utamaLama !== '' && collect($foto)->contains(fn ($f) => $kunci($f['url']) === $kunci($utamaLama))
+            ? $utamaLama
+            : $foto[0]['url'];
+        foreach ($foto as &$f) {
+            $f['is_primary'] = $kunci($f['url']) === $kunci($utama);
+        }
+        unset($f);
+
+        return $foto;
     }
 
     private function skuFromFile(string $name): string
