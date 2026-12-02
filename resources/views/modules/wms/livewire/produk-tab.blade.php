@@ -114,44 +114,59 @@
      }" @keydown.escape.window="closeImagePreview()">
     <!-- TAB 1b: MASTER PRODUK -->
         <div class="space-y-4">
-            <!-- Search & Filters -->
-            <div class="space-y-3">
-                <!-- Baris 1: Search Box (Full Width agar tidak menumpuk dengan filter) -->
-                <div class="w-full">
-                    <x-prism.barcode-scan-input placeholder="Cari produk: nama, brand, model, SKU, barcode..." model="produkSearch" title="Scan Barcode Master Produk" />
+            <!-- Search & Filters — toolbar sticky supaya filter tetap mudah saat scroll -->
+            <div class="space-y-3 sticky top-0 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-[var(--up-bg-root)]/95 backdrop-blur-xl border-b border-[var(--up-border-subtle)]">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <div class="flex-1 min-w-0">
+                        <x-prism.barcode-scan-input placeholder="Cari produk: nama, brand, model, SKU, barcode..." model="produkSearch" title="Scan Barcode Master Produk" />
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap shrink-0">
+                        <!-- Export (semua / terpilih) — dipindah dari header WMS -->
+                        <div class="relative" x-data="{ openExport: false }" @click.outside="openExport = false">
+                            <button type="button" @click="openExport = !openExport"
+                                    class="px-3 py-2 rounded-xl bg-[var(--up-glass-bg)] border border-[var(--up-glass-border)] text-[var(--up-text-main)] font-bold text-xs min-h-[40px] flex items-center gap-1.5 cursor-pointer whitespace-nowrap hover:border-[var(--up-primary)]"
+                                    title="Export data master produk">
+                                <span>📤</span><span class="hidden sm:inline">Export</span>
+                                <span class="text-[9px]" :class="openExport ? 'rotate-180' : ''">▼</span>
+                            </button>
+                            <div x-show="openExport" x-cloak x-transition.opacity
+                                 class="absolute right-0 z-50 mt-2 w-60 rounded-2xl glass-panel bg-[var(--up-bg-surface)] text-[var(--up-text-main)] border border-[var(--up-glass-border)] shadow-2xl py-2">
+                                <div class="px-3 py-1 text-[10px] uppercase tracking-wider text-up-mint font-bold">📤 Export Semua (sesuai filter)</div>
+                                <button type="button" @click="openExport = false; $dispatch('wms-export-master', { format: 'xlsx' })" class="w-full text-left px-3 py-2 text-xs hover:bg-[var(--up-glass-bg)] cursor-pointer">📊 Semua Produk (Excel)</button>
+                                <button type="button" @click="openExport = false; $dispatch('wms-export-master', { format: 'csv' })" class="w-full text-left px-3 py-2 text-xs hover:bg-[var(--up-glass-bg)] cursor-pointer">📄 Semua Produk (CSV)</button>
+                                <div class="my-1.5 border-t border-[var(--up-glass-border)]"></div>
+                                <div class="px-3 py-1 text-[10px] uppercase tracking-wider text-up-amber font-bold">🖨 Item Terpilih</div>
+                                <button type="button" @click="openExport = false; $dispatch('wms-export-terpilih', { format: 'xlsx' })" class="w-full text-left px-3 py-2 text-xs hover:bg-[var(--up-glass-bg)] cursor-pointer">📊 Terpilih (Excel)</button>
+                                <button type="button" @click="openExport = false; $dispatch('wms-export-terpilih', { format: 'csv' })" class="w-full text-left px-3 py-2 text-xs hover:bg-[var(--up-glass-bg)] cursor-pointer">📄 Terpilih (CSV)</button>
+                            </div>
+                        </div>
+
+                        <!-- Atur Filter Kustom -->
+                        <button type="button" wire:click="$toggle('showCustomFilterSettings')"
+                                class="px-2.5 py-2 rounded-xl border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] text-[var(--up-text-main)] text-xs font-medium hover:border-[var(--up-primary)] transition flex items-center gap-1.5 min-h-[40px] cursor-pointer whitespace-nowrap {{ $showCustomFilterSettings ? 'border-[var(--up-primary)] text-[var(--up-primary)]' : '' }}"
+                                title="Atur checkbox filter kustom">
+                            <svg class="w-4 h-4 text-[var(--up-primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                            </svg>
+                            <span class="hidden sm:inline">Filter</span>
+                            @if($this->activeFilterCount > 0)
+                                <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--up-primary)] text-white font-bold">{{ $this->activeFilterCount }}</span>
+                            @endif
+                        </button>
+
+                        <!-- Atur Kolom -->
+                        <button type="button" wire:click="$toggle('showColumnSettings')"
+                                class="px-2.5 py-2 rounded-xl border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] text-[var(--up-text-main)] text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer whitespace-nowrap min-h-[40px] hover:border-[var(--up-primary)]"
+                                title="Sesuaikan Kolom Tabel Master Produk">
+                            <span>📐</span><span class="hidden sm:inline">Kolom</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--up-glass-border)] font-bold">{{ count(array_filter($visibleColumns)) }}</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Baris 2: Toolbar Filter & Kontrol Tampilan (Baris Baru) -->
                 <div class="flex flex-wrap items-center justify-between gap-2.5 relative z-20">
                     <div class="flex items-center gap-2 py-0.5 flex-wrap">
-                        <!-- Tombol Atur Filter Kustom -->
-                        <button type="button"
-                                wire:click="$toggle('showCustomFilterSettings')"
-                                class="px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/10 text-xs font-medium text-ink-700 dark:text-ink-300 hover:text-ink-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition flex items-center gap-1.5 min-h-[40px] cursor-pointer whitespace-nowrap {{ $showCustomFilterSettings ? 'bg-up-primary/20 text-up-primary border-up-primary/40' : '' }}"
-                                title="Atur checkbox filter kustom">
-                            <svg class="w-4 h-4 text-up-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
-                            </svg>
-                            <span class="hidden sm:inline">Filter</span>
-                            @if($this->activeFilterCount > 0)
-                                <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-up-primary text-white font-bold animate-pulse">
-                                    {{ $this->activeFilterCount }}
-                                </span>
-                            @endif
-                        </button>
-
-                        <!-- Tombol Atur Kolom Master Produk -->
-                        <button type="button"
-                                wire:click="$toggle('showColumnSettings')"
-                                class="px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/10 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer whitespace-nowrap min-h-[40px] {{ $showColumnSettings ? 'bg-up-primary/20 text-up-primary border-up-primary/40' : 'bg-black/5 dark:bg-white/5 text-ink-700 dark:text-ink-300 hover:text-ink-900 dark:hover:text-white hover:bg-black/10 dark:hover:bg-white/10' }}"
-                                title="Sesuaikan Kolom Tabel Master Produk">
-                            <span>📐</span>
-                            <span class="hidden sm:inline">Kolom</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/10 text-ink-800 dark:text-ink-200 font-bold">
-                                {{ count(array_filter($visibleColumns)) }}
-                            </span>
-                        </button>
-
                         @if($visibleFilters['kategori'] ?? true)
                             <div class="min-w-[170px] sm:w-48">
                                 <x-prism.searchable-select
@@ -644,6 +659,8 @@
                     </div>
                 </div>
             @endif
+            </div>
+            <!-- /sticky toolbar -->
 
             <!-- 1. Table View -->
             <div x-show="wmsViewMode === 'table'">

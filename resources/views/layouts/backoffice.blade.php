@@ -813,8 +813,11 @@
                     </div>
 
                     @if(config('sync.enabled'))
-                        <!-- Hybrid Sync: status realtime + akses detail, tampil di semua halaman -->
-                        <x-prism.sync-badge :compact="true" :detail-url="route('sync.dashboard')" class="shrink-0" />
+                        {{-- Tanpa remote URL badge hanya menunjukkan "No URL" — tidak membantu di header. --}}
+                        @if(config('sync.remote_url'))
+                            <!-- Hybrid Sync: status realtime + akses detail, tampil di semua halaman -->
+                            <x-prism.sync-badge :compact="true" :detail-url="route('sync.dashboard')" class="shrink-0" />
+                        @endif
 
                         <!-- Hybrid Sync Node Role Badge — selalu terlihat supaya jelas ini cloud atau client -->
                         <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider {{ config('sync.node_role') === 'primary_store' ? 'bg-up-primary/10 text-up-primary border-up-primary/30' : 'bg-sky-500/10 text-sky-400 border-sky-500/30' }}" title="Node: {{ config('sync.node_id') }} ({{ config('sync.node_role') }})">

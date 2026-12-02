@@ -34,63 +34,7 @@
                         </a>
                         @endcanany
                         @can('wms.create')
-                        <a
-                            href="/app/wms/import-export"
-                            wire:navigate
-                            class="px-3.5 sm:px-4 py-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 hover:bg-black/10 dark:hover:bg-white/10 text-ink-700 dark:text-ink-200 font-bold text-xs transition-[transform,background-color] active:scale-[0.97] min-h-[44px] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                            title="Export & Import Master Produk"
-                        >
-                            <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 10l5 5m0 0 5-5m-5 5V3"/></svg>
-                            <span>Import Excel</span>
-                        </a>
-                        <a
-                            href="/app/wms/import-export/foto"
-                            wire:navigate
-                            class="px-3.5 sm:px-4 py-2.5 rounded-xl bg-up-primary/10 hover:bg-up-primary/20 text-up-primary border border-up-primary/30 font-bold text-xs transition-[transform,background-color] active:scale-[0.97] min-h-[44px] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                            title="Upload Massal Foto Produk"
-                        >
-                            <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
-                            <span>Import Foto</span>
-                        </a>
-                        <!-- Dropdown Export (Semua atau Terpilih) -->
-                        <div class="relative" x-data="{ openExport: false }" @click.outside="openExport = false">
-                            <button
-                                type="button"
-                                @click="openExport = !openExport"
-                                class="px-3.5 sm:px-4 py-2.5 rounded-xl bg-up-mint/15 hover:bg-up-mint/25 text-up-mint border border-up-mint/30 font-bold text-xs transition-[transform,background-color,opacity] active:scale-[0.97] min-h-[44px] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                                title="Menu Export Data Master Produk"
-                            >
-                                <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2m-5-8-5-5m0 0L7 8m5-5v12"/></svg>
-                                <span class="hidden sm:inline">Export</span>
-                                <span class="text-[9px] transition-transform duration-150" :class="openExport ? 'rotate-180' : ''">▼</span>
-                            </button>
-
-                            <div x-show="openExport" x-cloak
-                                 x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                                 x-transition:leave="transition ease-in duration-75" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                                 class="absolute right-0 z-50 mt-2 w-64 rounded-2xl glass-card bg-ink-950/95 dark:bg-ink-950/95 bg-white/95 text-ink-900 dark:text-ink-100 border border-black/10 dark:border-white/10 shadow-2xl py-2 origin-top-right">
-                                <div class="px-3 py-1 text-[10px] uppercase tracking-wider text-up-mint font-bold flex items-center justify-between">
-                                    <span>📤 Export Semua</span>
-                                    <span class="text-[9px] font-normal text-ink-400">Sesuai Filter</span>
-                                </div>
-                                <button type="button" @click="openExport = false; $dispatch('wms-export-master', { format: 'xlsx' })" class="w-full text-left px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2 cursor-pointer transition">
-                                    <span>📊</span><span>Semua Produk (Excel .xlsx)</span>
-                                </button>
-                                <button type="button" @click="openExport = false; $dispatch('wms-export-master', { format: 'csv' })" class="w-full text-left px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2 cursor-pointer transition">
-                                    <span>📄</span><span>Semua Produk (CSV)</span>
-                                </button>
-                                <div class="my-1.5 border-t border-black/10 dark:border-white/10"></div>
-                                <div class="px-3 py-1 text-[10px] uppercase tracking-wider text-up-amber font-bold">
-                                    🖨 Export Item Terpilih
-                                </div>
-                                <button type="button" @click="openExport = false; $dispatch('wms-export-terpilih', { format: 'xlsx' })" class="w-full text-left px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2 cursor-pointer transition">
-                                    <span>📊</span><span>Item Terpilih (Excel .xlsx)</span>
-                                </button>
-                                <button type="button" @click="openExport = false; $dispatch('wms-export-terpilih', { format: 'csv' })" class="w-full text-left px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2 cursor-pointer transition">
-                                    <span>📄</span><span>Item Terpilih (CSV)</span>
-                                </button>
-                            </div>
-                        </div>
+                        {{-- Import/Export dipindah ke sidebar "Import / Export Master"; Export item terpilih ada di toolbar sticky master produk. --}}
                         <button
                             @click="$dispatch('wms-produk-modal')"
                             class="px-4 py-2.5 rounded-xl bg-up-mint hover:opacity-90 text-ink-950 font-bold text-xs shadow-md shadow-up-mint/20 transition-[transform,opacity] active:scale-[0.97] min-h-[44px] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
@@ -143,49 +87,7 @@
                         </a>
                         @endcanany
                         @can('wms.create')
-                        <a
-                            href="/app/wms/import-export"
-                            wire:navigate
-                            class="flex-1 px-3 py-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 hover:bg-black/10 dark:hover:bg-white/10 text-ink-700 dark:text-ink-200 font-bold text-xs transition-[transform,background-color] active:scale-[0.97] min-h-[44px] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                            title="Import & Penyesuaian Master Produk & Foto"
-                        >
-                            <span>📥</span>
-                            <span>Import</span>
-                        </a>
-                        <!-- Mobile Dropdown Export -->
-                        <div class="flex-1 relative" x-data="{ openExportM: false }" @click.outside="openExportM = false">
-                            <button
-                                type="button"
-                                @click="openExportM = !openExportM"
-                                class="w-full px-3 py-2.5 rounded-xl bg-up-mint/15 hover:bg-up-mint/25 text-up-mint border border-up-mint/30 font-bold text-xs transition-[transform,background-color,opacity] active:scale-[0.97] min-h-[44px] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                                title="Export Master Produk"
-                            >
-                                <span>📤</span>
-                                <span>Export</span>
-                                <span class="text-[9px]" :class="openExportM ? 'rotate-180' : ''">▼</span>
-                            </button>
-
-                            <div x-show="openExportM" x-cloak
-                                 x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                                 x-transition:leave="transition ease-in duration-75" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                                 class="absolute right-0 z-50 mt-2 w-64 rounded-2xl glass-card bg-ink-950/95 dark:bg-ink-950/95 bg-white/95 text-ink-900 dark:text-ink-100 border border-black/10 dark:border-white/10 shadow-2xl py-2 origin-top-right">
-                                <div class="px-3 py-1 text-[10px] uppercase tracking-wider text-up-mint font-bold">📤 Semua Produk</div>
-                                <button type="button" @click="openExportM = false; $dispatch('wms-export-master', { format: 'xlsx' })" class="w-full text-left px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2 cursor-pointer">
-                                    <span>📊</span><span>Semua Produk (Excel)</span>
-                                </button>
-                                <button type="button" @click="openExportM = false; $dispatch('wms-export-master', { format: 'csv' })" class="w-full text-left px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2 cursor-pointer">
-                                    <span>📄</span><span>Semua Produk (CSV)</span>
-                                </button>
-                                <div class="my-1.5 border-t border-black/10 dark:border-white/10"></div>
-                                <div class="px-3 py-1 text-[10px] uppercase tracking-wider text-up-amber font-bold">🖨 Item Terpilih</div>
-                                <button type="button" @click="openExportM = false; $dispatch('wms-export-terpilih', { format: 'xlsx' })" class="w-full text-left px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2 cursor-pointer">
-                                    <span>📊</span><span>Item Terpilih (Excel)</span>
-                                </button>
-                                <button type="button" @click="openExportM = false; $dispatch('wms-export-terpilih', { format: 'csv' })" class="w-full text-left px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2 cursor-pointer">
-                                    <span>📄</span><span>Item Terpilih (CSV)</span>
-                                </button>
-                            </div>
-                        </div>
+                        {{-- Import/Export dipindah ke sidebar "Import / Export Master"; Export tetap tersedia di toolbar sticky. --}}
                         <button
                             @click="$dispatch('wms-produk-modal')"
                             class="flex-1 px-3 py-2.5 rounded-xl bg-up-mint hover:opacity-90 text-ink-950 font-bold text-xs shadow-md shadow-up-mint/20 transition-[transform,opacity] active:scale-[0.97] min-h-[44px] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
