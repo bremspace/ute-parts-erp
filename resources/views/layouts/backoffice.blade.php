@@ -79,7 +79,7 @@
     $__cabangAksesList = auth()->check() ? auth()->user()->daftarCabangAkses() : collect();
     $__isHq = auth()->check() && auth()->user()->hasAnyRole(['super-admin', 'owner', 'finance', 'marketing', 'kelola-hr']);
 @endphp
-<body class="bg-[var(--up-bg-root)] text-[var(--up-text-main)] font-sans antialiased {{ request()->is('app/pos') ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen' }} flex flex-col selection:bg-up-primary selection:text-white"
+<body class="bg-[var(--up-bg-root)] text-[var(--up-text-main)] font-sans antialiased h-screen h-[100dvh] flex flex-col overflow-hidden selection:bg-up-primary selection:text-white"
       x-data="sidebarManager()"
       @keydown.escape.window="sidebarOpen = false"
       data-cabang-count="{{ $__cabangAksesList->count() }}"
@@ -90,7 +90,7 @@
         Lewati ke konten utama
     </a>
 
-    <div class="flex-1 flex relative {{ request()->is('app/pos') ? 'overflow-hidden h-full' : '' }}">
+    <div class="flex-1 flex overflow-hidden relative h-full">
         <!-- Mobile Sidebar Overlay (hanya < md — drawer) -->
         <div x-show="sidebarOpen"
              x-transition:enter="transition-opacity ease-linear duration-200"
@@ -110,7 +110,7 @@
             class="bg-[var(--up-bg-surface)] border-r border-[var(--up-border-subtle)] flex flex-col flex-shrink-0
                    fixed inset-y-0 left-0 z-[70] shadow-xl md:shadow-none
                    transition-[width,transform] duration-200 ease-out
-                   md:sticky md:top-0 md:h-screen md:max-h-screen md:inset-auto md:z-30 md:translate-x-0"
+                   md:static md:top-0 md:h-screen md:max-h-screen md:inset-auto md:z-30 md:translate-x-0"
             :class="[isMobile ? (sidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64') : (sidebarCollapsed ? 'sidebar-collapsed w-0' : 'w-64')]">
             <!-- Brand -->
             <div class="sidebar-brand h-16 flex items-center justify-between px-5 border-b border-[var(--up-border-subtle)]">
@@ -726,9 +726,9 @@
         </aside>
 
         <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col min-w-0 {{ request()->is('app/pos') ? 'overflow-hidden' : '' }} bg-[var(--up-bg-root)]">
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-[var(--up-bg-root)]">
             <!-- Top App Bar -->
-            <header class="sticky top-0 h-12 sm:h-14 border-b border-[var(--up-border-subtle)] bg-[var(--up-bg-surface)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between z-[70]">
+            <header class="h-12 sm:h-14 border-b border-[var(--up-border-subtle)] bg-[var(--up-bg-surface)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between z-[70]">
                 <div class="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 sm:flex-initial mr-1 sm:mr-0">
                     <!-- Menu Button: <768 toggle drawer · >=768 toggle collapse icon-rail (persist) -->
                     <button @click="toggleSidebar()"
@@ -916,7 +916,7 @@
             </header>
 
             <!-- Page Content -->
-            <main id="main-content" tabindex="-1" class="flex-1 {{ request()->is('app/pos') ? 'min-h-0 overflow-hidden md:overflow-y-auto p-1 sm:p-2.5 pb-2 md:pb-2 flex flex-col' : 'p-2.5 sm:p-4 lg:p-6 pb-24 md:pb-6' }} bg-transparent outline-none min-w-0 w-full max-w-full">
+            <main id="main-content" tabindex="-1" class="flex-1 min-h-0 {{ request()->is('app/pos') ? 'overflow-hidden md:overflow-y-auto p-1 sm:p-2.5 pb-2 md:pb-2 flex flex-col' : 'overflow-y-auto overflow-x-hidden p-2.5 sm:p-4 lg:p-6 pb-24 md:pb-6' }} bg-transparent outline-none min-w-0 w-full max-w-full">
                 {{-- [F1-3] Banner paksa setup 2FA untuk role wajib (tanpa lock-out, bisa skip per sesi/disimpan) --}}
                 @if(auth()->check() && auth()->user()->requiresTwoFactor() && ! auth()->user()->hasEnabledTwoFactor() && ! request()->routeIs('two-factor.*') && ! request()->is('app/pos*'))
                     <div x-data="{
