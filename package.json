@@ -28,6 +28,7 @@
         "html5-qrcode": "^2.3.8",
         "impeccable": "^4.8.2",
         "jsqr": "^1.4.0",
+        "leaflet": "^1.9.4",
         "qr-scanner": "^1.4.2"
     }
 }

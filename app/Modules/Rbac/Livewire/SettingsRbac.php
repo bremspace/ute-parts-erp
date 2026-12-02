@@ -3273,7 +3273,7 @@ class SettingsRbac extends Component
     // Cabang CRUD
     public bool $showCabangModal = false;
 
-    public array $cabangForm = ['id' => null, 'nama' => '', 'kode' => '', 'alamat' => '', 'telepon' => '', 'is_active' => true];
+    public array $cabangForm = ['id' => null, 'nama' => '', 'kode' => '', 'alamat' => '', 'telepon' => '', 'latitude' => null, 'longitude' => null, 'is_active' => true];
 
     // Gudang CRUD
     public bool $showGudangModal = false;
@@ -3958,7 +3958,7 @@ class SettingsRbac extends Component
             $c = Cabang::findOrFail($id);
             $this->cabangForm = $c->toArray();
         } else {
-            $this->cabangForm = ['id' => null, 'nama' => '', 'kode' => '', 'alamat' => '', 'telepon' => '', 'is_active' => true];
+            $this->cabangForm = ['id' => null, 'nama' => '', 'kode' => '', 'alamat' => '', 'telepon' => '', 'latitude' => null, 'longitude' => null, 'is_active' => true];
         }
         $this->showCabangModal = true;
     }
@@ -3972,7 +3972,19 @@ class SettingsRbac extends Component
         $this->validate([
             'cabangForm.nama' => 'required|string|max:255',
             'cabangForm.kode' => 'required|string|max:20|unique:cabang,kode,'.($this->cabangForm['id'] ?? 'NULL'),
+            'cabangForm.latitude' => 'nullable|numeric|min:-90|max:90',
+            'cabangForm.longitude' => 'nullable|numeric|min:-180|max:180',
         ]);
+
+        foreach (['latitude', 'longitude'] as $koordinat) {
+            $nilai = $this->cabangForm[$koordinat] ?? null;
+            $this->cabangForm[$koordinat] = ($nilai === '' || $nilai === null) ? null : (float) $nilai;
+        }
+        if (($this->cabangForm['latitude'] === null) !== ($this->cabangForm['longitude'] === null)) {
+            $this->addError('cabangForm.latitude', 'Latitude dan longitude harus diisi berdua, atau keduanya dikosongkan.');
+
+            return;
+        }
 
         if (! empty($this->cabangForm['telepon'])) {
             $this->cabangForm['telepon'] = NomorTeleponIndonesia::standar($this->cabangForm['telepon']);

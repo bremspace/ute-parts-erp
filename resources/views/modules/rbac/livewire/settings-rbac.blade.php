@@ -5877,6 +5877,36 @@
                         <label class="block text-xs font-semibold text-ink-300 mb-1.5">Telepon</label>
                         <input type="text" wire:model="cabangForm.telepon" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" />
                     </div>
+                    <div x-data="{
+                            lat: @js($cabangForm['latitude'] ?? null),
+                            lng: @js($cabangForm['longitude'] ?? null),
+                            initMap() {
+                                const el = this.$refs.cabangMap;
+                                if (!el || !window.BremspaceMap) return;
+                                window.BremspaceMap.pick(el, { lat: this.lat, lng: this.lng }, (lat, lng) => {
+                                    this.lat = lat;
+                                    this.lng = lng;
+                                    $wire.set('cabangForm.latitude', lat.toFixed(7));
+                                    $wire.set('cabangForm.longitude', lng.toFixed(7));
+                                });
+                            }
+                         }"
+                         x-init="$nextTick(() => initMap())">
+                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Lokasi di Peta <span class="text-ink-400 font-normal">(klik peta untuk menentukan titik)</span></label>
+                        <div x-ref="cabangMap" wire:ignore class="h-44 w-full rounded-xl overflow-hidden border border-white/10 bg-ink-900"></div>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <div>
+                                <input type="number" step="any" min="-90" max="90" wire:model="cabangForm.latitude" placeholder="Latitude"
+                                       class="w-full px-3 py-2 rounded-xl glass-input text-xs font-mono" />
+                            </div>
+                            <div>
+                                <input type="number" step="any" min="-180" max="180" wire:model="cabangForm.longitude" placeholder="Longitude"
+                                       class="w-full px-3 py-2 rounded-xl glass-input text-xs font-mono" />
+                            </div>
+                        </div>
+                        @error('cabangForm.latitude') <p class="text-[10px] text-up-red mt-1">{{ $message }}</p> @enderror
+                        <p class="text-[10px] text-ink-400 mt-1">Kosongkan dua-duanya bila lokasi belum diketahui. Peta memakai OpenStreetMap.</p>
+                    </div>
                 </div>
                 <div class="flex gap-3 pt-4 border-t border-white/5 mt-5">
                     <button wire:click="$set('showCabangModal', false)" class="flex-1 py-3 rounded-xl bg-white/5 text-ink-300 font-semibold text-xs cursor-pointer min-h-[44px]">Batal</button>
