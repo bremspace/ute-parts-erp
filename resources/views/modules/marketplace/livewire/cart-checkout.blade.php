@@ -107,9 +107,15 @@
                                     <div class="font-bold text-ink-900 dark:text-white text-xs sm:text-sm mt-1">Kirim Ekspedisi</div>
                                     <div class="text-[11px] text-ink-400 mt-0.5">Integrasi kurir Biteship</div>
                                 </button>
+                                <button type="button" wire:click="$set('metodeAmbil', 'sameday')"
+                                        class="flex-1 p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-[border-color,background-color,transform] duration-140 cursor-pointer active:scale-[0.98] {{ $metodeAmbil === 'sameday' ? 'border-up-mint bg-up-mint/10' : 'border-ink-200/80 dark:border-white/10 hover:border-ink-400' }}">
+                                    <div class="text-lg">?</div>
+                                    <div class="font-bold text-ink-900 dark:text-white text-xs sm:text-sm mt-1">Sameday</div>
+                                    <div class="text-[11px] text-ink-400 mt-0.5">Gojek / Grab via Biteship</div>
+                                </button>
                             </div>
 
-                            @if($metodeAmbil === 'pengiriman')
+                            @if(in_array($metodeAmbil, ['pengiriman', 'sameday'], true))
                                 <!-- Form Alamat Pengiriman -->
                                 <div class="p-4 rounded-2xl bg-up-primary/5 border border-up-primary/20 space-y-3">
                                     <div class="text-xs font-bold text-up-primary uppercase tracking-wider flex items-center gap-1.5">
@@ -133,6 +139,34 @@
                                         <textarea wire:model="alamatPengiriman" rows="2" placeholder="Jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota, kode pos" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-ink-950 border border-ink-200 dark:border-white/10 text-base sm:text-xs text-ink-900 dark:text-white outline-none focus:border-up-primary"></textarea>
                                         @error('alamatPengiriman') <span class="text-[10px] text-up-red font-semibold mt-1 block">{{ $message }}</span> @enderror
                                     </div>
+                                    @if($metodeAmbil === 'sameday')
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-ink-600 dark:text-ink-400 mb-1">Kode Pos Tujuan <span class="text-up-red">*</span></label>
+                                            <div class="flex gap-2">
+                                                <input type="text" wire:model="kodePosTujuan" inputmode="numeric" maxlength="5" placeholder="12345"
+                                                       class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-ink-950 border border-ink-200 dark:border-white/10 text-base sm:text-xs font-mono text-ink-900 dark:text-white outline-none focus:border-up-primary" />
+                                                <button type="button" wire:click="cariSameday" wire:loading.attr="disabled"
+                                                        class="px-3 py-2 rounded-xl bg-up-primary text-white text-[11px] font-bold cursor-pointer disabled:opacity-50 min-h-[38px]">
+                                                    Cek Tarif
+                                                </button>
+                                            </div>
+                                            @error('kodePosTujuan') <span class="text-[10px] text-up-red font-semibold mt-1 block">{{ $message }}</span> @enderror
+                                        </div>
+                                        @if($samedayDicari)
+                                            <div class="space-y-1.5">
+                                                @forelse($samedayRates as $rate)
+                                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-ink-200 dark:border-white/10 cursor-pointer">
+                                                        <input type="radio" name="sameday" wire:model="samedayPilihan" value="{{ $rate['kunci'] }}" class="accent-up-primary" />
+                                                        <span class="flex-1 min-w-0 text-[11px] font-semibold text-ink-800 dark:text-ink-200 truncate">{{ $rate['kurir'] }} — {{ $rate['layanan'] }}</span>
+                                                        <span class="text-[11px] font-bold text-up-primary tabular-nums">Rp {{ number_format($rate['harga'], 0, ',', '.') }}</span>
+                                                    </label>
+                                                @empty
+                                                    <p class="text-[11px] text-ink-400">Tidak ada layanan sameday untuk kode pos ini.</p>
+                                                @endforelse
+                                            </div>
+                                            @error('samedayPilihan') <span class="text-[10px] text-up-red font-semibold mt-1 block">{{ $message }}</span> @enderror
+                                        @endif
+                                    @endif
                                     @include('partials.location-picker', [
                                         'lat' => $latitude,
                                         'lng' => $longitude,

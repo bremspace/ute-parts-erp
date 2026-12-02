@@ -7,7 +7,6 @@ use App\Modules\Marketplace\Services\BiteshipService;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Wms\Models\Produk;
-use App\Modules\Wms\Models\StokItem;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -22,7 +21,7 @@ class ShippingController extends Controller
     ) {}
 
     /**
-     * [API: SHIP-01] Cek ongkir Biteship â€” multi-origin (cabang/gudang terdekat dgn stok).
+     * [API: SHIP-01] Cek ongkir Biteship GÇö multi-origin (cabang/gudang terdekat dgn stok).
      */
     public function rates(Request $request)
     {
@@ -35,12 +34,12 @@ class ShippingController extends Controller
         ]);
 
         if (! $this->biteship->isConfigured()) {
-            return $this->error('Biteship belum dikonfigurasi â€” set BITESHIP_API_KEY di .env', 503);
+            return $this->error('Biteship belum dikonfigurasi GÇö set BITESHIP_API_KEY di .env', 503);
         }
 
         try {
             // Origin: semua cabang yang punya stok untuk item-order
-            $origins = $this->resolveOrigins($request->items);
+            $origins = $this->biteship->resolveOrigins($request->items);
 
             if (empty($origins)) {
                 return $this->error('Tidak ada cabang dengan stok mencukupi untuk seluruh item', 422);
@@ -82,7 +81,7 @@ class ShippingController extends Controller
     }
 
     /**
-     * Buat pengiriman setelah order lunas â†’ simpan tracking_id.
+     * Buat pengiriman setelah order lunas GåÆ simpan tracking_id.
      */
     public function createShipment(Request $request)
     {
@@ -118,7 +117,7 @@ class ShippingController extends Controller
         // Panggil Biteship Order API jika terkonfigurasi
         if ($this->biteship->isConfigured()) {
             try {
-                $origins = $this->resolveOrigins(
+                $origins = $this->biteship->resolveOrigins(
                     $transaksi->items->map(fn ($i) => ['produk_id' => $i->produk_id, 'jumlah' => (int) $i->jumlah])->toArray()
                 );
                 $origin = $origins[0] ?? [0, 0];
@@ -144,74 +143,11 @@ class ShippingController extends Controller
                     'status' => 'dikirim',
                 ]);
             } catch (\Exception $e) {
-                // Jika Biteship gagal, pengiriman tetap tercatat "diproses" â€” bisa di-retry manual
+                // Jika Biteship gagal, pengiriman tetap tercatat "diproses" GÇö bisa di-retry manual
                 Log::warning('Biteship createOrder gagal: '.$e->getMessage());
             }
         }
 
         return $this->success($pengiriman, 'Pengiriman dibuat');
-    }
-
-    /**
-     * Resolusi origin (cabang-coordinate) yang punya semua item stok.
-     * Koordinat dummy per cabang â€” siap konsumsi mapping lat/lon real dari tabel cabang (kolom belum tersedia, pakai indeks).
-     *
-     * [B-15a] Sebelumnya C Ã— I query (`foreach cabang { foreach item { StokItem::â€¦->sum() } }`).
-     * Sekarang stok per (cabang, produk) diambil dengan SATU agregat
-     * `groupBy(gudang.cabang_id, stok_items.produk_id)`, kecukupan dinilai di PHP.
-     * Join ke `gudang` tetap effectively-INNER (setara `whereHas('gudang', â€¦)`) dan
-     * urutan iterasi cabang tetap urutan `Cabang::where('is_active', true)`, sehingga
-     * daftar origin & koordinatnya identik dengan perilaku lama.
-     */
-    private function resolveOrigins(array $items): array
-    {
-        $cabangs = Cabang::where('is_active', true)->get();
-        if ($cabangs->isEmpty() || empty($items)) {
-            return [];
-        }
-
-        $produkIds = collect($items)
-            ->pluck('produk_id')
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
-
-        // Map "cabangId:produkId" => total stok
-        $stokPerCabangProduk = StokItem::query()
-            ->selectRaw('gudang.cabang_id as cabang_id, stok_items.produk_id as produk_id, SUM(stok_items.jumlah) as total')
-            ->join('gudang', 'gudang.id', '=', 'stok_items.gudang_id')
-            ->whereIn('gudang.cabang_id', $cabangs->pluck('id')->all())
-            ->whereIn('stok_items.produk_id', $produkIds)
-            ->groupBy('gudang.cabang_id', 'stok_items.produk_id')
-            ->get()
-            ->mapWithKeys(fn ($row) => [
-                $row->cabang_id.':'.$row->produk_id => (int) $row->total,
-            ]);
-
-        $origins = [];
-
-        foreach ($cabangs as $cabang) {
-            $stokCukup = true;
-            foreach ($items as $item) {
-                $total = $stokPerCabangProduk[$cabang->id.':'.(int) $item['produk_id']] ?? 0;
-
-                if ($total < (int) $item['jumlah']) {
-                    $stokCukup = false;
-                    break;
-                }
-            }
-
-            if ($stokCukup) {
-                $hash = crc32($cabang->kode);
-                // Pseudo lat/lon deterministik per cabang (Â± ekstensi Jakarta)
-                $origins[] = [
-                    round(-6.2 + (($hash % 100) - 50) / 1000, 6),
-                    round(106.8 + (($hash % 71) - 35) / 1000, 6),
-                ];
-            }
-        }
-
-        return $origins;
     }
 }

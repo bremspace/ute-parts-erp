@@ -272,7 +272,9 @@ class OrderService
             $diskon = 0.0;
             $diskonHeaderTotal = $diskon + $diskonPartai;
             $pajak = $this->pajakService->hitungPenjualan($cabangId, $subtotal, $diskonHeaderTotal);
-            $ongkir = ($metodeAmbil === 'pengiriman') ? (float) ($shippingData['ongkir'] ?? 0) : 0.0;
+            $ongkir = in_array($metodeAmbil, ['pengiriman', 'sameday'], true)
+                ? (float) ($shippingData['ongkir'] ?? 0)
+                : 0.0;
             $totalAkhirDenganOngkir = round((float) $pajak['total_akhir'] + $ongkir, 2);
 
             $gudangId = Gudang::where('cabang_id', $cabangId)->where('is_active', true)->value('id')
@@ -325,7 +327,7 @@ class OrderService
             }
 
             // Buat record pengiriman jika metode ambil adalah pengiriman
-            if ($metodeAmbil === 'pengiriman') {
+            if ($metodeAmbil === 'pengiriman' || $metodeAmbil === 'sameday') {
                 $cabang = Cabang::find($cabangId);
                 Pengiriman::create([
                     'transaksi_id' => $transaksi->id,
@@ -335,6 +337,7 @@ class OrderService
                     'asal_cabang' => $cabang?->nama ?? 'Cabang Pusat',
                     'nama_penerima' => $shippingData['nama_penerima'] ?? $pelanggan->nama,
                     'alamat_tujuan' => $shippingData['alamat_tujuan'] ?? $pelanggan->alamat ?? '-',
+                    'kode_pos_tujuan' => $shippingData['kode_pos_tujuan'] ?? null,
                     'latitude_tujuan' => isset($shippingData['latitude']) && $shippingData['latitude'] !== null
                         ? (float) $shippingData['latitude']
                         : ($pelanggan->latitude !== null ? (float) $pelanggan->latitude : null),
