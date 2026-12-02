@@ -8,6 +8,7 @@ use App\Modules\Akunting\Services\JurnalService;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Marketplace\Models\Pengiriman;
 use App\Modules\Rbac\Models\Cabang;
+use App\Modules\Wms\Models\StokItem;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -42,6 +43,53 @@ class BiteshipService
             'Authorization' => $this->apiKey,
             'Content-Type' => 'application/json',
         ];
+    }
+
+    /**
+     * Origin kandidat: cabang aktif yang punya koordinat asli dan cukup stok
+     * untuk semua item. Satu agregat SQL, bukan query per cabang per item.
+     *
+     * @param  array<int, array{produk_id: int|string, jumlah: int|string}>  $items
+     * @return array<int, array{0: float, 1: float}>
+     */
+    public function resolveOrigins(array $items): array
+    {
+        $cabangs = Cabang::where('is_active', true)
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->get();
+
+        if ($cabangs->isEmpty() || empty($items)) {
+            return [];
+        }
+
+        $produkIds = collect($items)->pluck('produk_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+
+        $stokPerCabangProduk = StokItem::query()
+            ->selectRaw('gudang.cabang_id as cabang_id, stok_items.produk_id as produk_id, SUM(stok_items.jumlah) as total')
+            ->join('gudang', 'gudang.id', '=', 'stok_items.gudang_id')
+            ->whereIn('gudang.cabang_id', $cabangs->pluck('id')->all())
+            ->whereIn('stok_items.produk_id', $produkIds)
+            ->groupBy('gudang.cabang_id', 'stok_items.produk_id')
+            ->get()
+            ->mapWithKeys(fn ($row) => [$row->cabang_id.':'.$row->produk_id => (int) $row->total]);
+
+        $origins = [];
+        foreach ($cabangs as $cabang) {
+            $cukup = true;
+            foreach ($items as $item) {
+                $total = $stokPerCabangProduk[$cabang->id.':'.(int) $item['produk_id']] ?? 0;
+                if ($total < (int) $item['jumlah']) {
+                    $cukup = false;
+                    break;
+                }
+            }
+            if ($cukup) {
+                $origins[] = [(float) $cabang->latitude, (float) $cabang->longitude];
+            }
+        }
+
+        return $origins;
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Marketplace\Livewire;
 
+use App\Modules\Marketplace\Services\BiteshipService;
 use App\Modules\Marketplace\Services\CartService;
 use App\Modules\Marketplace\Services\OrderService;
 use App\Modules\Marketplace\Support\HargaTampilan;
@@ -53,6 +54,17 @@ class CartCheckout extends Component
 
     public $longitude = null;
 
+    /** Pengiriman instan/sameday via Biteship (Gojek/Grab). */
+    public string $kodePosTujuan = '';
+
+    public string $jenisLayanan = 'reguler'; // reguler | sameday
+
+    public array $samedayRates = [];
+
+    public ?string $samedayPilihan = null;
+
+    public bool $samedayDicari = false;
+
     public ?string $orderNo = null;
 
     public ?float $orderTotal = null;
@@ -86,6 +98,66 @@ class CartCheckout extends Component
         }
 
         $this->loadMoreQuickProducts();
+    }
+
+    /** Ambil tarif sameday (Gojek/Grab) dari Biteship memakai koordinat cabang asli. */
+    public function cariSameday(): void
+    {
+        $this->validate([
+            'kodePosTujuan' => 'required|digits:5',
+            'alamatPengiriman' => 'required|string|min:5',
+        ]);
+
+        try {
+            $biteship = app(BiteshipService::class);
+            if (! $biteship->isConfigured()) {
+                $this->addError('kodePosTujuan', 'Layanan kurir belum tersedia.');
+
+                return;
+            }
+
+            $items = collect($this->cart)->map(fn ($i) => [
+                'produk_id' => $i['product_id'],
+                'jumlah' => (int) $i['qty'],
+            ])->values()->all();
+
+            $origins = $biteship->resolveOrigins($items);
+            if ($origins === []) {
+                $this->addError('kodePosTujuan', 'Tidak ada cabang dengan koordinat & stok mencukupi untuk seluruh item.');
+
+                return;
+            }
+
+            $produkById = Produk::whereIn('id', collect($items)->pluck('produk_id')->unique()->all())
+                ->get()->keyBy('id');
+            $biteshipItems = collect($items)->map(function ($it) use ($produkById) {
+                $produk = $produkById->get($it['produk_id']);
+
+                return [
+                    'name' => $produk?->nama ?? 'Sparepart',
+                    'description' => $produk?->kategori ?? 'Sparepart',
+                    'value' => (int) round($produk?->harga_jual_retail ?? 0),
+                    'length' => 15, 'width' => 10, 'height' => 3,
+                    'weight' => 200,
+                    'quantity' => (int) $it['jumlah'],
+                ];
+            })->values()->all();
+
+            $rates = $biteship->getRates($origins, $this->kodePosTujuan, $biteshipItems, 'gojek,grab');
+
+            $this->samedayRates = collect($rates)->map(fn ($r) => [
+                'kunci' => ($r['kurir'] ?? '').'|'.($r['layanan'] ?? ''),
+                'kurir' => $r['kurir'] ?? '',
+                'layanan' => $r['layanan'] ?? '',
+                'deskripsi' => $r['deskripsi'] ?? '',
+                'durasi' => $r['durasi'] ?? '',
+                'harga' => (float) ($r['harga'] ?? 0),
+            ])->values()->all();
+            $this->samedayDicari = true;
+            $this->samedayPilihan = null;
+        } catch (\Throwable $e) {
+            $this->addError('kodePosTujuan', 'Gagal mengambil tarif: '.$e->getMessage());
+        }
     }
 
     public function getCartProperty(): array
@@ -376,10 +448,11 @@ class CartCheckout extends Component
 
         $rules = [
             'selectedCabangId' => 'required|exists:cabang,id',
-            'metodeAmbil' => 'required|in:ambil_ke_toko,pengiriman',
+            'metodeAmbil' => 'required|in:ambil_ke_toko,pengiriman,sameday',
             'namaPenerima' => 'nullable|string|max:100',
             'teleponPenerima' => 'nullable|string|max:20',
-            'alamatPengiriman' => $this->metodeAmbil === 'pengiriman' ? 'required|string|min:5' : 'nullable|string',
+            'alamatPengiriman' => $this->metodeAmbil !== 'ambil_ke_toko' ? 'required|string|min:5' : 'nullable|string',
+            'kodePosTujuan' => $this->metodeAmbil === 'sameday' ? 'required|digits:5' : 'nullable|string|max:10',
             'latitude' => 'nullable|numeric|min:-90|max:90',
             'longitude' => 'nullable|numeric|min:-180|max:180',
         ];
@@ -395,6 +468,16 @@ class CartCheckout extends Component
             $this->addError('latitude', 'Latitude dan longitude harus diisi berdua, atau keduanya kosong.');
 
             return;
+        }
+
+        $layananSameday = null;
+        if ($this->metodeAmbil === 'sameday') {
+            $layananSameday = collect($this->samedayRates)->firstWhere('kunci', $this->samedayPilihan);
+            if (! $layananSameday) {
+                $this->addError('samedayPilihan', 'Pilih layanan sameday yang tersedia.');
+
+                return;
+            }
         }
 
         $items = [];
@@ -414,9 +497,16 @@ class CartCheckout extends Component
                 'nama_penerima' => $this->namaPenerima ?: $customer->nama,
                 'telepon_tujuan' => $this->teleponPenerima ?: $customer->telepon,
                 'alamat_tujuan' => $this->alamatPengiriman ?: $customer->alamat,
+                'kode_pos_tujuan' => $this->kodePosTujuan ?: null,
                 'latitude' => $latitude,
                 'longitude' => $longitude,
             ];
+
+            if ($layananSameday) {
+                $shippingData['kurir'] = $layananSameday['kurir'];
+                $shippingData['layanan'] = $layananSameday['layanan'];
+                $shippingData['ongkir'] = $layananSameday['harga'];
+            }
 
             $order = app(OrderService::class)->buatOrder(
                 $customer,

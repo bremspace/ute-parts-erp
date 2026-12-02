@@ -7,6 +7,8 @@ use App\Modules\Akunting\Models\JurnalAkuntansi;
 use App\Modules\Akunting\Services\JurnalService;
 use App\Modules\Akunting\Services\PajakService;
 use App\Modules\Crm\Services\PelangganService;
+use App\Modules\Marketplace\Jobs\BiteshipOrderJob;
+use App\Modules\Marketplace\Models\Pengiriman;
 use App\Modules\Notifikasi\Services\NotificationService;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Rbac\Models\Cabang;
@@ -274,6 +276,16 @@ class DuitkuPaymentProcessor
                         ->enqueueOrderPaid($transaksi);
                 } catch (\Throwable $e) {
                     Log::warning('Gagal mengantrekan order online ke sync: '.$e->getMessage());
+                }
+
+                // j. Buat order kurir Biteship (sameday/reguler) setelah lunas.
+                try {
+                    Pengiriman::where('transaksi_id', $transaksi->id)
+                        ->whereNull('tracking_id')
+                        ->whereNotNull('kode_pos_tujuan')
+                        ->each(fn (Pengiriman $p) => BiteshipOrderJob::dispatch($p->id));
+                } catch (\Throwable $e) {
+                    Log::warning('Gagal mengantrekan order Biteship: '.$e->getMessage());
                 }
 
                 return ['kode' => 'sukses'];
