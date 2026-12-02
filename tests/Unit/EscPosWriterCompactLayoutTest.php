@@ -56,6 +56,8 @@ class EscPosWriterCompactLayoutTest extends TestCase
 
         // Header: nama toko besar, alamat dan nomor HP di baris terpisah tanpa '-'.
         $this->assertStringContainsString("\x1b\x45\x01\x1d\x21\x90UTEParts", $output);
+        // Setelah header besar, font harus kembali ke compressed (42 kolom), bukan normal.
+        $this->assertStringContainsString("UTEParts\n\x1d\x21\x01\x1b\x45\x00", $output);
         $this->assertStringContainsString("Jl. Veteran No. 12\n0812-3456", $output);
         $this->assertStringNotContainsString('Telp/WA:', $output);
         $this->assertStringNotContainsString('No. 12 -', $output);
