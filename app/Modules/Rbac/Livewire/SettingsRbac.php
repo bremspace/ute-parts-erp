@@ -181,6 +181,14 @@ class SettingsRbac extends Component
 
     public bool $printerDetecting = false;
 
+    /** Preset cepat template struk: turunan dari lebar kertas + kepadatan. */
+    public array $strukPresets = [
+        'rpp02_58' => ['label' => 'RPP02 / 58mm', 'ket' => '32 kolom — huruf normal (paling aman)', 'width' => '58mm', 'font' => 'normal'],
+        'eppos_58' => ['label' => 'EPPOS / 58mm', 'ket' => '42 kolom — huruf kecil', 'width' => '58mm', 'font' => 'small'],
+        'standar_80' => ['label' => 'Standar / 80mm', 'ket' => '48 kolom — huruf normal', 'width' => '80mm', 'font' => 'normal'],
+        'padat_80' => ['label' => 'Padat / 80mm', 'ket' => '64 kolom — huruf kecil', 'width' => '80mm', 'font' => 'small'],
+    ];
+
     public array $printerForm = [
         'label_preset' => '33x15',
         'label_width' => 33.0,
@@ -1097,6 +1105,19 @@ class SettingsRbac extends Component
             ],
             default => null,
         };
+    }
+
+    public function terapkanPresetStruk(string $preset): void
+    {
+        if (! isset($this->strukPresets[$preset])) {
+            return;
+        }
+
+        $p = $this->strukPresets[$preset];
+        $this->printerForm['struk_default_width'] = $p['width'];
+        $this->printerForm['struk_font_size'] = $p['font'];
+        $this->strukForm['default_width'] = $p['width'];
+        $this->strukForm['font_size'] = $p['font'];
     }
 
     public function simpanPengaturanPrinter(): void
