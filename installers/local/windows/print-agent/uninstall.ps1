@@ -1,5 +1,7 @@
 $ErrorActionPreference = 'Stop'
-Get-Process -Name 'BremspacePrintAgent' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -ErrorAction SilentlyContinue |
+    Where-Object { $_.ProcessName -like 'BremspacePrintAgent*' } |
+    Stop-Process -Force -ErrorAction SilentlyContinue
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 Remove-ItemProperty -Path $runKey -Name 'BremspacePrintAgent' -ErrorAction SilentlyContinue
 $dest = Join-Path $env:LOCALAPPDATA 'Bremspace\PrintAgent'

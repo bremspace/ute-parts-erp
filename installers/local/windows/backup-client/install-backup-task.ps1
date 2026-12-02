@@ -1,8 +1,7 @@
 param(
     [string]$TargetDir = (Join-Path $env:USERPROFILE 'Documents\BremspaceBackups'),
     [int]$KeepDays = 7,
-    [string]$RemoteUrl = 'https://uteparts.id',
-    [string]$ApiSecret = ''
+    [string]$RemoteUrl = 'https://uteparts.id'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -11,7 +10,9 @@ if (-not (Test-Path $skripsi)) { throw "Skripsi tidak ditemukan: $skripsi" }
 
 New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
 
-$argumen = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -TargetDir "{1}" -KeepDays {2} -RemoteUrl "{3}" -ApiSecret "{4}"' -f $skripsi, $TargetDir, $KeepDays, $RemoteUrl, $ApiSecret
+# Secret tidak ditaruh di argumen tugas (tersimpan plain di XML Task Scheduler).
+# Isi SYNC_API_SECRET di .env aplikasi, atau pakai aplikasi tray (DPAPI).
+$argumen = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -TargetDir "{1}" -KeepDays {2} -RemoteUrl "{3}"' -f $skripsi, $TargetDir, $KeepDays, $RemoteUrl
 $aksi = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argumen -WorkingDirectory $PSScriptRoot
 
 $trigger = @(

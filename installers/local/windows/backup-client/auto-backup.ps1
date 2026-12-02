@@ -50,6 +50,8 @@ $secret = Get-EnvValue $barisEnv 'SYNC_API_SECRET'
 $nodeId = Get-EnvValue $barisEnv 'SYNC_NODE_ID'
 $base = Get-EnvValue $barisEnv 'SYNC_REMOTE_URL'
 
+# Environment variable lebih aman daripada argumen proses (terlihat di Task Manager).
+if ([string]::IsNullOrWhiteSpace($secret)) { $secret = $env:BREM_BACKUP_SECRET }
 if ([string]::IsNullOrWhiteSpace($secret)) { $secret = $ApiSecret }
 if ([string]::IsNullOrWhiteSpace($secret)) {
     throw 'SYNC_API_SECRET belum terisi — isi .env atau berikan -ApiSecret'
