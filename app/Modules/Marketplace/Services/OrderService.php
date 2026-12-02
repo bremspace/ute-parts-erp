@@ -335,6 +335,12 @@ class OrderService
                     'asal_cabang' => $cabang?->nama ?? 'Cabang Pusat',
                     'nama_penerima' => $shippingData['nama_penerima'] ?? $pelanggan->nama,
                     'alamat_tujuan' => $shippingData['alamat_tujuan'] ?? $pelanggan->alamat ?? '-',
+                    'latitude_tujuan' => isset($shippingData['latitude']) && $shippingData['latitude'] !== null
+                        ? (float) $shippingData['latitude']
+                        : ($pelanggan->latitude !== null ? (float) $pelanggan->latitude : null),
+                    'longitude_tujuan' => isset($shippingData['longitude']) && $shippingData['longitude'] !== null
+                        ? (float) $shippingData['longitude']
+                        : ($pelanggan->longitude !== null ? (float) $pelanggan->longitude : null),
                     'telepon_tujuan' => NomorTeleponIndonesia::standar(
                         $shippingData['telepon_tujuan'] ?? $pelanggan->telepon ?? ''
                     ) ?: '-',

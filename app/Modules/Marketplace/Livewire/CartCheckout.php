@@ -48,6 +48,11 @@ class CartCheckout extends Component
 
     public string $alamatPengiriman = '';
 
+    /** Titik lokasi tujuan (opsional; bisa dari peta atau geolocation HP). */
+    public $latitude = null;
+
+    public $longitude = null;
+
     public ?string $orderNo = null;
 
     public ?float $orderTotal = null;
@@ -76,6 +81,8 @@ class CartCheckout extends Component
             $this->namaPenerima = $customer->nama ?? '';
             $this->teleponPenerima = $customer->telepon ?? '';
             $this->alamatPengiriman = $customer->alamat ?? '';
+            $this->latitude = $customer->latitude;
+            $this->longitude = $customer->longitude;
         }
 
         $this->loadMoreQuickProducts();
@@ -373,12 +380,22 @@ class CartCheckout extends Component
             'namaPenerima' => 'nullable|string|max:100',
             'teleponPenerima' => 'nullable|string|max:20',
             'alamatPengiriman' => $this->metodeAmbil === 'pengiriman' ? 'required|string|min:5' : 'nullable|string',
+            'latitude' => 'nullable|numeric|min:-90|max:90',
+            'longitude' => 'nullable|numeric|min:-180|max:180',
         ];
 
         $this->validate($rules, [
             'alamatPengiriman.required' => 'Alamat pengiriman wajib diisi untuk pengiriman kurir.',
             'alamatPengiriman.min' => 'Alamat pengiriman minimal 5 karakter.',
         ]);
+
+        $latitude = ($this->latitude === '' || $this->latitude === null) ? null : (float) $this->latitude;
+        $longitude = ($this->longitude === '' || $this->longitude === null) ? null : (float) $this->longitude;
+        if (($latitude === null) !== ($longitude === null)) {
+            $this->addError('latitude', 'Latitude dan longitude harus diisi berdua, atau keduanya kosong.');
+
+            return;
+        }
 
         $items = [];
         foreach ($this->cart as $item) {
@@ -397,6 +414,8 @@ class CartCheckout extends Component
                 'nama_penerima' => $this->namaPenerima ?: $customer->nama,
                 'telepon_tujuan' => $this->teleponPenerima ?: $customer->telepon,
                 'alamat_tujuan' => $this->alamatPengiriman ?: $customer->alamat,
+                'latitude' => $latitude,
+                'longitude' => $longitude,
             ];
 
             $order = app(OrderService::class)->buatOrder(
@@ -407,6 +426,11 @@ class CartCheckout extends Component
                 $this->catatan,
                 $shippingData
             );
+
+            // Simpan titik lokasi konsumen untuk transaksi berikutnya.
+            if ($latitude !== null) {
+                $customer->update(['latitude' => $latitude, 'longitude' => $longitude]);
+            }
 
             app(CartService::class)->kosongkan();
             $this->dispatch('cart-updated', count: 0);

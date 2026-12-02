@@ -56,6 +56,10 @@ class CustomerAccount extends Component
 
     public string $alamat = '';
 
+    public $latitude = null;
+
+    public $longitude = null;
+
     // Wajib diisi bila nomor HP / email diubah (re-authentikasi, ISO 27001 A.9.4.2)
     public string $identitasPassword = '';
 
@@ -88,6 +92,8 @@ class CustomerAccount extends Component
             $this->telepon = $customer->telepon ?? '';
             $this->tanggalLahir = $customer->tanggal_lahir?->format('Y-m-d') ?? '';
             $this->alamat = $customer->alamat ?? '';
+            $this->latitude = $customer->latitude;
+            $this->longitude = $customer->longitude;
         }
     }
 
@@ -406,6 +412,8 @@ class CustomerAccount extends Component
             'telepon' => 'nullable|string|min:9|max:20|unique:pelanggan,telepon,'.$customer->id,
             'tanggalLahir' => 'nullable|date',
             'alamat' => 'nullable|string|max:500',
+            'latitude' => 'nullable|numeric|min:-90|max:90',
+            'longitude' => 'nullable|numeric|min:-180|max:180',
             'avatarUpload' => 'nullable|image|max:2048',
             'identitasPassword' => 'nullable|string',
         ], [
@@ -434,6 +442,14 @@ class CustomerAccount extends Component
             }
         }
 
+        $latitude = ($this->latitude === '' || $this->latitude === null) ? null : (float) $this->latitude;
+        $longitude = ($this->longitude === '' || $this->longitude === null) ? null : (float) $this->longitude;
+        if (($latitude === null) !== ($longitude === null)) {
+            throw ValidationException::withMessages([
+                'latitude' => 'Latitude dan longitude harus diisi berdua, atau keduanya dikosongkan.',
+            ]);
+        }
+
         $updateData = [
             'nama' => trim($this->nama),
             'username' => ! empty($this->username) ? trim($this->username) : null,
@@ -441,6 +457,8 @@ class CustomerAccount extends Component
             'telepon' => $teleponBaru,
             'tanggal_lahir' => ! empty($this->tanggalLahir) ? $this->tanggalLahir : null,
             'alamat' => ! empty($this->alamat) ? trim($this->alamat) : null,
+            'latitude' => $latitude,
+            'longitude' => $longitude,
         ];
 
         if ($this->avatarUpload) {

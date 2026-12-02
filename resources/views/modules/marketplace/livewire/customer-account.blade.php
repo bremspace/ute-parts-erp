@@ -1629,6 +1629,19 @@
                             @error('alamat') <p class="text-xs text-up-red font-medium mt-1">{{ $message }}</p> @enderror
                         </div>
 
+                        <!-- Titik lokasi konsumen -->
+                        <div>
+                            <label class="block text-xs font-semibold text-ink-700 dark:text-ink-300 mb-1.5">Titik Lokasi Rumah / Pengiriman</label>
+                            @include('partials.location-picker', [
+                                'lat' => $latitude,
+                                'lng' => $longitude,
+                                'wireModelLat' => 'latitude',
+                                'wireModelLng' => 'longitude',
+                                'height' => 'h-44',
+                            ])
+                            @error('latitude') <p class="text-xs text-up-red font-medium mt-1">{{ $message }}</p> @enderror
+                        </div>
+
                         <!-- Re-authentikasi untuk perubahan identitas (HP/email) -->
                         <div>
                             <label for="identitasPassword" class="block text-xs font-semibold text-ink-700 dark:text-ink-300 mb-1.5">Kata Sandi Saat Ini</label>
