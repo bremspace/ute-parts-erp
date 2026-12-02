@@ -56,7 +56,9 @@
                     '@context' => 'https://schema.org/',
                     '@type' => 'Product',
                     'name' => $produk->nama,
-                    'image' => [$fotoUtama ?: asset('icons/icon-512x512.png')],
+                    'image' => $galeri
+                        ? collect($galeri)->pluck('url')->filter()->values()->all()
+                        : [$fotoUtama ?: asset('icons/icon-512x512.png')],
                     'description' => strip_tags($produk->deskripsi ?: $produk->nama),
                     'sku' => $produk->sku ?: 'PRD-' . $produk->id,
                     'mpn' => $produk->kode ?: 'PRD-' . $produk->id,
@@ -162,11 +164,19 @@
             @endphp
             <div class="lg:col-span-6 space-y-4 lg:sticky lg:top-24"
                  x-data="{
-                    activeMedia: @js($fotoUtama),
+                    galeri: @js($galeri),
+                    activeIndex: {{ (int) collect($galeri)->search(fn ($g) => ! empty($g['is_primary'])) }},
+                    lightbox: false,
+                    get total() { return this.galeri.length; },
+                    get activeMedia() {
+                        return this.galeri[this.activeIndex]?.url || @js($fotoUtama);
+                    },
                     isVideo(url) {
                         if (!url) return false;
                         return url.match(/\.(mp4|webm|ogg)(\?.*)?$/i);
-                    }
+                    },
+                    next() { if (this.total > 1) this.activeIndex = (this.activeIndex + 1) % this.total; },
+                    prev() { if (this.total > 1) this.activeIndex = (this.activeIndex - 1 + this.total) % this.total; }
                  }">
                 <!-- Main Stage Canvas -->
                 <div class="aspect-square bg-white dark:bg-ink-900 rounded-3xl border border-ink-100/90 dark:border-white/[0.08] flex items-center justify-center overflow-hidden relative shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
@@ -174,8 +184,10 @@
                         <video :src="activeMedia" autoplay loop muted playsinline class="w-full h-full object-cover"></video>
                     </template>
                     <template x-if="activeMedia && !isVideo(activeMedia)">
-                        <img :src="activeMedia" alt="{{ $produk->nama }}" class="w-full h-full object-contain transition-opacity duration-200"
-                             x-on:error="if (activeMedia !== @js($fotoDefault) && @js($fotoDefault)) { activeMedia = @js($fotoDefault); } else { activeMedia = null; }">
+                        <img :src="activeMedia" alt="{{ $produk->nama }}"
+                             class="w-full h-full object-contain transition-opacity duration-200 cursor-zoom-in"
+                             x-on:error="if (@js($fotoDefault) && this.galeri[this.activeIndex]?.url !== @js($fotoDefault)) { this.galeri[this.activeIndex].url = @js($fotoDefault); }"
+                             @click="if (total > 0) lightbox = true">
                     </template>
                     <template x-if="!activeMedia">
                         <div class="flex flex-col items-center justify-center text-ink-300 dark:text-ink-600 p-8 text-center">
@@ -185,32 +197,74 @@
                             <span class="text-xs font-semibold uppercase tracking-wider text-ink-400 mt-2">Visual Preview Belum Tersedia</span>
                         </div>
                     </template>
+
+                    <template x-if="total > 1">
+                        <div class="absolute top-3 right-3 flex items-center gap-1.5">
+                            <span class="px-2.5 py-1 rounded-full bg-black/55 text-white text-[10px] font-bold tabular-nums backdrop-blur-sm" x-text="(activeIndex + 1) + ' / ' + total"></span>
+                            <button type="button" @click.stop="lightbox = true" title="Perbesar foto"
+                                    class="w-8 h-8 rounded-full bg-black/55 text-white text-sm flex items-center justify-center backdrop-blur-sm hover:bg-black/75 cursor-pointer">⤢</button>
+                        </div>
+                    </template>
+
+                    <template x-if="total > 1">
+                        <div class="absolute inset-0 flex items-center justify-between px-2 sm:px-3 pointer-events-none">
+                            <button type="button" @click.stop="prev()" aria-label="Foto sebelumnya"
+                                    class="pointer-events-auto w-9 h-9 rounded-full bg-black/45 text-white text-xl leading-none flex items-center justify-center hover:bg-black/70 active:scale-95 cursor-pointer">‹</button>
+                            <button type="button" @click.stop="next()" aria-label="Foto berikutnya"
+                                    class="pointer-events-auto w-9 h-9 rounded-full bg-black/45 text-white text-xl leading-none flex items-center justify-center hover:bg-black/70 active:scale-95 cursor-pointer">›</button>
+                        </div>
+                    </template>
+
+                    @if(count($galeri) > 1)
+                        <div class="absolute bottom-0 inset-x-0 p-2.5 sm:p-3 bg-gradient-to-t from-black/45 to-transparent">
+                            <div class="flex gap-2 overflow-x-auto no-scrollbar">
+                                @foreach($galeri as $i => $item)
+                                    @php
+                                        $itemUrl = $item['url'] ?? '';
+                                        $isVideoItem = preg_match('/\.(mp4|webm|ogg)(\?.*)?$/i', $itemUrl);
+                                    @endphp
+                                    <button
+                                        type="button"
+                                        @click.stop="activeIndex = {{ $i }}"
+                                        :class="activeIndex === {{ $i }} ? 'ring-2 ring-white scale-100 opacity-100' : 'opacity-65 hover:opacity-100 scale-95'"
+                                        class="w-12 sm:w-14 h-12 sm:h-14 rounded-xl overflow-hidden border border-white/40 flex-shrink-0 transition-[opacity,transform] duration-140 cursor-pointer bg-white relative"
+                                    >
+                                        @if($isVideoItem)
+                                            <video src="{{ $itemUrl }}" muted class="w-full h-full object-cover pointer-events-none"></video>
+                                            <span class="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-[9px] font-bold">▶</span>
+                                        @else
+                                            <img src="{{ $item['thumb'] ?? $itemUrl }}" alt="Thumbnail" class="w-full h-full object-cover">
+                                        @endif
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                 </div>
 
-                <!-- Thumbnails Strip -->
-                @if(count($galeri) > 1)
-                    <div class="flex gap-2 sm:gap-3 overflow-x-auto no-scrollbar pb-2 min-w-0">
-                        @foreach($galeri as $item)
-                            @php
-                                $itemUrl = $item['url'] ?? '';
-                                $isVideoItem = preg_match('/\.(mp4|webm|ogg)(\?.*)?$/i', $itemUrl);
-                            @endphp
-                            <button
-                                type="button"
-                                x-on:click="activeMedia = @js($itemUrl)"
-                                :class="activeMedia === @js($itemUrl) ? 'ring-2 ring-up-primary dark:ring-white scale-100 opacity-100' : 'opacity-60 hover:opacity-100 scale-95'"
-                                class="w-14 sm:w-18 h-14 sm:h-18 rounded-2xl overflow-hidden border border-ink-200/80 dark:border-white/10 flex-shrink-0 transition-[opacity,transform] duration-140 cursor-pointer bg-white dark:bg-ink-900 relative"
-                            >
-                                @if($isVideoItem)
-                                    <video src="{{ $itemUrl }}" muted class="w-full h-full object-cover pointer-events-none"></video>
-                                    <span class="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-[10px] font-bold">▶ VID</span>
-                                @else
-                                    <img src="{{ $item['thumb'] ?? $itemUrl }}" alt="Thumbnail" class="w-full h-full object-cover">
-                                @endif
-                            </button>
-                        @endforeach
+                <!-- Lightbox -->
+                <div x-show="lightbox" x-cloak class="fixed inset-0 z-[80] bg-black/92 flex items-center justify-center p-4 sm:p-10"
+                     @click.self="lightbox = false" x-transition.opacity>
+                    <button type="button" @click="lightbox = false" aria-label="Tutup"
+                            class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 text-white text-xl flex items-center justify-center hover:bg-white/20 cursor-pointer z-10">✕</button>
+                    <template x-if="total > 1">
+                        <button type="button" @click="prev()" aria-label="Foto sebelumnya"
+                                class="absolute left-3 sm:left-8 w-11 h-11 rounded-full bg-white/10 text-white text-2xl flex items-center justify-center hover:bg-white/20 cursor-pointer z-10">‹</button>
+                    </template>
+                    <div class="max-w-5xl w-full flex flex-col items-center gap-3" @click.stop>
+                        <template x-if="activeMedia && !isVideo(activeMedia)">
+                            <img :src="activeMedia" alt="{{ $produk->nama }}" class="max-h-[78vh] w-auto max-w-full object-contain rounded-2xl">
+                        </template>
+                        <template x-if="activeMedia && isVideo(activeMedia)">
+                            <video :src="activeMedia" controls autoplay loop class="max-h-[78vh] max-w-full rounded-2xl"></video>
+                        </template>
+                        <span class="text-white/80 text-xs font-semibold tabular-nums" x-show="total > 1" x-text="(activeIndex + 1) + ' / ' + total"></span>
                     </div>
-                @endif
+                    <template x-if="total > 1">
+                        <button type="button" @click="next()" aria-label="Foto berikutnya"
+                                class="absolute right-3 sm:right-8 w-11 h-11 rounded-full bg-white/10 text-white text-2xl flex items-center justify-center hover:bg-white/20 cursor-pointer z-10">›</button>
+                    </template>
+                </div>
             </div>
 
             <!-- Right: Product Specifications & Action Panel -->
