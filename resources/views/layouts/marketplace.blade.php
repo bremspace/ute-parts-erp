@@ -510,7 +510,7 @@
 
     <!-- [T-49] Floating Pill Mobile Dock (md:hidden). Disembunyikan di alur keranjang agar fokus ke checkout -->
     @if(! $isCartFlow)
-    <div class="md:hidden fixed bottom-3 inset-x-0 w-full flex justify-center px-4 z-50 pointer-events-none"
+    <div class="md:hidden fixed bottom-3 inset-x-0 w-full flex justify-center px-4 z-50 pointer-events-none safe-bottom"
          style="padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.25rem);">
         <nav class="pointer-events-auto bg-white/90 dark:bg-ink-950/90 backdrop-blur-2xl border border-ink-200/90 dark:border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.18)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.7)] rounded-full px-2 py-1 flex items-center justify-between gap-0.5 sm:gap-1 max-w-xs sm:max-w-sm w-full mx-auto">
             <a href="{{ url('/') }}"
