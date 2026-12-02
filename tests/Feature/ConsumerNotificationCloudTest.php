@@ -47,6 +47,38 @@ class ConsumerNotificationCloudTest extends TestCase
             ->assertRedirect('https://uteparts.id/daftar-pelanggan');
     }
 
+    public function test_semua_zona_publik_lain_juga_ke_cloud_dari_client(): void
+    {
+        $this->setClientNode();
+
+        foreach (['/shop', '/login-pelanggan', '/cart', '/checkout', '/account'] as $path) {
+            $this->get($path)->assertRedirect('https://uteparts.id'.$path);
+        }
+    }
+
+    public function test_webhook_diteruskan_ke_cloud_dari_client(): void
+    {
+        $this->setClientNode();
+
+        Http::fake([
+            'https://uteparts.id/webhook/duitku' => Http::response('OK', 200, ['Content-Type' => 'text/plain']),
+        ]);
+
+        $this->call('POST', '/webhook/duitku', [], [], [], ['CONTENT_TYPE' => 'application/x-www-form-urlencoded'], 'signature=abc')
+            ->assertStatus(200);
+
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/webhook/duitku')
+            && $request->body() === 'signature=abc');
+    }
+
+    public function test_meta_mobile_tidak_mematikan_zoom(): void
+    {
+        $this->get('/daftar-pelanggan')
+            ->assertSuccessful()
+            ->assertSee('viewport-fit=cover', false)
+            ->assertDontSee('user-scalable=no', false);
+    }
+
     public function test_notifikasi_konsumen_didelegasikan_ke_cloud_dan_url_diganti(): void
     {
         $this->setClientNode();

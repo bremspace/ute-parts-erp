@@ -15,13 +15,6 @@ use App\Modules\Crm\Livewire\LeadKanban;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Crm\Services\PelangganService;
-use App\Support\NomorTeleponIndonesia;
-use App\Support\PublicUrl;
-use App\Support\SyncInternalClient;
-use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Validator;
 use App\Modules\Dashboard\Livewire\DashboardIndex;
 use App\Modules\Hr\Livewire\AbsensiMobileScanPage;
 use App\Modules\Hr\Livewire\BagiHasilPage;
@@ -39,7 +32,9 @@ use App\Modules\Marketplace\Livewire\EstimasiBiayaServisPage;
 use App\Modules\Marketplace\Livewire\KnowledgeBasePage;
 use App\Modules\Marketplace\Livewire\ShopPage;
 use App\Modules\Marketplace\Livewire\WebKonsumenSettings;
+use App\Modules\Marketplace\Models\WebArticle;
 use App\Modules\Marketplace\Services\WebKonsumenService;
+use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
 use App\Modules\Omnichannel\Controllers\OmnichannelController;
 use App\Modules\Omnichannel\Livewire\OmnichannelCommandCenter;
 use App\Modules\Pos\Controllers\QrisNotificationController;
@@ -48,6 +43,7 @@ use App\Modules\Pos\Livewire\PosKasir;
 use App\Modules\Pos\Livewire\ReturPenjualanIndex;
 use App\Modules\Pos\Livewire\RiwayatTransaksiIndex;
 use App\Modules\Pos\Models\Transaksi;
+use App\Modules\Pos\Services\StrukTransaksiService;
 use App\Modules\Rbac\Controllers\RbacController;
 use App\Modules\Rbac\Livewire\RiwayatAktivitas;
 use App\Modules\Rbac\Livewire\SessionManagementPage;
@@ -71,24 +67,32 @@ use App\Modules\Wms\Livewire\ImportExportPage;
 use App\Modules\Wms\Livewire\LaporanNomorSeri;
 use App\Modules\Wms\Livewire\WmsDashboard;
 use App\Modules\Wms\Models\Grn;
+use App\Modules\Wms\Models\KategoriProduk;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\PurchaseOrder;
 use App\Modules\Wms\Models\ReturnPembelian;
+use App\Modules\Wms\Models\TipeHp;
 use App\Modules\Workflow\Livewire\ApprovalInbox;
+use App\Support\NomorTeleponIndonesia;
+use App\Support\PublicUrl;
+use App\Support\SyncInternalClient;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 // ===== Zona Marketplace (public storefront, light mode) =====
 Route::get('/', fn () => redirect('/shop'));
 Route::get('/dashboard', fn () => redirect('/app/dashboard'));
-Route::get('/shop', ShopPage::class)->name('shop');
-Route::get('/shop/tipe/{hpModel}', ShopPage::class)->name('shop.tipe');
-Route::get('/shop/kategori/{kategori}', ShopPage::class)->name('shop.kategori');
-Route::get('/shop/kategori/{kategori}/{hpModel}', ShopPage::class)->name('shop.kategori.model');
-Route::get('/shop/{slug}', ShopPage::class)->name('shop.detail');
+Route::get('/shop', ShopPage::class)->middleware('public.cloud')->name('shop');
+Route::get('/shop/tipe/{hpModel}', ShopPage::class)->middleware('public.cloud')->name('shop.tipe');
+Route::get('/shop/kategori/{kategori}', ShopPage::class)->middleware('public.cloud')->name('shop.kategori');
+Route::get('/shop/kategori/{kategori}/{hpModel}', ShopPage::class)->middleware('public.cloud')->name('shop.kategori.model');
+Route::get('/shop/{slug}', ShopPage::class)->middleware('public.cloud')->name('shop.detail');
 Route::get('/panduan', KnowledgeBasePage::class)->name('panduan.index');
 Route::get('/panduan/{slug}', KnowledgeBasePage::class)->name('panduan.detail');
 Route::get('/estimasi-biaya', EstimasiBiayaServisPage::class)->name('estimasi.biaya');
@@ -106,28 +110,28 @@ Route::get('/sitemap.xml', function () {
     $add(route('panduan.index'));
     $add(route('estimasi.biaya'));
 
-    foreach (\App\Modules\Wms\Models\KategoriProduk::query()->where('is_active', true)->whereNotNull('slug')->pluck('slug') as $slug) {
+    foreach (KategoriProduk::query()->where('is_active', true)->whereNotNull('slug')->pluck('slug') as $slug) {
         $add(route('shop.kategori', ['kategori' => $slug]));
     }
 
-    foreach (\App\Modules\Wms\Models\TipeHp::query()->where('is_active', true)->pluck('model')->unique() as $model) {
+    foreach (TipeHp::query()->where('is_active', true)->pluck('model')->unique() as $model) {
         if ($model) {
-            $add(route('shop.tipe', ['hpModel' => \Illuminate\Support\Str::slug((string) $model)]));
+            $add(route('shop.tipe', ['hpModel' => Illuminate\Support\Str::slug((string) $model)]));
         }
     }
 
-    foreach (\App\Modules\Wms\Models\Produk::query()->where('is_active', true)->whereNotNull('slug')->pluck('slug') as $slug) {
+    foreach (Produk::query()->where('is_active', true)->whereNotNull('slug')->pluck('slug') as $slug) {
         $add(route('shop.detail', ['slug' => $slug]));
     }
 
-    foreach (\App\Modules\Marketplace\Models\WebArticle::query()->where('is_published', true)->pluck('slug') as $slug) {
+    foreach (WebArticle::query()->where('is_published', true)->pluck('slug') as $slug) {
         $add(route('panduan.detail', ['slug' => $slug]));
     }
 
-    $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-    $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+    $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
     foreach ($urls as $loc) {
-        $xml .= '  <url><loc>' . htmlspecialchars($loc, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc></url>' . "\n";
+        $xml .= '  <url><loc>'.htmlspecialchars($loc, ENT_XML1 | ENT_QUOTES, 'UTF-8').'</loc></url>'."\n";
     }
     $xml .= '</urlset>';
 
@@ -392,11 +396,11 @@ if (class_exists(BookingServis::class)) {
 // ===== [API: PAY-02] Webhook Duitku — path tanpa prefix /api (PRD §5) =====
 // Duitku menembak POST /webhook/duitku dengan x-www-form-urlencoded — bebaskan dari CSRF.
 Route::post('/webhook/duitku', [PaymentController::class, 'webhook'])
-    ->middleware('throttle:60,1')
+    ->middleware(['webhook.cloud', 'throttle:60,1'])
     ->withoutMiddleware([ValidateCsrfToken::class, PreventRequestForgery::class]);
 
 Route::match(['get', 'post'], '/webhook/qris-notif', [QrisNotificationController::class, 'handle'])
-    ->middleware('throttle:120,1')
+    ->middleware(['webhook.cloud', 'throttle:120,1'])
     ->withoutMiddleware([ValidateCsrfToken::class, PreventRequestForgery::class]);
 
 // ===== Endpoint Pembayaran Duitku (Web Session / AJAX) =====
@@ -407,7 +411,7 @@ Route::post('/api/payment/check-status', [PaymentController::class, 'checkStatus
 
 // ===== [API: OMNI-05] Webhook channel marketplace (publik) =====
 Route::post('/webhook/channel/{channelId}', [OmnichannelController::class, 'webhook'])
-    ->middleware('throttle:120,1')
+    ->middleware(['webhook.cloud', 'throttle:120,1'])
     ->withoutMiddleware([ValidateCsrfToken::class, PreventRequestForgery::class]);
 
 // ===== Webhook Otomatis Git CI/CD Deploy =====
@@ -420,7 +424,7 @@ Route::get('/login-pelanggan', function () {
     $webConfig = app(WebKonsumenService::class)->getAll();
 
     return view('auth.customer-login', ['webConfig' => $webConfig]);
-})->name('customer.login');
+})->middleware('public.cloud')->name('customer.login');
 Route::post('/login-pelanggan', function (Request $request) {
     $loginInput = trim((string) $request->input('telepon', ''));
     $password = (string) $request->input('password', '');
@@ -506,7 +510,7 @@ Route::post('/login-pelanggan', function (Request $request) {
     }
 
     return back()->withInput($request->only('telepon'))->withErrors(['telepon' => 'Nomor HP/Username atau kata sandi tidak cocok.']);
-})->middleware('throttle:10,1')->name('customer.login.post');
+})->middleware(['public.cloud', 'throttle:10,1'])->name('customer.login.post');
 
 Route::get('/daftar-pelanggan', function () {
     // Registrasi konsumen selalu terjadi di cloud (gateway WA & link publik).
@@ -769,7 +773,7 @@ Route::post('/daftar-pelanggan', function (Request $request) {
             'attempts' => 0,
         ]]);
 
-        $send = app(\App\Modules\Notifikasi\Services\WhatsAppGatewayService::class)->kirim(
+        $send = app(WhatsAppGatewayService::class)->kirim(
             $telepon,
             'Kode OTP registrasi Anda: '.$otp.'. Berlaku 5 menit.'
         );
@@ -833,17 +837,17 @@ Route::post('/aktivasi-akun', function (Request $request) {
 })->middleware('throttle:10,1')->name('customer.activation.post');
 
 // Keranjang & checkout (wajib login customer) — halaman cart menampilkan form login bila guest
-Route::get('/cart', CartCheckout::class)->middleware('pelanggan.sesi')->name('cart');
-Route::get('/checkout', CartCheckout::class)->middleware('pelanggan.sesi')->name('checkout');
+Route::get('/cart', CartCheckout::class)->middleware(['public.cloud', 'pelanggan.sesi'])->name('cart');
+Route::get('/checkout', CartCheckout::class)->middleware(['public.cloud', 'pelanggan.sesi'])->name('checkout');
 
 // Dashboard akun pelanggan (ACCOUNT-01..05)
 Route::get('/account', CustomerAccount::class)
-    ->middleware(['auth:customer', 'pelanggan.sesi'])
+    ->middleware(['public.cloud', 'auth:customer', 'pelanggan.sesi'])
     ->name('customer.account');
 
 Route::get('/account/{tab}', CustomerAccount::class)
     ->whereIn('tab', ['orders', 'servis', 'notifikasi', 'komisi', 'membership', 'profil', 'sesi'])
-    ->middleware(['auth:customer', 'pelanggan.sesi'])
+    ->middleware(['public.cloud', 'auth:customer', 'pelanggan.sesi'])
     ->name('customer.account.tab');
 
 // [T-15] Cetak label barcode / QR Code produk (multi-produk via ?ids=1,2,3)
@@ -994,11 +998,11 @@ Route::prefix('app')->middleware(['auth'])->group(function () {
 
     // [AUDIT] HTML struk untuk QZ / browser — dipakai printer non-thermal
     Route::get('/print/struk-html/{noTransaksi}', function (string $noTransaksi) {
-        $trx = \App\Modules\Pos\Models\Transaksi::where('no_transaksi', $noTransaksi)
+        $trx = Transaksi::where('no_transaksi', $noTransaksi)
             ->firstOrFail();
         $trx->loadMissing(['items.produk', 'cabang', 'pelanggan']);
-        $d = app(\App\Modules\Pos\Services\StrukTransaksiService::class)->build($trx);
-        $cfg = app(\App\Modules\Crm\Services\KonfigurasiService::class)->getStrukConfig();
+        $d = app(StrukTransaksiService::class)->build($trx);
+        $cfg = app(KonfigurasiService::class)->getStrukConfig();
         $esc = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         $money = static fn ($v) => 'Rp '.number_format((float) $v, 0, ',', '.');
 

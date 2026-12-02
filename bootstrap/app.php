@@ -11,8 +11,10 @@ use App\Console\Commands\SyncPushAllCommand;
 use App\Http\Middleware\EnsureCabangSelected;
 use App\Http\Middleware\EnsureLicenseValid;
 use App\Http\Middleware\EnsurePelangganSesiAktif;
+use App\Http\Middleware\EnsurePublicRouteOnCloud;
 use App\Http\Middleware\EnsureSetupCompleted;
 use App\Http\Middleware\ForceHttps;
+use App\Http\Middleware\ForwardPublicWebhookToCloud;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetAssetUrl;
 use App\Modules\Akunting\Jobs\DepresiasiAsetJob;
@@ -93,6 +95,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // Hybrid Sync verification middleware
             'verify.sync' => VerifySyncSignature::class,
+
+            // Zona publik konsumen & webhook external dipusatkan di cloud
+            'public.cloud' => EnsurePublicRouteOnCloud::class,
+            'webhook.cloud' => ForwardPublicWebhookToCloud::class,
+        ]);
+
+        // Redirect publik harus terjadi SEBELUM auth: guest /account di toko
+        // harus ke cloud, bukan ke form login lokal.
+        $middleware->priority([
+            EnsurePublicRouteOnCloud::class,
+            ForwardPublicWebhookToCloud::class,
         ]);
 
         // Arahkan guest sesuai zona: /app/* ke backoffice login, lainnya ke customer login
