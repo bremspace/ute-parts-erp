@@ -115,7 +115,7 @@
     <!-- TAB 1b: MASTER PRODUK -->
         <div class="space-y-4">
             <!-- Search & Filters — toolbar sticky supaya filter tetap mudah saat scroll -->
-            <div class="space-y-3 sticky top-0 z-30 -mt-2.5 sm:-mt-4 lg:-mt-6 -mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6 pt-6 pb-3 bg-[var(--up-bg-root)] border-b border-[var(--up-border-subtle)] shadow-lg shadow-black/20 before:content-[''] before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-[var(--up-bg-root)]">
+            <div class="space-y-2.5 sticky top-0 z-30 -mt-2.5 sm:-mt-4 lg:-mt-6 -mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6 pt-2 pb-2 bg-[var(--up-bg-root)] border-b border-[var(--up-border-subtle)] shadow-lg shadow-black/20 before:content-[''] before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-[var(--up-bg-root)]">
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                     <div class="flex-1 min-w-0">
                         <x-prism.barcode-scan-input placeholder="Cari produk: nama, brand, model, SKU, barcode..." model="produkSearch" title="Scan Barcode Master Produk" />
