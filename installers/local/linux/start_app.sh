@@ -60,7 +60,7 @@ if [ -z "$PHP_BIN" ]; then
     exit 1
 fi
 
-echo "✔ [OK] PHP: $PHP_BIN ($("$PHP_BIN" -v | head -n 1 | awk '{print $1,$2}')"
+echo "✔ [OK] PHP: $PHP_BIN ($("$PHP_BIN" -v | head -n 1 | awk '{print $1,$2}'))"
 
 # 3. Persiapan Direktori Storage, Database & Hak Akses
 mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache storage/app/public database

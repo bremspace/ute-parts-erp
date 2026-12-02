@@ -48,6 +48,12 @@ fi
 
 PHP_BIN="$(command -v php || echo "php")"
 
+if ! "$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.4.0", ">=") ? 0 : 1);' 2>/dev/null; then
+    echo "❌ PHP 8.4+ diperlukan (composer.json: ^8.4). Versi Termux terdeteksi: $("$PHP_BIN" -v 2>/dev/null | head -n 1)."
+    echo "   Paket Termux sering masih PHP 8.3 — gunakan PC/VPS dengan PHP 8.4 atau build PHP 8.4 untuk Termux."
+    exit 1
+fi
+
 # Pastikan modul php.ini Termux mengaktifkan SQLite dan memori cukup
 TERMUX_PHP_INI="${PREFIX:-/data/data/com.termux/files/usr}/etc/php.ini"
 if [ -f "$TERMUX_PHP_INI" ]; then

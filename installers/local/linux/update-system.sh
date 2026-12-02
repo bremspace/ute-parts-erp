@@ -20,13 +20,18 @@ PHP_BIN="$(command -v php || echo "php")"
 echo "ℹ Memeriksa lisensi perangkat & rilis pembaruan terbaru..."
 
 # 1. Jalankan pembaruan kontainer Docker jika Docker aktif
-if [ -f "compose.yaml" ] && (command -v docker >/dev/null 2>&1 || command -v sudo >/dev/null 2>&1); then
+COMPOSE_FILE=""
+for candidate in compose.yaml docker-compose.yml installers/docker-client/docker-compose.yml installers/docker/docker-compose.yml; do
+    if [ -f "$candidate" ]; then COMPOSE_FILE="$candidate"; break; fi
+done
+
+if [ -n "$COMPOSE_FILE" ] && (command -v docker >/dev/null 2>&1 || command -v sudo >/dev/null 2>&1); then
     echo "ℹ Memperbarui kontainer Docker Bremspace ke versi rilis terbaru..."
-    docker compose pull 2>/dev/null || sudo docker compose pull 2>/dev/null || true
-    docker compose up -d 2>/dev/null || sudo docker compose up -d 2>/dev/null || true
+    docker compose -f "$COMPOSE_FILE" pull 2>/dev/null || sudo docker compose -f "$COMPOSE_FILE" pull 2>/dev/null || true
+    docker compose -f "$COMPOSE_FILE" up -d 2>/dev/null || sudo docker compose -f "$COMPOSE_FILE" up -d 2>/dev/null || true
     # Jalankan migrasi database di dalam kontainer app
-    docker compose exec -T app php artisan migrate --force 2>/dev/null || sudo docker compose exec -T app php artisan migrate --force 2>/dev/null || true
-    docker compose exec -T app php artisan optimize:clear 2>/dev/null || sudo docker compose exec -T app php artisan optimize:clear 2>/dev/null || true
+    docker compose -f "$COMPOSE_FILE" exec -T app php artisan migrate --force 2>/dev/null || sudo docker compose -f "$COMPOSE_FILE" exec -T app php artisan migrate --force 2>/dev/null || true
+    docker compose -f "$COMPOSE_FILE" exec -T app php artisan optimize:clear 2>/dev/null || sudo docker compose -f "$COMPOSE_FILE" exec -T app php artisan optimize:clear 2>/dev/null || true
     echo "✔ [OK] Kontainer Docker berhasil diperbarui!"
     echo "======================================================================"
     echo "   Pembaruan Sistem Bremspace Selesai!"

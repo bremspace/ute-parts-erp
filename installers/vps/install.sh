@@ -117,12 +117,11 @@ log "== Instal PHP-FPM =="
 add-apt-repository -y ppa:ondrej/php >/dev/null 2>&1
 apt-get update -qq
 
-if apt-cache policy php8.4-fpm 2>/dev/null | awk '/Candidate:/{print $2}' | grep -qv '^(none)$'; then
-    PHP_VERSION="8.4"
-else
-    warn "PHP 8.4 tidak tersedia, pakai 8.3."
-    PHP_VERSION="8.3"
+PHP_CANDIDATE="$(apt-cache policy php8.4-fpm 2>/dev/null | awk '/Candidate:/{print $2}')"
+if [ -z "$PHP_CANDIDATE" ] || [ "$PHP_CANDIDATE" = "(none)" ]; then
+    fail "PHP 8.4 tidak tersedia dari repository. composer.json mensyaratkan PHP ^8.4 — jangan fallback ke 8.3. Tambahkan PPA ondrej/php atau gunakan PHP 8.5."
 fi
+PHP_VERSION="8.4"
 
 PHP_PKGS=(
     "php${PHP_VERSION}-fpm"

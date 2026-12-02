@@ -19,11 +19,15 @@ echo ""
 # 1. Pengecekan Ketersediaan PHP & Ekstensi
 echo "ℹ Memeriksa PHP runtime..."
 if ! command -v php >/dev/null 2>&1; then
-    echo "❌ PHP belum terinstal. Silakan instal PHP 8.2+ terlebih dahulu."
+    echo "❌ PHP belum terinstal. Silakan instal PHP 8.4+ terlebih dahulu."
     exit 1
 fi
 
 PHP_VER=$(php -r "echo PHP_VERSION;")
+if ! php -r 'exit(version_compare(PHP_VERSION, "8.4.0", ">=") ? 0 : 1);'; then
+    echo "❌ PHP $PHP_VER terlalu lama. Aplikasi mensyaratkan PHP 8.4+ (composer.json: ^8.4)."
+    exit 1
+fi
 echo "✔ PHP terdeteksi: $PHP_VER"
 
 # 2. Pengecekan dan Penyiapan .env
