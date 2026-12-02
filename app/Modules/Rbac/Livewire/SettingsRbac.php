@@ -367,6 +367,9 @@ class SettingsRbac extends Component
     /** @var array<int, array<string, mixed>> Riwayat WA terbaru untuk panel status. */
     public array $waRecentLogs = [];
 
+    /** Sub-tab integrasi (?sub=wa/duitku/...), disimpan agar tidak hilang saat Livewire update. */
+    public string $integrasiSub = '';
+
     /** Tab aktif halaman WA: server | template | log. */
     public string $waTab = 'server';
 
@@ -471,6 +474,10 @@ class SettingsRbac extends Component
 
     public function mount(?string $tab = null, ?string $sub = null): void
     {
+        // Query ?sub hanya terbaca pada request halaman penuh. Simpan ke state
+        // agar filter sub-tab tidak hilang saat Livewire melakukan update AJAX.
+        $this->integrasiSub = (string) request('sub', '');
+
         if ($sub !== null && in_array($sub, ['struk', 'label', 'wms_doc', 'hr_slip', 'laporan', 'pengiriman'], true)) {
             $this->activeTab = 'printer';
             $this->printerSubTab = $sub;
