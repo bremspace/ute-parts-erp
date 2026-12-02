@@ -4,6 +4,21 @@
  */
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+// Vite harus membundel ikon marker — kalau tidak, browser meminta
+// /marker-icon-2x.png di root dan dapat 404.
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+
+L.Icon.Default.mergeOptions({
+    iconUrl: markerIcon,
+    iconRetinaUrl: markerIcon2x,
+    shadowUrl: markerShadow,
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    shadowSize: [41, 41],
+});
 
 const DEFAULT_CENTER = [-6.2088, 106.8456];
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';

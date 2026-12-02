@@ -992,8 +992,8 @@
                     $catVal = $p->kategori_id ?: $catDisplay;
                     $firstModel = ($p->relationLoaded('tipeHps') && $p->tipeHps->isNotEmpty()) ? $p->tipeHps->first()?->model : null;
                 @endphp
-                <div class="group bg-white dark:bg-ink-900 rounded-2xl border border-ink-200/80 dark:border-white/[0.08] hover:border-up-primary/40 dark:hover:border-up-primary/50 shadow-sm hover:shadow-md transition-[border-color,box-shadow,transform] duration-140 overflow-hidden flex flex-col justify-between min-w-0 w-full relative">
-                    <div>
+                <div class="group bg-white dark:bg-ink-900 rounded-2xl border border-ink-200/80 dark:border-white/[0.08] hover:border-up-primary/40 dark:hover:border-up-primary/50 shadow-sm hover:shadow-md transition-[border-color,box-shadow,transform] duration-140 overflow-hidden flex flex-col h-full min-w-0 w-full relative">
+                    <div class="flex-1 min-w-0">
                         <!-- Image canvas -->
                         <a href="{{ route('shop.detail', $p->slug) }}" class="block aspect-[4/3] sm:aspect-[4/3] lg:aspect-square w-full bg-ink-50 dark:bg-ink-950 relative overflow-hidden group/img">
                             @if($thumbImg)
@@ -1001,7 +1001,7 @@
                                      alt="{{ $p->nama }}"
                                      loading="{{ $lazyLoad ? 'lazy' : 'eager' }}"
                                      class="w-full h-full object-contain transition-transform duration-200 ease-out group-hover/img:scale-105"
-                                     onerror="this.style.display='none'; const ph=this.closest('a')?.querySelector('[data-img-placeholder]'); if(ph) ph.classList.remove('hidden');">
+                                     data-fallback="{{ $p->gambar ?: $fotoDefault }}" onerror="const fb=this.dataset.fallback; if(fb && this.src!==fb){this.src=fb;} else {this.style.display='none'; const ph=this.closest('a')?.querySelector('[data-img-placeholder]'); if(ph) ph.classList.remove('hidden');}">
                                  {{-- Mobile: badge zoom kecil, selalu terlihat --}}
                                  <button type="button" @click.prevent="openPreview('{{ $p->gambar ?: $thumbImg }}', '{{ addslashes($p->nama) }}')" class="lg:hidden absolute top-2 right-2 z-20 inline-flex items-center justify-center w-7 h-7 rounded-full bg-black/55 text-white backdrop-blur-sm cursor-zoom-in" title="Lihat gambar {{ $p->nama }}">
                                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m-3-3h6"/></svg>
@@ -1027,7 +1027,7 @@
 
                             <!-- Badges top row -->
                             <div class="absolute top-2 inset-x-2 z-30 flex items-center justify-between pointer-events-none overflow-hidden gap-1">
-                                @if((int) ($p->total_terjual ?? 0) > 0)
+                                @if((int) ($p->total_terjual ?? 0) >= 10)
                                     <span class="text-[9px] font-bold bg-ink-900/80 dark:bg-white/90 backdrop-blur-md text-amber-300 dark:text-ink-950 px-2 py-0.5 rounded-full flex items-center gap-0.5 shadow-sm">
                                         ★ <span class="hidden xs:inline">Terlaris</span>
                                     </span>
@@ -1067,7 +1067,7 @@
                                     @endif
                                 </div>
 
-                                <h3 class="text-[11px] sm:text-xs lg:text-sm font-bold text-ink-900 dark:text-white leading-tight break-words">
+                                <h3 class="text-[11px] sm:text-xs lg:text-sm font-bold text-ink-900 dark:text-white leading-tight break-words line-clamp-2 min-h-[2rem]">
                                     <a href="{{ route('shop.detail', $p->slug) }}" class="hover:text-up-primary transition-colors">
                                         {{ $p->nama }}
                                     </a>
@@ -1084,7 +1084,7 @@
                             </div>
 
                             <!-- Price & stock -->
-                            <div class="pt-1.5 sm:pt-2 border-t border-ink-100 dark:border-white/[0.06] min-w-0">
+                            <div class="pt-1.5 sm:pt-2 mt-auto border-t border-ink-100 dark:border-white/[0.06] min-w-0">
                                 @if($price['diskon_nominal'] > 0)
                                     <span class="block text-[10px] sm:text-xs text-ink-400 line-through tabular-nums truncate">
                                         Rp {{ number_format($price['harga_dasar'], 0, ',', '.') }}
@@ -1151,7 +1151,7 @@
                         <a href="{{ route('shop.detail', $p->slug) }}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-ink-50 dark:bg-ink-950 flex-shrink-0 overflow-hidden flex items-center justify-center relative group/img">
                             @if($thumbImg)
                                 <img src="{{ $thumbImg }}" alt="{{ $p->nama }}" loading="{{ $lazyLoad ? 'lazy' : 'eager' }}" class="w-full h-full object-cover transition-transform duration-200 group-hover/img:scale-105"
-                                     onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+                                     data-fallback="{{ $p->gambar ?: $fotoDefault }}" onerror="const fb=this.dataset.fallback; if(fb && this.src!==fb){this.src=fb;} else {this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';}">
                             @endif
                             <span class="text-xs font-bold text-ink-400 items-center justify-center w-full h-full" style="{{ $thumbImg ? 'display:none;' : 'display:flex;' }}">PART</span>
                              @if($thumbImg)
@@ -1183,7 +1183,7 @@
                                     <span class="hidden sm:inline font-mono">({{ $p->sku }})</span>
                                 @endif
                             </div>
-                            <h3 class="text-[11px] sm:text-xs lg:text-sm font-bold text-ink-900 dark:text-white leading-tight break-words">
+                            <h3 class="text-[11px] sm:text-xs lg:text-sm font-bold text-ink-900 dark:text-white leading-tight break-words line-clamp-2 min-h-[2rem]">
                                 <a href="{{ route('shop.detail', $p->slug) }}" class="hover:text-up-primary transition-colors">
                                     {{ $p->nama }}
                                 </a>

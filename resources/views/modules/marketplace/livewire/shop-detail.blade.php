@@ -1,4 +1,4 @@
-<div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-36 md:pb-10">
     @if(!$produk)
         <div class="text-center py-24 space-y-4">
             <div class="w-16 h-16 mx-auto rounded-3xl bg-ink-100 dark:bg-white/5 flex items-center justify-center text-ink-400">
@@ -139,19 +139,19 @@
 
 
         <!-- Breadcrumb navigation -->
-        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-medium text-ink-500 dark:text-ink-400 mb-8 overflow-x-auto whitespace-nowrap pb-1">
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-ink-500 dark:text-ink-400 mb-6 pb-1">
             <a href="{{ url('/') }}" class="hover:text-up-primary dark:hover:text-white transition-colors flex items-center gap-1.5 font-semibold">
                 <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                 <span>Home</span>
             </a>
             @if($catNama)
-                <span class="text-ink-300 dark:text-ink-700">/</span>
-                <a href="{{ route('shop.kategori', ['kategori' => $catParam]) }}" class="hover:text-up-primary dark:hover:text-white transition-colors font-medium">
+                <span class="text-ink-300 dark:text-ink-700 px-0.5">/</span>
+                <a href="{{ route('shop.kategori', ['kategori' => $catParam]) }}" class="hover:text-up-primary dark:hover:text-white transition-colors font-medium max-w-[40vw] sm:max-w-none truncate">
                     {{ $catNama }}
                 </a>
             @endif
-            <span class="text-ink-300 dark:text-ink-700">/</span>
-            <span class="text-ink-900 dark:text-white font-bold truncate max-w-xs">{{ $produk->nama }}</span>
+            <span class="text-ink-300 dark:text-ink-700 px-0.5">/</span>
+            <span class="text-ink-900 dark:text-white font-bold truncate max-w-[55vw] sm:max-w-xs">{{ $produk->nama }}</span>
         </nav>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
@@ -175,7 +175,7 @@
                     </template>
                     <template x-if="activeMedia && !isVideo(activeMedia)">
                         <img :src="activeMedia" alt="{{ $produk->nama }}" class="w-full h-full object-contain transition-opacity duration-200"
-                             x-on:error="activeMedia = null">
+                             x-on:error="if (activeMedia !== @js($fotoDefault) && @js($fotoDefault)) { activeMedia = @js($fotoDefault); } else { activeMedia = null; }">
                     </template>
                     <template x-if="!activeMedia">
                         <div class="flex flex-col items-center justify-center text-ink-300 dark:text-ink-600 p-8 text-center">

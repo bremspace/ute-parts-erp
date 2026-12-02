@@ -133,6 +133,15 @@ button, a, [role="button"], .tappable {
     -webkit-touch-callout: none;
 }
 
+/* Chip filter & strip thumbnail: geser horizontal tanpa scrollbar yang mengganggu. */
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
 /* Ruang aman notch / home indicator untuk header & bar fixed. */
 .safe-top { padding-top: env(safe-area-inset-top, 0px); }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
