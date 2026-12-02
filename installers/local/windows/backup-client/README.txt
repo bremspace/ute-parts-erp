@@ -22,7 +22,10 @@ HASIL
 - File diverifikasi ukuran + SHA256 sebelum disimpan.
 
 GANTI FOLDER / RETENSI
-powershell -ExecutionPolicy Bypass -File install-backup-task.ps1 -TargetDir "D:\Backup" -KeepDays 14
+powershell -ExecutionPolicy Bypass -File install-backup-task.ps1 -TargetDir "D:\Backup" -KeepDays 14 -RemoteUrl "https://uteparts.id"
+
+Catatan: kalau SYNC_REMOTE_URL di .env kosong, skrip memakai parameter -RemoteUrl
+(default: https://uteparts.id).
 
 CATATAN
 - Memakai tanda tangan HMAC SYNC_API_SECRET — tidak perlu password admin.

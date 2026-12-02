@@ -1,6 +1,7 @@
 param(
     [string]$TargetDir = (Join-Path $env:USERPROFILE 'Documents\BremspaceBackups'),
-    [int]$KeepDays = 7
+    [int]$KeepDays = 7,
+    [string]$RemoteUrl = 'https://uteparts.id'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,7 +10,7 @@ if (-not (Test-Path $skripsi)) { throw "Skripsi tidak ditemukan: $skripsi" }
 
 New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
 
-$argumen = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -TargetDir "{1}" -KeepDays {2}' -f $skripsi, $TargetDir, $KeepDays
+$argumen = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -TargetDir "{1}" -KeepDays {2} -RemoteUrl "{3}"' -f $skripsi, $TargetDir, $KeepDays, $RemoteUrl
 $aksi = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argumen -WorkingDirectory $PSScriptRoot
 
 $trigger = @(
