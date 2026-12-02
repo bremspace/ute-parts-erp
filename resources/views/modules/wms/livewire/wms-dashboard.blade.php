@@ -20,6 +20,7 @@
     })"
 >
     <div>
+    @if($activeTab !== 'produk')
     <!-- Header dengan quick action; navigasi ada di sidebar -->
     <div class="border-b border-black/10 dark:border-white/5 pb-4 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -153,6 +154,7 @@
             </div>
         </div>
     </div>
+    @endif
 
     <!-- TAB CONTENT: Lazy Unmount On-Demand (Hanya me-render tab aktif agar hemat memori & performa instan di semua perangkat) -->
     <div wire:loading.delay wire:target="activeTab, pindahTab" class="w-full py-8 text-center">

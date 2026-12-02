@@ -728,7 +728,7 @@
         <!-- Main Content Area -->
         <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-[var(--up-bg-root)]">
             <!-- Top App Bar -->
-            <header class="h-14 sm:h-16 border-b border-[var(--up-border-subtle)] bg-[var(--up-bg-surface)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between z-[70]">
+            <header class="h-12 sm:h-14 border-b border-[var(--up-border-subtle)] bg-[var(--up-bg-surface)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between z-[70]">
                 <div class="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 sm:flex-initial mr-1 sm:mr-0">
                     <!-- Menu Button: <768 toggle drawer · >=768 toggle collapse icon-rail (persist) -->
                     <button @click="toggleSidebar()"
@@ -783,7 +783,7 @@
                 </div>
 
                 <!-- Shortcuts, Install Button & Status Indicator -->
-                <div class="flex items-center gap-1 sm:gap-2 lg:gap-3 flex-shrink-0">
+                <div class="flex items-center gap-1 sm:gap-1.5 lg:gap-2 flex-shrink-0">
                     <div class="hidden sm:block">
                         <x-prism.pwa-install-prompt variant="button" />
                     </div>
@@ -826,7 +826,7 @@
                         @if(request()->is('app/wms/produk*'))
                             <button type="button"
                                     onclick="window.Livewire && Livewire.dispatch('wms-produk-modal')"
-                                    class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--up-mint)] text-ink-950 text-[11px] font-bold hover:opacity-90 active:scale-95 transition cursor-pointer whitespace-nowrap"
+                                    class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-up-mint text-ink-950 text-[11px] font-bold hover:opacity-90 active:scale-95 transition cursor-pointer whitespace-nowrap"
                                     title="Tambah produk baru">
                                 <span class="text-sm leading-none">+</span><span>Tambah Produk</span>
                             </button>
@@ -834,11 +834,8 @@
                     @endcan
 
                     @if(config('sync.enabled'))
-                        {{-- Tanpa remote URL badge hanya menunjukkan "No URL" — tidak membantu di header. --}}
-                        @if(config('sync.remote_url'))
-                            <!-- Hybrid Sync: status realtime + akses detail, tampil di semua halaman -->
-                            <x-prism.sync-badge :compact="true" :detail-url="route('sync.dashboard')" class="shrink-0" />
-                        @endif
+                        {{-- Ikon sinkron ringkas: selalu terlihat, klik ke area monitoring. --}}
+                        <x-prism.sync-badge icon-only :detail-url="route('sync.dashboard')" class="shrink-0" />
 
                         <!-- Hybrid Sync Node Role Badge — selalu terlihat supaya jelas ini cloud atau client -->
                         <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider {{ config('sync.node_role') === 'primary_store' ? 'bg-up-primary/10 text-up-primary border-up-primary/30' : 'bg-sky-500/10 text-sky-400 border-sky-500/30' }}" title="Node: {{ config('sync.node_id') }} ({{ config('sync.node_role') }})">

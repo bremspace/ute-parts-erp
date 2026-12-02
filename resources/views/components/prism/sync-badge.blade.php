@@ -1,6 +1,7 @@
 @props([
     'compact' => false,
     'detailUrl' => '',
+    'iconOnly' => false,
 ])
 
 @php
@@ -24,6 +25,20 @@
     x-init="init()"
     {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5']) }}
 >
+    @if($iconOnly)
+        <a href="{{ $detailUrl !== '' ? $detailUrl : route('sync.dashboard') }}"
+           :title="tooltipText"
+           class="relative inline-flex items-center gap-1 rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] px-2 py-1 text-[11px] font-bold text-[var(--up-text-main)] hover:border-[var(--up-primary)] transition cursor-pointer">
+            <svg class="h-3.5 w-3.5 shrink-0" :class="{ 'animate-spin': isSyncing }" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span x-show="pendingCount > 0 || failedCount > 0"
+                  x-text="failedCount > 0 ? '!' : pendingCount"
+                  class="min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-ink-950 text-[9px] font-black flex items-center justify-center tabular-nums"></span>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full" :class="dotColorClass"></span>
+            <span class="sr-only">Sinkronisasi</span>
+        </a>
+    @else
     <button
         type="button"
         @click="triggerSync()"
@@ -83,6 +98,7 @@
             </svg>
             <span class="sr-only">Detail sinkronisasi</span>
         </a>
+    @endif
     @endif
 </div>
 
