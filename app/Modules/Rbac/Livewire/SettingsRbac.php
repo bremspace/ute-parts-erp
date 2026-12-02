@@ -3289,6 +3289,10 @@ class SettingsRbac extends Component
     #[Url(as: 'sub')]
     public string $masterProdukSubTab = 'kategori'; // kategori, brand, kualitas, satuan, kondisi, tipe_hp
 
+    public string $masterAtributSearch = '';
+
+    public string $masterAtributSort = 'nama'; // nama, terpakai, terbaru
+
     // Batch Selection untuk Master Atribut Produk & Part
     public array $selectedKategoriIds = [];
 
@@ -6027,6 +6031,38 @@ class SettingsRbac extends Component
                 ->orderBy('model')
                 ->get();
             $merekHpOptions = TipeHp::where('is_active', true)->distinct()->orderBy('merk')->pluck('merk')->filter()->values()->all();
+
+            // Pencarian & pengurutan cepat untuk semua sub-tab master atribut.
+            if ($this->masterAtributSearch !== '') {
+                $term = mb_strtolower(trim($this->masterAtributSearch));
+                $cocok = fn ($nilai) => str_contains(mb_strtolower((string) $nilai), $term);
+
+                $kategoriList = $kategoriList->filter(fn ($k) => $cocok($k->nama) || $cocok($k->parent?->nama))->values();
+                $brandList = $brandList->filter(fn ($b) => $cocok($b->nama) || $cocok($b->keterangan))->values();
+                $kualitasList = $kualitasList->filter(fn ($k) => $cocok($k->nama) || $cocok($k->brand?->nama))->values();
+                $satuanList = $satuanList->filter(fn ($s) => $cocok($s->kode) || $cocok($s->nama))->values();
+                $kondisiList = array_values(array_filter(
+                    $kondisiList,
+                    fn ($k) => $cocok(is_array($k) ? ($k['nama'] ?? ($k['kode'] ?? '')) : $k)
+                ));
+                $merkHpList = $merkHpList->filter(fn ($m) => $cocok($m->merk))->values();
+                $tipeHpList = $tipeHpList->filter(fn ($t) => $cocok($t->merk) || $cocok($t->model))->values();
+            }
+
+            if ($this->masterAtributSort !== 'nama') {
+                $terbaru = $this->masterAtributSort === 'terbaru';
+                $urutkan = fn ($collection) => $terbaru
+                    ? $collection->sortByDesc('id')->values()
+                    : $collection->sortByDesc(fn ($row) => $row->produk_count ?? 0)->values();
+
+                $brandList = $urutkan($brandList);
+                $kualitasList = $urutkan($kualitasList);
+                $tipeHpList = $urutkan($tipeHpList);
+                $satuanList = $terbaru
+                    ? $satuanList->sortByDesc('id')->values()
+                    : $satuanList->sortByDesc('nama')->values();
+                $merkHpList = $merkHpList->sortByDesc('total_model')->values();
+            }
             $existingModelsForSelectedMerk = (! empty($this->tipeHpForm['merk']) && $this->tipeHpForm['merk'] !== '__custom__')
                 ? TipeHp::where('is_active', true)
                     ->where('merk', $this->tipeHpForm['merk'])
