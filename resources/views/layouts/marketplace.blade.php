@@ -15,7 +15,7 @@
         // [T-32] Bootstrap tema & ukuran font — terapkan sebelum cat pertama untuk mencegah FOUC
         (function () {
             var pref = null;
-            try { pref = localStorage.getItem('ute-theme'); } catch (e) {}
+            try { pref = localStorage.getItem('ute-theme-marketplace'); } catch (e) {}
             if (!pref) pref = window.UTE_THEME;
             if (!pref) pref = window.UTE_ZONE === 'marketplace' ? 'light' : 'dark';
             var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -31,7 +31,7 @@
 
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="{{ asset('manifest.json') }}">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#4F46E5">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#5B4FE9">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070A14">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

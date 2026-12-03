@@ -12,7 +12,7 @@
     <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         (function () {
             var pref = null;
-            try { pref = localStorage.getItem('ute-theme'); } catch (e) {}
+            try { pref = localStorage.getItem('ute-theme-marketplace'); } catch (e) {}
             if (!pref) pref = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             var dark = pref === 'dark';
             var root = document.documentElement;

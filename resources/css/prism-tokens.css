@@ -16,11 +16,11 @@ html, body {
 
 :root {
     /* [Refactor 2026] Modern Minimalist Precision: Calm Indigo & Clean Emerald */
-    --up-primary: #4F46E5;
-    --up-primary-dark: #3730A3;
-    --up-accent: #D97706;
-    --up-mint: #10B981;
-    --up-amber: #F59E0B;
+    --up-primary: #5B4FE9;
+    --up-primary-dark: #4338CA;
+    --up-accent: #E8873B;
+    --up-mint: #1FBF8F;
+    --up-amber: #F5A623;
     --up-red: #EF4444;
 
     /* Dark Spectrum (Deep Obsidian Slate - calm, pitch-safe, zero harsh glare) */
