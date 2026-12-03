@@ -7,6 +7,7 @@ use App\Modules\Hr\Models\Karyawan;
 use App\Modules\Hr\Services\UserHrSyncService;
 use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Rbac\Services\AuditService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -175,5 +176,68 @@ trait ManagesUserRbac
         app(UserHrSyncService::class)->syncUserStatus($u);
         app(AuditService::class)->catat('User', 'update', $u->id, "Status user {$u->name} → ".($u->is_active ? 'aktif' : 'nonaktif'));
         $this->dispatch('alert', ['type' => 'success', 'message' => 'Status user diubah']);
+    }
+
+    public function hapusUser(int $id): void
+    {
+        if (! $this->boleh('user.delete', 'Anda tidak memiliki izin menghapus pengguna.')) {
+            return;
+        }
+
+        if ($id === (int) auth()->id()) {
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Anda tidak dapat menghapus akun Anda sendiri (anti-lockout).']);
+
+            return;
+        }
+
+        $user = User::findOrFail($id);
+
+        if ($user->hasRole(['super-admin', 'owner'])) {
+            $adminAktif = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['super-admin', 'owner']))
+                ->where('is_active', true)
+                ->count();
+
+            if ($adminAktif <= 1) {
+                $this->dispatch('alert', ['type' => 'error', 'message' => 'User ini adalah administrator utama terakhir — tidak dapat dihapus.']);
+
+                return;
+            }
+        }
+
+        // FK RESTRICT harus kosong. FK CASCADE / SET NULL ditangani MySQL.
+        $restrict = [
+            'approval_requests.actioned_by' => ['approval_requests', 'actioned_by'],
+            'approval_requests.requested_by' => ['approval_requests', 'requested_by'],
+            'grn.user_id' => ['grn', 'user_id'],
+        ];
+        $refs = [];
+        foreach ($restrict as $label => [$table, $column]) {
+            $jumlah = DB::table($table)->where($column, $id)->count();
+            if ($jumlah > 0) {
+                $refs[] = "{$label} ({$jumlah})";
+            }
+        }
+
+        if ($refs !== []) {
+            $this->dispatch('alert', [
+                'type' => 'error',
+                'message' => 'User masih digunakan di: '.implode(', ', $refs).'. Nonaktifkan saja akunnya.',
+            ]);
+
+            return;
+        }
+
+        $nama = $user->name;
+
+        DB::transaction(function () use ($user, $id): void {
+            DB::table('model_has_roles')->where('model_type', User::class)->where('model_id', $id)->delete();
+            DB::table('model_has_permissions')->where('model_type', User::class)->where('model_id', $id)->delete();
+            DB::table('personal_access_tokens')->where('tokenable_type', User::class)->where('tokenable_id', $id)->delete();
+            DB::table('sessions')->where('user_id', $id)->delete();
+            $user->delete();
+        });
+
+        app(AuditService::class)->catat('User', 'delete', $id, "User {$nama} dihapus permanen");
+        $this->dispatch('alert', ['type' => 'success', 'message' => "User {$nama} berhasil dihapus."]);
     }
 }
