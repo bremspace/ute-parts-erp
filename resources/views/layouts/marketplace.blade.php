@@ -576,144 +576,120 @@
     </div>
     @endif
 
+    @php
+        $footerCols = (int) ($webConfig['footer_columns'] ?? 4);
+        $footerGridClass = match ($footerCols) {
+            2 => 'sm:grid-cols-2',
+            3 => 'sm:grid-cols-3',
+            default => 'sm:grid-cols-2 lg:grid-cols-4',
+        };
+        $footerTagline = trim((string) ($webConfig['footer_tagline'] ?? ''))
+            ?: 'Komponen layar, baterai, kamera, dan IC terlengkap dengan kalibrasi uji kualitas untuk teknisi & pengguna.';
+        $footerCopyright = trim((string) ($webConfig['footer_copyright'] ?? ''))
+            ?: '&copy; '.date('Y').' '.config('app.name', 'Bremspace').'. All rights reserved.';
+        $showTrust = (bool) ($webConfig['footer_show_trust'] ?? true);
+        $showLinks = (bool) ($webConfig['footer_show_links'] ?? true);
+        $showSuppliers = (bool) ($webConfig['footer_show_suppliers'] ?? true);
+        $showContact = (bool) ($webConfig['footer_show_contact'] ?? true);
+        $showSocial = (bool) ($webConfig['footer_show_social'] ?? true);
+        $footerLinks = is_array($webConfig['footer_links'] ?? null) ? $webConfig['footer_links'] : [];
+        $footerSuppliers = is_array($webConfig['supplier_logos'] ?? null) ? $webConfig['supplier_logos'] : [];
+        $trustItems = [
+            ['title' => 'Garansi Toko Nyata', 'text' => 'Ganti baru untuk LCD & baterai dengan QC ketat.', 'class' => 'bg-up-primary/10 text-up-primary'],
+            ['title' => 'Jaringan Multi-Cabang', 'text' => 'Ambil langsung di cabang terdekat tanpa ongkir.', 'class' => 'bg-up-mint/10 text-up-mint'],
+            ['title' => 'Pengiriman Cepat', 'text' => 'Packing anti-statis dengan proteksi busa.', 'class' => 'bg-up-accent/10 text-up-accent'],
+            ['title' => 'Teknisi Bersertifikat', 'text' => 'Peralatan presisi standar industri.', 'class' => 'bg-indigo-500/10 text-indigo-500'],
+        ];
+    @endphp
+
     <!-- Footer: disembunyikan di alur keranjang pada mobile/tablet agar fokus ke checkout -->
     <footer class="mt-auto border-t border-ink-200/60 dark:border-white/[0.08] bg-white dark:bg-ink-950 {{ $isCartFlow ? 'hidden' : '' }}">
-        <!-- Trust badges -->
-        <div class="border-b border-ink-100 dark:border-white/[0.05]">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div class="flex items-start gap-3.5 min-w-0">
-                        <div class="w-10 h-10 rounded-2xl bg-up-primary/10 dark:bg-up-primary/20 text-up-primary flex items-center justify-center flex-shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <h4 class="text-xs sm:text-sm font-bold text-ink-900 dark:text-white tracking-tight">Garansi Toko Nyata</h4>
-                            <p class="text-[11px] text-ink-500 dark:text-ink-400 mt-0.5 leading-relaxed break-words">Garansi ganti baru untuk LCD & baterai dengan QC ketat.</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-start gap-3.5 min-w-0">
-                        <div class="w-10 h-10 rounded-2xl bg-up-mint/10 dark:bg-up-mint/20 text-up-mint flex items-center justify-center flex-shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <h4 class="text-xs sm:text-sm font-bold text-ink-900 dark:text-white tracking-tight">Jaringan Multi-Cabang</h4>
-                            <p class="text-[11px] text-ink-500 dark:text-ink-400 mt-0.5 leading-relaxed break-words">Ambil langsung di cabang terdekat tanpa biaya ongkir.</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-start gap-3.5 min-w-0">
-                        <div class="w-10 h-10 rounded-2xl bg-up-accent/10 dark:bg-up-accent/20 text-up-accent flex items-center justify-center flex-shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <h4 class="text-xs sm:text-sm font-bold text-ink-900 dark:text-white tracking-tight">Pengiriman Cepat</h4>
-                            <p class="text-[11px] text-ink-500 dark:text-ink-400 mt-0.5 leading-relaxed break-words">Packing anti-statis ekstra tebal dengan proteksi busa.</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-start gap-3.5 min-w-0">
-                        <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-500 flex items-center justify-center flex-shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <h4 class="text-xs sm:text-sm font-bold text-ink-900 dark:text-white tracking-tight">Teknisi Bersertifikat</h4>
-                            <p class="text-[11px] text-ink-500 dark:text-ink-400 mt-0.5 leading-relaxed break-words">Peralatan presisi standar industri untuk servis aman.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div class="space-y-2 max-w-sm">
-                <x-prism.logo size="sm" :with-text="true" mode="auto" subtitle="Pusat Sparepart & Servis HP Terpercaya." :href="url('/')" />
-                <p class="text-xs text-ink-500 dark:text-ink-400 leading-relaxed">
-                    Menyediakan komponen layar, baterai, kamera, dan IC terlengkap dengan kalibrasi uji kualitas tinggi untuk teknisi & pengguna.
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-ink-600 dark:text-ink-400">
-                <a href="{{ url('/') }}" class="hover:text-up-primary transition-colors">Katalog Sparepart</a>
-                <a href="{{ route('panduan.index') }}" class="hover:text-up-primary transition-colors">Panduan Lab</a>
-                <a href="{{ route('servis.booking') }}" class="hover:text-up-primary transition-colors">Booking Servis</a>
-                <a href="{{ url('/tracking') }}" class="hover:text-up-primary transition-colors">Lacak Servis</a>
-                <a href="{{ route('customer.account') }}" class="hover:text-up-primary transition-colors">Akun & Membership</a>
-            </div>
-            @if(!empty($webConfig['supplier_logos']) && is_array($webConfig['supplier_logos']))
-                <div class="pt-4 border-t border-ink-200/60 dark:border-white/[0.08]">
-                    <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400 mb-2">Mitra & Supplier Terpercaya</p>
-                    <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-                        @foreach($webConfig['supplier_logos'] as $sp)
-                            <div class="flex items-center gap-2" title="{{ $sp['nama'] ?? '' }}">
-                                @if(!empty($sp['logo']))
-                                    <img src="{{ $sp['logo'] }}" alt="Logo {{ $sp['nama'] ?? 'supplier' }}" class="w-8 h-8 object-contain" loading="lazy" />
-                                @endif
-                                <span class="text-[11px] font-semibold text-ink-600 dark:text-ink-300">{{ $sp['nama'] ?? '' }}</span>
+        @if ($showTrust)
+            <div class="border-b border-ink-100 dark:border-white/[0.05]">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                        @foreach ($trustItems as $item)
+                            <div class="flex items-start gap-3 min-w-0">
+                                <span class="w-9 h-9 shrink-0 rounded-xl {{ $item['class'] }} flex items-center justify-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.6-4A10 10 0 0012 3a10 10 0 00-8.6 3A10 10 0 003 12c0 5 3.4 9.3 9 10 5.6-.7 9-5 9-10a10 10 0 00-3.4-7z" />
+                                    </svg>
+                                </span>
+                                <div class="min-w-0">
+                                    <h4 class="text-xs font-bold text-ink-900 dark:text-white tracking-tight">{{ $item['title'] }}</h4>
+                                    <p class="text-[11px] text-ink-500 dark:text-ink-400 mt-0.5 leading-relaxed">{{ $item['text'] }}</p>
+                                </div>
                             </div>
                         @endforeach
                     </div>
                 </div>
-            @endif
-            <div class="space-y-1">
-                <p class="text-xs text-ink-400 dark:text-ink-500">© {{ date('Y') }} {{ config('app.name', 'Bremspace') }}. All rights reserved.</p>
-                @if (in_array($identityPosition, ['footer', 'both'], true) && ($storePhone || $storeAddress))
-                    <div class="pt-2 space-y-2">
+            </div>
+        @endif
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div class="grid gap-8 {{ $footerGridClass }}">
+                <div class="min-w-0">
+                    <x-prism.logo size="sm" :with-text="true" mode="auto" :href="url('/')" />
+                    <p class="text-xs text-ink-500 dark:text-ink-400 leading-relaxed mt-3">{{ $footerTagline }}</p>
+                    @if ($showSocial && !empty($webConfig['social_links']) && is_array($webConfig['social_links']))
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-4 text-[11px]">
+                            @foreach (['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'shopee' => 'Shopee', 'tokopedia' => 'Tokopedia'] as $key => $label)
+                                @if (!empty($webConfig['social_links'][$key]))
+                                    <a href="{{ $webConfig['social_links'][$key] }}" target="_blank" rel="noopener noreferrer" class="text-ink-500 dark:text-ink-400 hover:text-up-primary transition-colors">{{ $label }}</a>
+                                @endif
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+
+                @if ($showLinks)
+                    <div class="min-w-0">
+                        <h3 class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400 mb-3">Navigasi</h3>
+                        <ul class="space-y-2">
+                            @foreach ($footerLinks as $link)
+                                <li>
+                                    <a href="{{ $link['url'] ?? '#' }}" class="text-xs text-ink-600 dark:text-ink-300 hover:text-up-primary transition-colors">{{ $link['label'] ?? '' }}</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if ($showContact)
+                    <div class="min-w-0 space-y-3">
+                        <h3 class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400">Kontak</h3>
                         @if ($storeAddress)
-                            <div class="flex items-start gap-2.5">
-                                <span class="w-6 h-6 shrink-0 rounded-full bg-up-primary/10 text-up-primary flex items-center justify-center">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19.5 10.5c0 4.5-7.5 10.5-7.5 10.5S4.5 15 4.5 10.5a7.5 7.5 0 1115 0z"/>
-                                    </svg>
-                                </span>
-                                <span class="min-w-0">
-                                    <span class="block text-[9px] font-bold uppercase tracking-[0.14em] text-ink-400 leading-none">Alamat Toko</span>
-                                    <span class="block text-[11px] font-medium text-ink-600 dark:text-ink-300 mt-0.5">{{ $storeAddress }}</span>
-                                </span>
-                            </div>
+                            <p class="text-xs text-ink-600 dark:text-ink-300 leading-relaxed">{{ $storeAddress }}</p>
                         @endif
                         @if ($storePhone)
-                            <a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 group">
-                                <span class="w-6 h-6 shrink-0 rounded-full bg-up-mint/15 text-up-mint flex items-center justify-center">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.5-1.2c-.477-.127-.97.062-1.228.456l-.836 1.253a14.966 14.966 0 01-6.518-6.518l1.253-.836c.394-.258.583-.751.456-1.228l-1.2-4.5A2.25 2.25 0 005.023 2.25H3.75a2.25 2.25 0 00-2.25 2.25v2.25z"/>
-                                    </svg>
-                                </span>
-                                <span class="min-w-0">
-                                    <span class="block text-[9px] font-bold uppercase tracking-[0.14em] text-ink-400 leading-none">Telepon / WhatsApp</span>
-                                    <span class="block text-[11px] font-semibold text-ink-700 dark:text-ink-200 group-hover:text-up-primary transition-colors mt-0.5">{{ $storePhone }}</span>
-                                </span>
-                            </a>
+                            <a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-semibold text-ink-800 dark:text-white hover:text-up-primary transition-colors">{{ $storePhone }}</a>
+                        @endif
+                        @if (!empty($webConfig['operating_hours']))
+                            <p class="text-[11px] text-ink-500 dark:text-ink-400">{{ $webConfig['operating_hours'] }}</p>
                         @endif
                     </div>
                 @endif
-                @if (!empty($webConfig['operating_hours']))
-                    <p class="text-[11px] text-ink-400 dark:text-ink-500">Jam Buka: {{ $webConfig['operating_hours'] }}</p>
-                @endif
-                @if (!empty($webConfig['social_links']) && is_array($webConfig['social_links']))
-                    <div class="flex items-center gap-3 pt-1 text-[11px]">
-                        @if (!empty($webConfig['social_links']['instagram']))
-                            <a href="{{ $webConfig['social_links']['instagram'] }}" target="_blank" rel="noopener noreferrer" class="text-ink-400 hover:text-up-primary transition-colors">Instagram</a>
-                        @endif
-                        @if (!empty($webConfig['social_links']['tiktok']))
-                            <a href="{{ $webConfig['social_links']['tiktok'] }}" target="_blank" rel="noopener noreferrer" class="text-ink-400 hover:text-up-primary transition-colors">TikTok</a>
-                        @endif
-                        @if (!empty($webConfig['social_links']['shopee']))
-                            <a href="{{ $webConfig['social_links']['shopee'] }}" target="_blank" rel="noopener noreferrer" class="text-ink-400 hover:text-up-primary transition-colors">Shopee</a>
-                        @endif
-                        @if (!empty($webConfig['social_links']['tokopedia']))
-                            <a href="{{ $webConfig['social_links']['tokopedia'] }}" target="_blank" rel="noopener noreferrer" class="text-ink-400 hover:text-up-primary transition-colors">Tokopedia</a>
-                        @endif
+
+                @if ($showSuppliers && $footerSuppliers !== [])
+                    <div class="min-w-0">
+                        <h3 class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400 mb-3">Mitra & Supplier</h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            @foreach ($footerSuppliers as $sp)
+                                <div class="flex items-center gap-2 min-w-0" title="{{ $sp['nama'] ?? '' }}">
+                                    @if (!empty($sp['logo']))
+                                        <img src="{{ $sp['logo'] }}" alt="Logo {{ $sp['nama'] ?? 'supplier' }}" class="w-8 h-8 object-contain shrink-0" loading="lazy" />
+                                    @endif
+                                    <span class="text-[11px] font-semibold text-ink-600 dark:text-ink-300 truncate">{{ $sp['nama'] ?? '' }}</span>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 @endif
+            </div>
+
+            <div class="mt-10 pt-5 border-t border-ink-100 dark:border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2">
+                <p class="text-[11px] text-ink-400 dark:text-ink-500">{{ $footerCopyright }}</p>
+                <p class="text-[10px] uppercase tracking-[0.12em] text-ink-400">Bremspace Prism - Precision Parts & Repair</p>
             </div>
         </div>
     </footer>
