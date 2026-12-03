@@ -559,8 +559,8 @@
                     </div>
                 @endif
 
-            @if(!empty($selectedProdukIds))
-                <div class="p-3 bg-up-primary/10 border border-up-primary/30 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-lg backdrop-blur-md">
+            <div class="p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 {{ empty($selectedProdukIds) ? 'border border-dashed border-white/10 bg-white/[0.02]' : 'bg-up-primary/10 border border-up-primary/30 shadow-lg backdrop-blur-md' }}" style="min-height:61px">
+                @if(!empty($selectedProdukIds))
                     <div class="flex items-center gap-3">
                         <span class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-up-primary text-white font-bold text-xs">
                             {{ count($selectedProdukIds) }}
@@ -661,8 +661,10 @@
                             Batal
                         </button>
                     </div>
-                </div>
-            @endif
+                @else
+                    <span class="text-[11px] text-ink-400">Centang produk untuk menampilkan aksi massal.</span>
+                @endif
+            </div>
             </div>
             <!-- /sticky toolbar -->
 
