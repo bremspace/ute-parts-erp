@@ -43,7 +43,8 @@ class ImportProdukExcelJob implements ShouldQueue
         public array $resolusiErrorBaris = [],
         public array $columnMapping = [],
         public ?int $defaultGudangId = null,
-        public array $importOverwriteColumns = []
+        public array $importOverwriteColumns = [],
+        public string $stockMode = 'tambah'
     ) {}
 
     public function handle(
@@ -97,7 +98,8 @@ class ImportProdukExcelJob implements ShouldQueue
                     $cabangId,
                     $this->columnMapping,
                     $this->defaultGudangId,
-                    $this->importOverwriteColumns
+                    $this->importOverwriteColumns,
+                    $this->stockMode
                 );
             });
 

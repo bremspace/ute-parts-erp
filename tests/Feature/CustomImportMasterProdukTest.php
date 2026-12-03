@@ -314,4 +314,56 @@ class CustomImportMasterProdukTest extends TestCase
         );
         $this->assertEquals(5, StokItem::where('produk_id', $produk->id)->sum('jumlah'));
     }
+
+    public function test_mode_stok_set_dan_skip(): void
+    {
+        $mapping = [
+            'col_0' => 'sku',
+            'col_1' => 'nama',
+            'col_2' => 'harga_jual',
+            'col_3' => 'stok_awal',
+        ];
+
+        $commit = function (int $stok, string $mode) use ($mapping): array {
+            $tmpFile = tempnam(sys_get_temp_dir(), 'stok_mode_').'.csv';
+            file_put_contents($tmpFile, "PartNumber,ItemName,SellPrice,Qty\nSTOK-MODE-01,Produk Mode,100000,{$stok}\n");
+
+            $log = ImportLog::create([
+                'tipe' => 'produk_excel',
+                'nama_file' => 'stok_mode.csv',
+                'status' => 'proses',
+                'user_id' => $this->admin->id,
+                'total_baris' => 1,
+            ]);
+
+            $result = $this->service->commit(
+                filePath: $tmpFile,
+                importLogId: $log->id,
+                userId: $this->admin->id,
+                aksiKemiripan: [],
+                resolusiDuplikat: ['*' => 'timpa_update'],
+                threshold: 99,
+                resolusiBarcode: [],
+                resolusiErrorBaris: [],
+                cabangId: $this->cabang->id,
+                columnMapping: $mapping,
+                defaultGudangId: $this->gudang->id,
+                importOverwriteColumns: ['stok_awal'],
+                stockMode: $mode,
+            );
+
+            @unlink($tmpFile);
+
+            return $result;
+        };
+
+        $this->assertEquals(1, $commit(10, 'tambah')['sukses']);
+        $this->assertEquals(1, $commit(4, 'set')['sukses']);
+
+        $produk = Produk::whereHas('skuVariants', fn ($q) => $q->where('sku', 'STOK-MODE-01'))->first();
+        $this->assertEquals(4, StokItem::where('produk_id', $produk->id)->sum('jumlah'));
+
+        $this->assertEquals(1, $commit(9, 'skip')['sukses']);
+        $this->assertEquals(4, StokItem::where('produk_id', $produk->id)->sum('jumlah'));
+    }
 }

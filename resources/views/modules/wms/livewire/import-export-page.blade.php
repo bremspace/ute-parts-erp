@@ -1269,7 +1269,7 @@
                         @endphp
                         <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
                             <div class="text-xs font-bold text-ink-300">Kolom yang ditimpa untuk produk yang sudah ada (opsional)</div>
-                            <p class="text-[10px] text-ink-400">Centang kolom yang ingin ditimpa saat produk (SKU/barcode) sudah ada. Kolom yang tidak dicentang akan dilewati (nilai lama dipertahankan). Kosongkan semua = timpa semua (perilaku default). <strong class="text-white">Stok awal selalu ditambahkan</strong>, tidak ikut checkbox — jangan import ulang baris yang sama.</p>
+                            <p class="text-[10px] text-ink-400">Centang kolom yang ingin ditimpa saat produk (SKU/barcode) sudah ada. Kolom yang tidak dicentang akan dilewati (nilai lama dipertahankan). Kosongkan semua = timpa semua (perilaku default).</p>
                             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
                                 @foreach($mappedFields as $field)
                                     <label class="flex items-center gap-2 text-xs text-ink-300 cursor-pointer select-none">
@@ -1277,6 +1277,15 @@
                                         <span>{{ $field }}</span>
                                     </label>
                                 @endforeach
+                            </div>
+                            <div class="pt-2 border-t border-white/5">
+                                <label class="block text-[10px] font-semibold text-ink-400 mb-1">Mode kolom <strong class="text-white">stok_awal</strong></label>
+                                <select wire:model="importStockMode" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs">
+                                    <option value="tambah">Tambahkan ke stok lama</option>
+                                    <option value="set">Set stok ke angka ini (timpa)</option>
+                                    <option value="skip">Lewati stok</option>
+                                </select>
+                                <p class="text-[10px] text-ink-400 mt-1">Pilih <strong class="text-white">Set</strong> kalau angka di Excel adalah stok akhir yang diinginkan.</p>
                             </div>
                         </div>
                     @endif
