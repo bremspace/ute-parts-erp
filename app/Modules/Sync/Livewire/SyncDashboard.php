@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sync\Livewire;
 
+use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Sync\Http\Controllers\SyncStatusController;
 use App\Modules\Sync\Models\HybridSyncInbox;
 use App\Modules\Sync\Models\HybridSyncOutbox;
@@ -25,6 +26,9 @@ class SyncDashboard extends Component
 
     public array $clients = [];
 
+    /** @var array<int, string> Peta id cabang -> "KODE — NAMA". */
+    public array $cabangs = [];
+
     public int $inboxCount = 0;
 
     public string $message = '';
@@ -44,11 +48,27 @@ class SyncDashboard extends Component
         $this->status = app(SyncStatusController::class)->buildStatusData(probeRemote: $probe);
 
         try {
-            $this->clients = app(SyncClientMonitorService::class)->snapshot();
+            $this->clients = collect(app(SyncClientMonitorService::class)->snapshot())
+                ->map(function (array $client): array {
+                    $client['cabang'] = $this->cabangDariNode((string) $client['node_id']);
+
+                    return $client;
+                })
+                ->all();
         } catch (\Throwable) {
             $this->clients = [];
         }
         $this->inboxCount = HybridSyncInbox::count();
+
+        try {
+            $this->cabangs = Cabang::query()
+                ->orderBy('kode')
+                ->get(['id', 'kode', 'nama'])
+                ->mapWithKeys(fn ($c) => [$c->id => trim(((string) $c->kode).' — '.((string) $c->nama), ' —')])
+                ->all();
+        } catch (\Throwable) {
+            $this->cabangs = [];
+        }
 
         $this->outbox = HybridSyncOutbox::query()
             ->latest()
@@ -71,6 +91,13 @@ class SyncDashboard extends Component
                 'waktu_relatif' => $this->waktuRelatif($row->created_at),
                 'error_saran' => $this->saranError((string) ($row->last_error ?? '')),
                 'ringkasan' => $this->ringkasanKeluar($row),
+                'cabang_label' => $this->labelCabang($row->cabang_id),
+                'dari_server' => ($this->status['node_role'] ?? '') === 'cloud_storefront'
+                    ? 'Cloud '.($this->status['node_id'] ?? '')
+                    : 'Client '.($this->status['node_id'] ?? ''),
+                'ke_server' => ($this->status['node_role'] ?? '') === 'cloud_storefront'
+                    ? 'Client yang menarik data'
+                    : 'Cloud uteparts.id',
             ])
             ->all();
 
@@ -92,6 +119,11 @@ class SyncDashboard extends Component
                 'waktu_relatif' => $this->waktuRelatif($row->created_at),
                 'error_saran' => $this->saranError((string) ($row->error_message ?? '')),
                 'ringkasan' => $this->ringkasanMasuk($row),
+                'cabang_label' => $this->cabangDariNode((string) $row->source_node),
+                'dari_server' => 'Client '.(string) $row->source_node,
+                'ke_server' => ($this->status['node_role'] ?? '') === 'cloud_storefront'
+                    ? 'Cloud '.($this->status['node_id'] ?? '')
+                    : 'Client '.($this->status['node_id'] ?? ''),
             ])
             ->all();
 
@@ -126,6 +158,8 @@ class SyncDashboard extends Component
                     : "Client {$node} sudah tidak terhubung. Terakhir terlihat ".$client['last_seen_relative'].'.',
                 'rows' => [
                     ['Status', $client['online'] ? 'ONLINE' : 'OFFLINE'],
+                    ['Peran', 'Client / toko lokal'],
+                    ['Cabang', $client['cabang'] ?? 'Cabang tidak tercatat'],
                     ['Terakhir terlihat', $client['last_seen_relative'].' ('.$client['last_seen'].')'],
                     ['Permintaan sync', (string) $client['requests']],
                     ['Jenis request terakhir', strtoupper($client['last_kind'])],
@@ -159,7 +193,9 @@ class SyncDashboard extends Component
                 'ringkasan' => $this->ringkasanMasuk($row),
                 'rows' => [
                     ['ID sinkronisasi', (string) $row->sync_uuid],
-                    ['Dikirim oleh', (string) $row->source_node],
+                    ['Dari server', 'Client '.(string) $row->source_node],
+                    ['Ke server', ($this->status['node_role'] ?? '') === 'cloud_storefront' ? 'Cloud '.($this->status['node_id'] ?? '') : 'Client '.($this->status['node_id'] ?? '')],
+                    ['Cabang', $this->cabangDariNode((string) $row->source_node)],
                     ['Status', $this->labelStatus((string) $row->status)],
                     ['Diterima', optional($row->created_at)->format('d M Y H:i:s').' ('.$this->waktuRelatif($row->created_at).')'],
                     ['Diproses', optional($row->processed_at)->format('d M Y H:i:s')],
@@ -185,7 +221,9 @@ class SyncDashboard extends Component
             'rows' => [
                 ['ID sinkronisasi', (string) $row->sync_uuid],
                 ['Data yang dikirim', $this->labelEntity((string) $row->entity_type, $row->entity_id)],
-                ['Cabang', (string) ($row->cabang_id ?? '-')],
+                ['Dari server', ($this->status['node_role'] ?? '') === 'cloud_storefront' ? 'Cloud '.($this->status['node_id'] ?? '') : 'Client '.($this->status['node_id'] ?? '')],
+                ['Ke server', ($this->status['node_role'] ?? '') === 'cloud_storefront' ? 'Client yang menarik data' : 'Cloud uteparts.id'],
+                ['Cabang', $this->labelCabang($row->cabang_id)],
                 ['Status', $this->labelStatus((string) $row->status)],
                 ['Percobaan kirim', (string) $row->attempts],
                 ['Dibuat', optional($row->created_at)->format('d M Y H:i:s').' ('.$this->waktuRelatif($row->created_at).')'],
@@ -266,6 +304,38 @@ class SyncDashboard extends Component
     public function render()
     {
         return view('modules.sync.livewire.sync-dashboard');
+    }
+
+    private function labelCabang(mixed $id): string
+    {
+        if ($id === null || $id === '') {
+            return 'Semua cabang';
+        }
+
+        return $this->cabangs[(int) $id] ?? 'Cabang #'.$id;
+    }
+
+    /** Petakan node ke cabang: pakai kode/nama bila bisa, otherwise cabang tunggal. */
+    private function cabangDariNode(string $nodeId): string
+    {
+        if ($this->cabangs === []) {
+            return 'Cabang tidak tercatat';
+        }
+        if (count($this->cabangs) === 1) {
+            return (string) reset($this->cabangs);
+        }
+
+        $atas = mb_strtoupper($nodeId);
+        foreach ($this->cabangs as $label) {
+            foreach (explode('—', $label) as $potongan) {
+                $potongan = trim($potongan);
+                if ($potongan !== '' && mb_strpos($atas, mb_strtoupper($potongan)) !== false) {
+                    return $label;
+                }
+            }
+        }
+
+        return 'Cabang tidak terdeteksi';
     }
 
     /** Nama event yang bisa dibaca orang awam, bukan kode teknis. */
