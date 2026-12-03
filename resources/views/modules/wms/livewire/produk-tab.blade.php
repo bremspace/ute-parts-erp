@@ -2328,16 +2328,6 @@
                 {{ $produks->links() }}
             </div>
 
-            <div class="p-3 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] text-ink-400">
-                @if(auth()->user()?->hasRole('super-admin'))
-                    💡 <strong class="text-ink-200">Tambah Produk / Tambah Stok = Pembelian dari supplier</strong> —
-                    stok masuk dicatat ke <strong class="text-up-mint">StokLog</strong> dan otomatis membuat
-                    <strong class="text-ink-200">jurnal akunting</strong> (Debit Persediaan / Kredit Utang Usaha) di modul Akunting.
-                @else
-                    💡 <strong class="text-up-amber">Stok masuk hanya via PO Supplier</strong> —
-                    gunakan tab <strong class="text-ink-200">PO &amp; Supplier</strong> untuk pembelian stok (draft → kirim → terima).
-                @endif
-            </div>
         </div>
 
     <!-- MODAL: TAMBAH PRODUK -->
