@@ -586,13 +586,22 @@
         $footerTagline = trim((string) ($webConfig['footer_tagline'] ?? ''))
             ?: 'Komponen layar, baterai, kamera, dan IC terlengkap dengan kalibrasi uji kualitas untuk teknisi & pengguna.';
         $footerCopyright = trim((string) ($webConfig['footer_copyright'] ?? ''))
-            ?: '&copy; '.date('Y').' '.config('app.name', 'Bremspace').'. All rights reserved.';
+            ?: '© '.date('Y').' Bremspace. All rights reserved.';
         $showTrust = (bool) ($webConfig['footer_show_trust'] ?? true);
         $showLinks = (bool) ($webConfig['footer_show_links'] ?? true);
         $showSuppliers = (bool) ($webConfig['footer_show_suppliers'] ?? true);
         $showContact = (bool) ($webConfig['footer_show_contact'] ?? true);
         $showSocial = (bool) ($webConfig['footer_show_social'] ?? true);
         $footerLinks = is_array($webConfig['footer_links'] ?? null) ? $webConfig['footer_links'] : [];
+        if ($footerLinks === []) {
+            $footerLinks = [
+                ['label' => 'Katalog Sparepart', 'url' => url('/')],
+                ['label' => 'Panduan Lab', 'url' => route('panduan.index')],
+                ['label' => 'Booking Servis', 'url' => route('servis.booking')],
+                ['label' => 'Lacak Servis', 'url' => url('/tracking')],
+                ['label' => 'Akun & Membership', 'url' => route('customer.account')],
+            ];
+        }
         $footerSuppliers = is_array($webConfig['supplier_logos'] ?? null) ? $webConfig['supplier_logos'] : [];
         $trustItems = [
             ['title' => 'Garansi Toko Nyata', 'text' => 'Ganti baru untuk LCD & baterai dengan QC ketat.', 'class' => 'bg-up-primary/10 text-up-primary'],
