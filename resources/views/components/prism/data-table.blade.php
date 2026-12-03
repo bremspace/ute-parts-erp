@@ -7,7 +7,7 @@
         <!-- Mode Desktop: Wide Table -->
         <x-prism.dual-scroll class="hidden md:block">
             <table class="w-full text-left text-sm text-ink-800 dark:text-ink-100 border-collapse min-w-[480px]">
-                <thead class="bg-[var(--up-bg-surface-elevated)] border-b border-[var(--up-glass-border)] text-xs uppercase tracking-wider font-semibold text-[var(--up-text-main)] sticky top-0 z-10">
+                <thead class="bg-[var(--up-bg-surface-elevated)] border-b border-[var(--up-glass-border)] text-xs uppercase tracking-wider font-semibold text-[var(--up-text-main)]">
                     @isset($thead)
                         {{ $thead }}
                     @else
@@ -32,7 +32,7 @@
         <!-- Responsive Horizontal Scroll Table -->
         <x-prism.dual-scroll class="-mx-1 sm:mx-0">
             <table class="w-full text-left text-sm text-ink-800 dark:text-ink-100 border-collapse min-w-[540px]">
-                <thead class="bg-[var(--up-bg-surface-elevated)] border-b border-[var(--up-glass-border)] text-xs uppercase tracking-wider font-semibold text-[var(--up-text-main)] sticky top-0 z-10">
+                <thead class="bg-[var(--up-bg-surface-elevated)] border-b border-[var(--up-glass-border)] text-xs uppercase tracking-wider font-semibold text-[var(--up-text-main)]">
                     @isset($thead)
                         {{ $thead }}
                     @else
