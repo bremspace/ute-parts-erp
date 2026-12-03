@@ -20,12 +20,6 @@
                 <span>Kanban Servis</span>
             </a>
             @endcanany
-            @can('laporan.konsolidasi')
-            <a href="/app/pos/semua-transaksi" class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-up-mint/10 hover:bg-up-mint/20 text-up-mint text-xs font-bold border border-up-mint/25 transition active:scale-[0.98] min-h-[44px]">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                <span>Lihat Semua Cabang</span>
-            </a>
-            @endcan
         </div>
     </div>
 

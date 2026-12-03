@@ -269,12 +269,6 @@
                             </a>
                         @endcanany
 
-                        @can('laporan.konsolidasi')
-                            <a href="/app/pos/semua-transaksi" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors {{ request()->is('app/pos/semua-transaksi*') ? 'bg-up-primary text-white shadow-sm shadow-up-primary/30 font-semibold' : 'text-ink-400 hover:text-ink-900 hover:bg-black/5 dark:hover:text-white dark:hover:bg-white/5' }}">
-                                <span class="w-1.5 h-1.5 rounded-full {{ request()->is('app/pos/semua-transaksi*') ? 'bg-white' : 'bg-up-mint/60' }}"></span>
-                                <span>Semua Transaksi (Baca Saja)</span>
-                            </a>
-                        @endcan
                     </div>
                 </div>
                 @endcanany
@@ -1073,6 +1067,17 @@
                         <span x-show="switchingBranch === {{ $cb->id }}" class="text-[10px] text-up-amber font-bold mt-1 block">⟳ Beralih...</span>
                     </button>
                 @endforeach
+
+                @can('laporan.konsolidasi')
+                    <a href="/app/pos/semua-transaksi"
+                       class="w-full block text-left px-4 py-3 rounded-xl border border-up-mint/30 bg-up-mint/[0.07] hover:bg-up-mint/[0.14] transition-colors">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-ink-900 dark:text-white">Semua Cabang</span>
+                            <span class="text-[10px] font-mono font-bold text-up-mint">BACA SAJA</span>
+                        </div>
+                        <span class="text-[11px] text-ink-400 block mt-0.5">Lihat semua transaksi di node ini. Cabang aktif tidak berubah.</span>
+                    </a>
+                @endcan
             </div>
         </div>
     </div>
