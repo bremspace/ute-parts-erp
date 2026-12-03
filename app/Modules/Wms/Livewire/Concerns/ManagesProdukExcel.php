@@ -79,7 +79,7 @@ trait ManagesProdukExcel
         ]);
 
         try {
-            $path = $this->importFile->store('import-tmp');
+            $path = $this->importFile->store('import-tmp', 'local');
             $realPath = Storage::disk('local')->path($path);
             $cabangId = currentCabangId() ?? auth()->user()?->cabang_id ?? 1;
 

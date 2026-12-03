@@ -65,6 +65,9 @@ class ImportExportPage extends Component
     // Per-kolom overwrite untuk produk yang sudah ada (kosong = timpa semua)
     public array $importOverwriteColumns = [];
 
+    // Mode stok awal: tambah | set | skip
+    public string $importStockMode = 'tambah';
+
     public ?int $defaultGudangId = null;
 
     public bool $paksaCustomMapping = false;
@@ -229,7 +232,7 @@ class ImportExportPage extends Component
         ]);
 
         try {
-            $path = $this->importFile->store('import-tmp');
+            $path = $this->importFile->store('import-tmp', 'local');
             $realPath = Storage::disk('local')->path($path);
             $cabangId = session('cabang_id') ?? auth()->user()?->cabang_id ?? 1;
 
@@ -802,7 +805,8 @@ class ImportExportPage extends Component
                         $this->resolusiErrorBaris,
                         $columnMapping,
                         $defaultGudangId,
-                        $this->importOverwriteColumns
+                        $this->importOverwriteColumns,
+                        $this->importStockMode
                     );
                 } else {
                     ImportProdukExcelJob::dispatch(
@@ -820,7 +824,8 @@ class ImportExportPage extends Component
                         $this->resolusiErrorBaris,
                         $columnMapping,
                         $defaultGudangId,
-                        $this->importOverwriteColumns
+                        $this->importOverwriteColumns,
+                        $this->importStockMode
                     );
                 }
             }
