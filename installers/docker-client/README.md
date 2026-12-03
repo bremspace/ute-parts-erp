@@ -286,3 +286,18 @@ docker compose exec app php artisan sync:flush --batch
   diverifikasi cloud.
 - Untuk produksi/Internet, gunakan reverse proxy HTTPS di depan port 80 dan set
   `APP_URL=https://...` di `.env.client` bila diperlukan.
+
+---
+
+## 10. Update sekali klik
+
+Double-click **`UPDATE-CLIENT.bat`** di folder ini.
+
+Skrip akan:
+1. Cek Docker & Compose, dan menolak update saat bootstrap masih berjalan.
+2. Tarik source terbaru (git pull bila ada `.git`, atau download ZIP `main` bila tidak ada).
+3. Build ulang image `ute-parts-client:latest`.
+4. Recreate container `app` — **volume database tidak dihapus**.
+5. Tulis log ke `one-click-update.log`.
+
+`.env.client` tidak pernah ditimpa, jadi node ID/secret/password admin tetap tersimpan.
