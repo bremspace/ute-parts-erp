@@ -51,19 +51,8 @@ class SyncDashboard extends Component
     {
         $this->status = app(SyncStatusController::class)->buildStatusData(probeRemote: $probe);
 
-        try {
-            $this->clients = collect(app(SyncClientMonitorService::class)->snapshot())
-                ->map(function (array $client): array {
-                    $client['cabang'] = $this->cabangDariNode((string) $client['node_id']);
-
-                    return $client;
-                })
-                ->all();
-        } catch (\Throwable) {
-            $this->clients = [];
-        }
-        $this->inboxCount = HybridSyncInbox::count();
-
+        // Peta cabang & node harus siap dulu supaya label client/event benar
+        // sejak render pertama (sebelum poll 5 detik berikutnya).
         try {
             $this->cabangs = Cabang::query()
                 ->orderBy('kode')
@@ -80,6 +69,19 @@ class SyncDashboard extends Component
         } catch (\Throwable) {
             $this->nodeCabang = [];
         }
+
+        try {
+            $this->clients = collect(app(SyncClientMonitorService::class)->snapshot())
+                ->map(function (array $client): array {
+                    $client['cabang'] = $this->cabangDariNode((string) $client['node_id']);
+
+                    return $client;
+                })
+                ->all();
+        } catch (\Throwable) {
+            $this->clients = [];
+        }
+        $this->inboxCount = HybridSyncInbox::count();
 
         $this->outbox = HybridSyncOutbox::query()
             ->latest()
@@ -170,7 +172,7 @@ class SyncDashboard extends Component
                 'rows' => [
                     ['Status', $client['online'] ? 'ONLINE' : 'OFFLINE'],
                     ['Peran', 'Client / toko lokal'],
-                    ['Cabang', $client['cabang'] ?? 'Cabang tidak tercatat'],
+                    ['Cabang', $client['cabang'] ?? 'Belum ditentukan'],
                     ['Terakhir terlihat', $client['last_seen_relative'].' ('.$client['last_seen'].')'],
                     ['Permintaan sync', (string) $client['requests']],
                     ['Jenis request terakhir', strtoupper($client['last_kind'])],
@@ -353,7 +355,7 @@ class SyncDashboard extends Component
             return $this->cabangs[(int) $this->nodeCabang[$nodeId]];
         }
         if ($this->cabangs === []) {
-            return 'Cabang tidak tercatat';
+            return 'Belum ditentukan';
         }
         if (count($this->cabangs) === 1) {
             return (string) reset($this->cabangs);
@@ -369,7 +371,7 @@ class SyncDashboard extends Component
             }
         }
 
-        return 'Cabang tidak terdeteksi';
+        return 'Belum ditentukan — pilih di daftar client';
     }
 
     /** Nama event yang bisa dibaca orang awam, bukan kode teknis. */
