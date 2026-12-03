@@ -60,12 +60,12 @@
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070A14">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="{{ config('app.name', 'Bremspace') }} ERP">
+    <meta name="apple-mobile-web-app-title" content="{{ config('app.name', 'UTEParts') }} ERP">
     <link rel="apple-touch-icon" href="{{ asset('icons/icon-192x192.png') }}">
     <link rel="icon" type="image/svg+xml" href="{{ app(\App\Modules\Crm\Services\KonfigurasiService::class)->getAppFavicon() ?: asset('icons/icon-erp.svg') }}">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
 
-    <title>{{ $title ?? 'Backoffice ERP/POS' }} — {{ config('app.name', 'Bremspace') }}</title>
+    <title>{{ $title ?? 'Backoffice ERP/POS' }} — {{ config('app.name', 'UTEParts') }}</title>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -777,7 +777,7 @@
                                 request()->is('app/audit-log*') => 'Audit Trail & Log',
                                 request()->routeIs('pengaturan.web-konsumen') => 'Toko & Web Konsumen',
                                 request()->is('app/pengaturan*') => 'Pengaturan & Sistem',
-                                default => config('app.name', 'Bremspace').' ERP',
+                                default => config('app.name', 'UTEParts').' ERP',
                             };
                         }
                     @endphp

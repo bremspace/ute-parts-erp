@@ -182,7 +182,7 @@
 
                 <div>
                     <label class="block text-xs font-medium text-ink-700 dark:text-ink-300 mb-1">Nama Toko Fisik <span class="text-up-red">*</span></label>
-                    <input type="text" wire:model="namaToko" class="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-ink-300 dark:border-white/10 bg-white dark:bg-[#0B1120] text-xs sm:text-sm focus:border-up-primary focus:ring-1 focus:ring-up-primary text-ink-900 dark:text-white" placeholder="Contoh: Bremspace Sentral">
+                    <input type="text" wire:model="namaToko" class="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-ink-300 dark:border-white/10 bg-white dark:bg-[#0B1120] text-xs sm:text-sm focus:border-up-primary focus:ring-1 focus:ring-up-primary text-ink-900 dark:text-white" placeholder="Contoh: UTEParts Sentral">
                     @error('namaToko') <span class="text-xs text-up-red">{{ $message }}</span> @enderror
                 </div>
 
@@ -194,7 +194,7 @@
                            wire:model.live.debounce.500ms="domainToko"
                            {{ $belumPunyaDomain ? 'readonly' : '' }}
                            class="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border {{ $belumPunyaDomain ? 'border-up-primary/40 bg-up-primary/[0.04]' : 'border-ink-300 dark:border-white/10 bg-white dark:bg-[#0B1120]' }} text-xs sm:text-sm font-mono focus:border-up-primary focus:ring-1 focus:ring-up-primary text-ink-900 dark:text-white transition"
-                           placeholder="misal: bremspace.id atau pos.toko.com">
+                           placeholder="misal: uteparts.id atau pos.toko.com">
                     @error('domainToko') <span class="text-xs text-up-red block">{{ $message }}</span> @enderror
 
                     <!-- Checkbox Belum Punya Domain -->
@@ -337,7 +337,7 @@
 
                 <div>
                     <label class="block text-xs font-medium text-ink-700 dark:text-ink-300 mb-1">Header Struk Kasir <span class="text-up-red">*</span></label>
-                    <input type="text" wire:model="strukHeader" class="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-ink-300 dark:border-white/10 bg-white dark:bg-[#0B1120] text-xs sm:text-sm focus:border-up-primary focus:ring-1 focus:ring-up-primary text-ink-900 dark:text-white" placeholder="Contoh: BREMSPACE">
+                    <input type="text" wire:model="strukHeader" class="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-ink-300 dark:border-white/10 bg-white dark:bg-[#0B1120] text-xs sm:text-sm focus:border-up-primary focus:ring-1 focus:ring-up-primary text-ink-900 dark:text-white" placeholder="Contoh: UTEPARTS">
                     @error('strukHeader') <span class="text-xs text-up-red">{{ $message }}</span> @enderror
                 </div>
 
@@ -1194,7 +1194,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 pt-2">
                         <div>
                             <label class="block text-xs font-medium text-ink-700 dark:text-ink-300 mb-1">Nama Merchant QRIS <span class="text-up-red">*</span></label>
-                            <input type="text" wire:model="qrisMerchantName" class="w-full px-3 py-2 rounded-lg border border-ink-300 dark:border-white/10 bg-white dark:bg-[#0B1120] text-xs sm:text-sm text-ink-900 dark:text-white" placeholder="Contoh: BREMSPACE OFFICIAL">
+                            <input type="text" wire:model="qrisMerchantName" class="w-full px-3 py-2 rounded-lg border border-ink-300 dark:border-white/10 bg-white dark:bg-[#0B1120] text-xs sm:text-sm text-ink-900 dark:text-white" placeholder="Contoh: UTEPARTS OFFICIAL">
                             @error('qrisMerchantName') <span class="text-xs text-up-red">{{ $message }}</span> @enderror
                         </div>
                         <div>

@@ -334,7 +334,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama Channel</label>
-                        <input type="text" wire:model="connectForm.nama" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" placeholder="Bremspace Official — Shopee" />
+                        <input type="text" wire:model="connectForm.nama" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" placeholder="UTEParts Official — Shopee" />
                     </div>
 
                     @if($connectForm['platform'] === 'shopee')

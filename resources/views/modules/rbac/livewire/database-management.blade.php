@@ -534,7 +534,7 @@
         </div>
     @endif
 
-    <!-- MODAL POPUP: PUSAT PEMBARUAN SISTEM BREMSPACE (1-CLICK COMMERCIAL RELEASE) -->
+    <!-- MODAL POPUP: PUSAT PEMBARUAN SISTEM UTEPARTS (1-CLICK COMMERCIAL RELEASE) -->
     @if($showUpdateModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
             <div class="relative w-full max-w-2xl p-6 rounded-3xl bg-[#0D111E] border border-white/10 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
@@ -546,7 +546,7 @@
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
-                                <h3 class="text-base font-black text-white">Pusat Pembaruan Sistem Bremspace</h3>
+                                <h3 class="text-base font-black text-white">Pusat Pembaruan Sistem UTEParts</h3>
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-up-mint/20 text-up-mint border border-up-mint/30">
                                     <span class="w-1.5 h-1.5 rounded-full bg-up-mint animate-pulse"></span>
                                     Cloud Rilis Resmi
@@ -635,7 +635,7 @@
                                     </div>
                                     <div class="flex items-start gap-2 text-[11px] text-ink-200">
                                         <span class="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-400 font-mono text-[10px] font-bold uppercase shrink-0">Windows</span>
-                                        <span>Dobel-klik berkas <code class="text-white bg-white/10 px-1.5 py-0.5 rounded font-mono font-bold">update-system.bat</code> di folder instalasi Bremspace Anda.</span>
+                                        <span>Dobel-klik berkas <code class="text-white bg-white/10 px-1.5 py-0.5 rounded font-mono font-bold">update-system.bat</code> di folder instalasi UTEParts Anda.</span>
                                     </div>
                                     <div class="flex items-start gap-2 text-[11px] text-ink-200">
                                         <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400 font-mono text-[10px] font-bold uppercase shrink-0">Linux / Mac</span>

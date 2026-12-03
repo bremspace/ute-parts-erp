@@ -246,7 +246,7 @@
     @if($showKop)
         <div class="header">
             <div>
-                <div class="brand-title">{{ $slip->karyawan?->cabang?->nama ?? ($printHeader['nama_toko'] ?? config('app.name', 'BREMSPACE')) }}</div>
+                <div class="brand-title">{{ $slip->karyawan?->cabang?->nama ?? ($printHeader['nama_toko'] ?? config('app.name', 'UTEPARTS')) }}</div>
                 <p class="brand-subtitle">
                     {{ $printHeader['slogan'] ?? 'Pusat Sparepart & Servis Handphone' }}<br>
                     {{ $slip->karyawan?->cabang?->alamat ?? ($printHeader['alamat'] ?? 'Kantor Pusat') }}<br>
@@ -360,7 +360,7 @@
             </div>
             <div class="ttd-box">
                 <div>Bagian Keuangan / HRD</div>
-                <div class="ttd-line">{{ $printHeader['nama_toko'] ?? ('Manajemen ' . config('app.name', 'BREMSPACE')) }}</div>
+                <div class="ttd-line">{{ $printHeader['nama_toko'] ?? ('Manajemen ' . config('app.name', 'UTEPARTS')) }}</div>
             </div>
         </div>
     @endif

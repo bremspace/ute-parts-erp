@@ -642,7 +642,7 @@
                                 </div>
                                 <div class="min-w-0">
                                     <p class="text-[10px] font-bold uppercase tracking-wider text-ink-400">Pembayaran Pesanan</p>
-                                    <p class="text-sm font-black text-ink-900 dark:text-white truncate" x-text="brand && brand.nama ? brand.nama : 'Bremspace'"></p>
+                                    <p class="text-sm font-black text-ink-900 dark:text-white truncate" x-text="brand && brand.nama ? brand.nama : 'UTEParts'"></p>
                                     <p class="font-mono text-[11px] text-up-primary truncate" x-text="orderBayar ? orderBayar.no : ''"></p>
                                 </div>
                             </div>
@@ -736,7 +736,7 @@
                                             <span class="w-2 h-2 rounded-full bg-up-mint animate-pulse"></span>
                                             <span x-text="'Tagihan ' + (infoBayar ? (infoBayar.namaMetode || 'Pembayaran') : 'Pembayaran') + ' Dibuat'"></span>
                                         </p>
-                                        <p class="text-[10px] text-ink-500 dark:text-ink-400 truncate" x-text="brand && brand.nama ? brand.nama : 'Bremspace'"></p>
+                                        <p class="text-[10px] text-ink-500 dark:text-ink-400 truncate" x-text="brand && brand.nama ? brand.nama : 'UTEParts'"></p>
                                     </div>
                                     <span x-show="infoBayar && infoBayar.sandbox" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-up-amber/20 text-up-amber">Mode Sandbox</span>
                                 </div>

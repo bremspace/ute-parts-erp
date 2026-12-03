@@ -32,12 +32,12 @@
 
         @push('seo')
             <link rel="canonical" href="{{ route('shop.detail', $produk->slug) }}" />
-            <meta name="description" content="{{ \Illuminate\Support\Str::limit(strip_tags($produk->meta_description ?: ($produk->deskripsi ?: "Beli {$produk->nama} berkualitas OEM/Original bergaransi resmi di " . config('app.name', 'Bremspace'))), 160) }}">
+            <meta name="description" content="{{ \Illuminate\Support\Str::limit(strip_tags($produk->meta_description ?: ($produk->deskripsi ?: "Beli {$produk->nama} berkualitas OEM/Original bergaransi resmi di " . config('app.name', 'UTEParts'))), 160) }}">
             <meta name="keywords" content="{{ $produk->nama }}, {{ $catNama }}, {{ $compatModel }}, sparepart handphone, suku cadang resmi">
 
             <!-- OpenGraph Protocol -->
             <meta property="og:type" content="product">
-            <meta property="og:title" content="{{ $produk->nama }} — {{ config('app.name', 'Bremspace') }}">
+            <meta property="og:title" content="{{ $produk->nama }} — {{ config('app.name', 'UTEParts') }}">
             <meta property="og:description" content="{{ \Illuminate\Support\Str::limit(strip_tags($produk->deskripsi ?: "Beli {$produk->nama} harga grosir teknisi bergaransi."), 160) }}">
             <meta property="og:url" content="{{ route('shop.detail', $produk->slug) }}">
             <meta property="og:image" content="{{ $fotoUtama ?: asset('icons/icon-512x512.png') }}">
@@ -64,7 +64,7 @@
                     'mpn' => $produk->kode ?: 'PRD-' . $produk->id,
                     'brand' => [
                         '@type' => 'Brand',
-                        'name' => ($produk->relationLoaded('brand') ? $produk->brand?->nama : null) ?: 'Bremspace Genuine',
+                        'name' => ($produk->relationLoaded('brand') ? $produk->brand?->nama : null) ?: 'UTEParts Genuine',
                     ],
                     'offers' => [
                         '@type' => 'Offer',
@@ -76,7 +76,7 @@
                         'availability' => $stokTotal > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
                         'seller' => [
                             '@type' => 'Organization',
-                            'name' => config('app.name', 'Bremspace'),
+                            'name' => config('app.name', 'UTEParts'),
                         ],
                     ],
                 ];

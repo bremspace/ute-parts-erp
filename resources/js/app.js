@@ -279,7 +279,7 @@ window.pwaInstaller = function () {
         canInstall: false,
         installed: false,
         dismissed: false,
-        appName: window.APP_NAME || (window.UTE_ZONE === 'backoffice' ? 'ERP Backoffice' : 'Bremspace'),
+        appName: window.APP_NAME || (window.UTE_ZONE === 'backoffice' ? 'ERP Backoffice' : 'UTEParts'),
         init() {
             if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
                 this.installed = true;
