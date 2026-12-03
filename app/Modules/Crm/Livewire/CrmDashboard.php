@@ -11,6 +11,7 @@ use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Crm\Services\TierService;
 use App\Modules\Notifikasi\Services\CloudWaService;
 use App\Modules\Pos\Models\Transaksi;
+use App\Modules\Rbac\Services\AuditService;
 use App\Modules\Rbac\Traits\PunyaRiwayatAktivitas;
 use App\Modules\Servis\Models\TiketServis;
 use App\Modules\Workflow\Models\ApprovalRequest;
@@ -1031,6 +1032,54 @@ class CrmDashboard extends Component
         $this->dispatch('alert', [
             'type' => 'success',
             'message' => "Broadcast dikirim ke {$kampanye->total_target} pelanggan via antrian",
+        ]);
+    }
+
+    public function prosesApprovalPelanggan(int $id, string $status): void
+    {
+        if (! in_array($status, ['aktif', 'ditolak'], true)) {
+            return;
+        }
+
+        if (! $this->boleh('crm.edit', 'Anda tidak memiliki izin memproses approval pelanggan.')) {
+            return;
+        }
+
+        $pelanggan = Pelanggan::findOrFail($id);
+        if ($pelanggan->status !== 'pending') {
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Pelanggan ini tidak sedang menunggu approval.']);
+
+            return;
+        }
+
+        $nama = $pelanggan->nama;
+        $pelanggan->update(['status' => $status]);
+
+        // Request lama bisa sudah ikut terhapus saat reset. Proses bila masih ada.
+        $approval = ApprovalRequest::where('entity_type', 'member')
+            ->where('entity_id', $id)
+            ->where('status', 'pending')
+            ->first();
+
+        if ($approval) {
+            app(ApprovalService::class)->proses(
+                $approval->id,
+                $status === 'aktif' ? 'disetujui' : 'ditolak',
+                auth()->id(),
+                'Diproses langsung dari menu CRM'
+            );
+        }
+
+        app(AuditService::class)->catat(
+            'Pelanggan',
+            'approval',
+            $id,
+            "Pelanggan {$nama} {$status} via CRM".($approval ? ' (approval request diproses)' : ' (approval request tidak ditemukan — reset)')
+        );
+
+        $this->dispatch('alert', [
+            'type' => 'success',
+            'message' => "Pelanggan {$nama} berhasil ".($status === 'aktif' ? 'disetujui' : 'ditolak').'.',
         ]);
     }
 
