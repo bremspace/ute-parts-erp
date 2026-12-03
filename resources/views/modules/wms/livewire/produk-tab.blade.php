@@ -1526,7 +1526,7 @@
                             <td class="py-2.5 px-3 w-10 text-center">
                                 <input type="checkbox"
                                        value="{{ $p->id }}"
-                                       wire:model.live="selectedProdukIds"
+                                       wire:model.live.debounce.400ms="selectedProdukIds"
                                        class="rounded border-white/20 bg-ink-900 text-up-primary focus:ring-up-primary/30 cursor-pointer">
                             </td>
                         @endif
@@ -2198,7 +2198,7 @@
                             <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs text-ink-300">
                                 <input type="checkbox"
                                        value="{{ $p->id }}"
-                                       wire:model.live="selectedProdukIds"
+                                       wire:model.live.debounce.400ms="selectedProdukIds"
                                        class="rounded border-white/20 bg-ink-900 text-up-primary focus:ring-up-primary/30 cursor-pointer">
                                 <span class="text-[10px]">Pilih</span>
                             </label>
@@ -5918,9 +5918,20 @@ Baterai iPhone 11	SKU-BAT-02	150000	Original	20	RAK-A1
             el.addEventListener('scroll', function () {
                 if (el.scrollTop + el.clientHeight < el.scrollHeight - 240) return;
                 if (el.dataset.produkLoading || !window.Livewire) return;
+
+                var now = Date.now();
+                var lastAt = parseInt(el.dataset.produkLastAt || '0', 10);
+                var lastTop = parseInt(el.dataset.produkLastTop || '-1', 10);
+
+                // Cegah dispatch berulang pada posisi scroll yang sama setelah morph.
+                if (now - lastAt < 1500) return;
+                if (lastTop >= 0 && Math.abs(el.scrollTop - lastTop) < 120) return;
+
                 el.dataset.produkLoading = '1';
+                el.dataset.produkLastAt = String(now);
+                el.dataset.produkLastTop = String(el.scrollTop);
                 window.Livewire.dispatch('produk-muat-lebih');
-                window.setTimeout(function () { delete el.dataset.produkLoading; }, 600);
+                window.setTimeout(function () { delete el.dataset.produkLoading; }, 1500);
             }, { passive: true });
         });
     }
