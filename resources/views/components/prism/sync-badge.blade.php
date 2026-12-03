@@ -41,9 +41,9 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H8M17 7v9" />
                     </svg>
                     <span x-text="outCountText"
-                          style="top:-16px;left:50%;transform:translateX(-50%);"
-                          class="absolute min-w-[13px] h-3.5 px-0.5 rounded-full text-[8px] font-bold leading-[14px] text-center ring-1 ring-[var(--up-glass-border)] transition-colors"
-                          :class="outQueueActive ? 'bg-amber-500 text-ink-950' : 'bg-white/10 text-ink-400'"
+                          style="top:-11px;left:50%;transform:translateX(-50%);"
+                          class="absolute text-[7px] font-bold leading-none transition-colors"
+                          :class="outQueueActive ? 'text-amber-500' : 'text-ink-500'"
                           title="Event antrean keluar"></span>
                     <span class="sr-only">Antrean keluar</span>
                 </a>
@@ -53,9 +53,9 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 7L7 17M7 17h9m-9 0V8" />
                     </svg>
                     <span x-text="inCountText"
-                          style="top:-16px;left:50%;transform:translateX(-50%);"
-                          class="absolute min-w-[13px] h-3.5 px-0.5 rounded-full text-[8px] font-bold leading-[14px] text-center ring-1 ring-[var(--up-glass-border)] transition-colors"
-                          :class="inQueueActive ? 'bg-emerald-500 text-ink-950' : 'bg-white/10 text-ink-400'"
+                          style="top:-11px;left:50%;transform:translateX(-50%);"
+                          class="absolute text-[7px] font-bold leading-none transition-colors"
+                          :class="inQueueActive ? 'text-emerald-500' : 'text-ink-500'"
                           title="Event antrean masuk"></span>
                     <span class="sr-only">Antrean masuk</span>
                 </a>
