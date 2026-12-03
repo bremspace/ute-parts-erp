@@ -40,9 +40,10 @@
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H8M17 7v9" />
                     </svg>
-                    <span x-show="outQueueActive"
-                          class="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full animate-ping"
-                          :class="outDotClass"></span>
+                    <span x-text="outCountText"
+                          class="absolute -top-2 -left-1.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-black leading-4 text-center ring-1 ring-[var(--up-glass-border)] transition-colors"
+                          :class="outQueueActive ? 'bg-amber-500 text-ink-950' : 'bg-white/10 text-ink-400'"
+                          title="Event antrean keluar"></span>
                     <span class="sr-only">Antrean keluar</span>
                 </a>
                 <a href="{{ $detailUrl }}" title="Antrean masuk dari cloud"
@@ -50,9 +51,10 @@
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 7L7 17M7 17h9m-9 0V8" />
                     </svg>
-                    <span x-show="inQueueActive"
-                          class="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full animate-ping"
-                          :class="inDotClass"></span>
+                    <span x-text="inCountText"
+                          class="absolute -top-2 -left-1.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-black leading-4 text-center ring-1 ring-[var(--up-glass-border)] transition-colors"
+                          :class="inQueueActive ? 'bg-emerald-500 text-ink-950' : 'bg-white/10 text-ink-400'"
+                          title="Event antrean masuk"></span>
                     <span class="sr-only">Antrean masuk</span>
                 </a>
             @endif
@@ -136,6 +138,8 @@
                 isOnline: navigator.onLine,
                 isSyncing: false,
                 pendingCount: 0,
+                processingCount: 0,
+                stuckCount: 0,
                 failedCount: 0,
                 inboxPending: 0,
                 inboxFailed: 0,
@@ -179,6 +183,8 @@
                             if (json.success && json.data) {
                                 this.syncEnabled = Boolean(json.data.enabled);
                                 this.pendingCount = json.data.pending_count ?? 0;
+                                this.processingCount = json.data.processing_count ?? 0;
+                                this.stuckCount = json.data.stuck_processing_count ?? 0;
                                 this.failedCount = json.data.failed_count ?? 0;
                                 this.inboxPending = json.data.inbox_pending_count ?? 0;
                                 this.inboxFailed = json.data.inbox_failed_count ?? 0;
@@ -212,6 +218,8 @@
                         if (res.ok && json.success) {
                             if (json.data) {
                                 this.pendingCount = json.data.pending_count ?? 0;
+                                this.processingCount = json.data.processing_count ?? 0;
+                                this.stuckCount = json.data.stuck_processing_count ?? 0;
                                 this.failedCount = json.data.failed_count ?? 0;
                                 this.inboxPending = json.data.inbox_pending_count ?? 0;
                                 this.inboxFailed = json.data.inbox_failed_count ?? 0;
@@ -240,8 +248,15 @@
                     }
                 },
 
-                get outQueueActive() { return this.pendingCount > 0 || this.failedCount > 0; },
-                get inQueueActive() { return this.inboxPending > 0 || this.inboxFailed > 0; },
+                get outCount() {
+                    return (this.pendingCount || 0) + (this.processingCount || 0)
+                        + (this.stuckCount || 0) + (this.failedCount || 0);
+                },
+                get inCount() { return (this.inboxPending || 0) + (this.inboxFailed || 0); },
+                get outCountText() { return this.outCount > 99 ? '99+' : String(this.outCount); },
+                get inCountText() { return this.inCount > 99 ? '99+' : String(this.inCount); },
+                get outQueueActive() { return this.outCount > 0; },
+                get inQueueActive() { return this.inCount > 0; },
                 get outDotClass() { return this.failedCount > 0 ? 'bg-red-500' : 'bg-amber-500'; },
                 get inDotClass() { return this.inboxFailed > 0 ? 'bg-red-500' : 'bg-emerald-500'; },
 
