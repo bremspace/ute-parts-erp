@@ -114,6 +114,18 @@
                     </td>
                     <td class="py-3.5 px-4">
                         <div class="flex items-center gap-1.5">
+                            @if($c->status === 'pending' && (isSuperAdminOrOwner() || auth()->user()?->can('crm.edit')))
+                                <button type="button"
+                                        wire:click="prosesApprovalPelanggan({{ $c->id }}, 'aktif')"
+                                        wire:confirm="Setujui pelanggan '{{ $c->nama }}'? Akun akan aktif dan bisa dipakai di POS/Servis."
+                                        class="px-2.5 py-1.5 rounded-lg bg-up-mint/15 hover:bg-up-mint/25 border border-up-mint/30 text-up-mint font-bold text-[10px] cursor-pointer whitespace-nowrap"
+                                        title="Setujui pendaftaran pelanggan">✓ Setujui</button>
+                                <button type="button"
+                                        wire:click="prosesApprovalPelanggan({{ $c->id }}, 'ditolak')"
+                                        wire:confirm="Tolak pendaftaran pelanggan '{{ $c->nama }}'?"
+                                        class="px-2.5 py-1.5 rounded-lg bg-up-red/10 hover:bg-up-red/20 border border-up-red/25 text-up-red font-bold text-[10px] cursor-pointer whitespace-nowrap"
+                                        title="Tolak pendaftaran pelanggan">✕ Tolak</button>
+                            @endif
                             <button
                                 type="button"
                                 wire:click="$set('selectedCustomerId', {{ $c->id }})"
