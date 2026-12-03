@@ -3510,6 +3510,11 @@ class ImportProdukService
         return array_values(array_unique($fields));
     }
 
+    private function bolehTimpaKolom(string $kolom, array $importOverwriteColumns): bool
+    {
+        return empty($importOverwriteColumns) || in_array($kolom, $importOverwriteColumns, true);
+    }
+
     protected function prosesTimpaUpdateBaris(array $row, int $importLogId, ?int $userId, int $nomorBaris, ?int $cabangId = null, array $importOverwriteColumns = []): array
     {
         $sku = trim((string) ($row['sku'] ?? ''));
@@ -3628,7 +3633,7 @@ class ImportProdukService
         $kompat = $this->parseKompatibilitas($row['kompatibilitas_hp'] ?? null, $merkHp);
         $daftarTipe = $this->gabungDaftarTipe($daftarTipeHp, $kompat);
 
-        if ($daftarTipe) {
+        if ($daftarTipe && $this->bolehTimpaKolom('tipe_hp', $importOverwriteColumns)) {
             $ids = [];
             foreach ($daftarTipe as $t) {
                 $kodeProduk = $t['kode_produk'] ?? null;
@@ -3683,24 +3688,28 @@ class ImportProdukService
             $variant->update($variantUpdate);
         }
 
-        if (! empty($extractedBarcodes)) {
+        if (! empty($extractedBarcodes)
+            && (empty($importOverwriteColumns)
+                || in_array('barcode', $importOverwriteColumns, true)
+                || in_array('barcode_1', $importOverwriteColumns, true))) {
             $produk->syncBarcodes(array_values($extractedBarcodes), $sku ?: $variant->sku);
         }
 
         // Multi satuan / konversi satuan
-        if (! empty($row['konversi_satuan'])) {
+        if (! empty($row['konversi_satuan']) && $this->bolehTimpaKolom('konversi_satuan', $importOverwriteColumns)) {
             $this->simpanKonversiSatuan($produk, (string) $row['konversi_satuan'], $produk->satuan);
         }
 
         // Update HargaTier
-        if ($hargaJual > 0) {
+        if ($hargaJual > 0 && $this->bolehTimpaKolom('harga_jual', $importOverwriteColumns)) {
             HargaTier::updateOrCreate(
                 ['produk_id' => $produk->id, 'sku_variant_id' => null, 'tier_membership_id' => null, 'tipe_konsumen' => 'retail'],
                 ['is_reseller' => false, 'harga' => $hargaJual, 'nominal_tetap' => $hargaJual, 'persen_diskon' => null]
             );
         }
         foreach (['reseller' => 'harga_reseller', 'agen' => 'harga_agen'] as $tipe => $kolom) {
-            if (isset($row[$kolom]) && is_numeric($row[$kolom])) {
+            if (isset($row[$kolom]) && is_numeric($row[$kolom])
+                && $this->bolehTimpaKolom($kolom, $importOverwriteColumns)) {
                 HargaTier::updateOrCreate(
                     ['produk_id' => $produk->id, 'sku_variant_id' => null, 'tier_membership_id' => null, 'tipe_konsumen' => $tipe],
                     ['is_reseller' => $tipe === 'reseller', 'harga' => round((float) $row[$kolom], 2), 'nominal_tetap' => round((float) $row[$kolom], 2), 'persen_diskon' => null]

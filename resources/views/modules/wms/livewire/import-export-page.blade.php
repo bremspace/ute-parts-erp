@@ -1269,7 +1269,7 @@
                         @endphp
                         <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
                             <div class="text-xs font-bold text-ink-300">Kolom yang ditimpa untuk produk yang sudah ada (opsional)</div>
-                            <p class="text-[10px] text-ink-400">Centang kolom yang ingin ditimpa saat produk (SKU/barcode) sudah ada. Kolom yang tidak dicentang akan dilewati (nilai lama dipertahankan). Kosongkan semua = timpa semua ( perilaku default ).</p>
+                            <p class="text-[10px] text-ink-400">Centang kolom yang ingin ditimpa saat produk (SKU/barcode) sudah ada. Kolom yang tidak dicentang akan dilewati (nilai lama dipertahankan). Kosongkan semua = timpa semua (perilaku default). <strong class="text-white">Stok awal selalu ditambahkan</strong>, tidak ikut checkbox — jangan import ulang baris yang sama.</p>
                             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
                                 @foreach($mappedFields as $field)
                                     <label class="flex items-center gap-2 text-xs text-ink-300 cursor-pointer select-none">
