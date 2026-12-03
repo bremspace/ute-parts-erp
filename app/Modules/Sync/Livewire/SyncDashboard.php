@@ -6,7 +6,9 @@ use App\Modules\Sync\Http\Controllers\SyncStatusController;
 use App\Modules\Sync\Models\HybridSyncInbox;
 use App\Modules\Sync\Models\HybridSyncOutbox;
 use App\Modules\Sync\Services\SyncClientMonitorService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -63,6 +65,12 @@ class SyncDashboard extends Component
                 'updated_at' => optional($row->updated_at)->format('d M H:i:s'),
                 'synced_at' => optional($row->synced_at)->format('d M H:i:s') ?: '-',
                 'problem' => in_array($row->status, ['failed', 'pending', 'processing'], true),
+                'event_label' => $this->labelEvent((string) $row->event_type),
+                'entity_label' => $this->labelEntity((string) $row->entity_type, $row->entity_id),
+                'status_label' => $this->labelStatus((string) $row->status),
+                'waktu_relatif' => $this->waktuRelatif($row->created_at),
+                'error_saran' => $this->saranError((string) ($row->last_error ?? '')),
+                'ringkasan' => $this->ringkasanKeluar($row),
             ])
             ->all();
 
@@ -79,6 +87,11 @@ class SyncDashboard extends Component
                 'created_at' => optional($row->created_at)->format('d M H:i:s'),
                 'processed_at' => optional($row->processed_at)->format('d M H:i:s') ?: '-',
                 'problem' => $row->status !== 'processed',
+                'event_label' => $this->labelEvent((string) $row->event_type),
+                'status_label' => $this->labelStatus((string) $row->status),
+                'waktu_relatif' => $this->waktuRelatif($row->created_at),
+                'error_saran' => $this->saranError((string) ($row->error_message ?? '')),
+                'ringkasan' => $this->ringkasanMasuk($row),
             ])
             ->all();
 
@@ -108,6 +121,9 @@ class SyncDashboard extends Component
                 'kind' => 'Detail Client / Node',
                 'title' => $node,
                 'status' => $client['online'] ? 'online' : 'offline',
+                'ringkasan' => $client['online']
+                    ? "Client {$node} sedang terhubung dan rutin mengirim data ke cloud."
+                    : "Client {$node} sudah tidak terhubung. Terakhir terlihat ".$client['last_seen_relative'].'.',
                 'rows' => [
                     ['Status', $client['online'] ? 'ONLINE' : 'OFFLINE'],
                     ['Terakhir terlihat', $client['last_seen_relative'].' ('.$client['last_seen'].')'],
@@ -138,14 +154,17 @@ class SyncDashboard extends Component
 
             $this->detail = [
                 'kind' => 'Event Masuk (Inbox)',
-                'title' => (string) $row->event_type,
+                'title' => $this->labelEvent((string) $row->event_type),
                 'status' => (string) $row->status,
+                'ringkasan' => $this->ringkasanMasuk($row),
                 'rows' => [
-                    ['Sync UUID', (string) $row->sync_uuid],
-                    ['Sumber', (string) $row->source_node],
-                    ['Dibuat', optional($row->created_at)->format('d M Y H:i:s')],
+                    ['ID sinkronisasi', (string) $row->sync_uuid],
+                    ['Dikirim oleh', (string) $row->source_node],
+                    ['Status', $this->labelStatus((string) $row->status)],
+                    ['Diterima', optional($row->created_at)->format('d M Y H:i:s').' ('.$this->waktuRelatif($row->created_at).')'],
                     ['Diproses', optional($row->processed_at)->format('d M Y H:i:s')],
-                    ['Error', (string) ($row->error_message ?? '-')],
+                    ['Kesalahan', (string) ($row->error_message ?? '-')],
+                    ['Saran', $this->saranError((string) ($row->error_message ?? '')) ?: '-'],
                 ],
                 'payload' => 'payload_hash: '.(string) $row->payload_hash,
             ];
@@ -160,17 +179,20 @@ class SyncDashboard extends Component
 
         $this->detail = [
             'kind' => 'Antrean Keluar (Outbox)',
-            'title' => (string) $row->event_type,
+            'title' => $this->labelEvent((string) $row->event_type),
             'status' => (string) $row->status,
+            'ringkasan' => $this->ringkasanKeluar($row),
             'rows' => [
-                ['Sync UUID', (string) $row->sync_uuid],
-                ['Entitas', trim(((string) $row->entity_type).' #'.$row->entity_id)],
+                ['ID sinkronisasi', (string) $row->sync_uuid],
+                ['Data yang dikirim', $this->labelEntity((string) $row->entity_type, $row->entity_id)],
                 ['Cabang', (string) ($row->cabang_id ?? '-')],
-                ['Attempt', (string) $row->attempts],
-                ['Dibuat', optional($row->created_at)->format('d M Y H:i:s')],
-                ['Diubah', optional($row->updated_at)->format('d M Y H:i:s')],
+                ['Status', $this->labelStatus((string) $row->status)],
+                ['Percobaan kirim', (string) $row->attempts],
+                ['Dibuat', optional($row->created_at)->format('d M Y H:i:s').' ('.$this->waktuRelatif($row->created_at).')'],
+                ['Terakhir diubah', optional($row->updated_at)->format('d M Y H:i:s')],
                 ['Tersinkron', optional($row->synced_at)->format('d M Y H:i:s') ?: '-'],
-                ['Error', (string) ($row->last_error ?? '-')],
+                ['Kesalahan', (string) ($row->last_error ?? '-')],
+                ['Saran', $this->saranError((string) ($row->last_error ?? '')) ?: '-'],
             ],
             'payload' => $this->ringkasPayload($row->payload),
         ];
@@ -179,6 +201,21 @@ class SyncDashboard extends Component
     public function tutupDetail(): void
     {
         $this->detail = null;
+    }
+
+    /** Sembunyikan client yang sudah tidak aktif dari daftar pantauan. */
+    public function hapusClient(string $nodeId): void
+    {
+        $this->authorize('pengaturan.manage');
+
+        $nodeId = trim($nodeId);
+        if ($nodeId === '') {
+            return;
+        }
+
+        app(SyncClientMonitorService::class)->forget($nodeId);
+        $this->message = "Client {$nodeId} dihapus dari daftar pantauan. Riwayat event tetap tersimpan.";
+        $this->refreshStatus(probe: false);
     }
 
     public function triggerSync(): void
@@ -229,6 +266,135 @@ class SyncDashboard extends Component
     public function render()
     {
         return view('modules.sync.livewire.sync-dashboard');
+    }
+
+    /** Nama event yang bisa dibaca orang awam, bukan kode teknis. */
+    private function labelEvent(string $event): string
+    {
+        $peta = [
+            'produk.upsert' => 'Data produk diperbarui',
+            'tipe_hp.upsert' => 'Tipe HP diperbarui',
+            'pelanggan.upsert' => 'Data pelanggan diperbarui',
+            'servis.update' => 'Status servis diubah',
+            'servis.estimasi' => 'Estimasi servis dikirim',
+            'transaksi.pos' => 'Transaksi kasir dikirim',
+            'transaksi.pos_cloud' => 'Transaksi toko diterima cloud',
+            'transaksi.void' => 'Transaksi dibatalkan',
+            'notifikasi_keluar.upsert' => 'Notifikasi keluar dicatat',
+            'stok.mutasi' => 'Perubahan stok',
+            'stok.snapshot' => 'Stok keseluruhan',
+            'order.online_new' => 'Pesanan online baru',
+            'order.online_paid' => 'Pesanan online lunas',
+            'order.online_status' => 'Status pesanan online berubah',
+            'jurnal.upsert' => 'Jurnal akuntansi diperbarui',
+            'user.upsert' => 'Akun pengguna diperbarui',
+            'cabang.upsert' => 'Data cabang diperbarui',
+            'media.upload' => 'Foto produk diunggah',
+            'media.delete' => 'Foto produk dihapus',
+            'web_konsumen_settings.upsert' => 'Pengaturan toko online diubah',
+            'audit_logs.upsert' => 'Log aktivitas dikirim',
+            'harga_tier.upsert' => 'Harga bertingkat diperbarui',
+            'brand.upsert' => 'Brand produk diperbarui',
+            'kategori.upsert' => 'Kategori produk diperbarui',
+            'satuan.upsert' => 'Satuan produk diperbarui',
+            'kualitas.upsert' => 'Grade kualitas diperbarui',
+        ];
+
+        if (isset($peta[$event])) {
+            return $peta[$event];
+        }
+
+        return 'Perubahan '.Str::replace(['.', '_'], ' ', $event);
+    }
+
+    /** Nama entitas tanpa nama class PHP. */
+    private function labelEntity(string $type, mixed $id): string
+    {
+        $nama = class_basename($type) ?: $type;
+        $peta = [
+            'Produk' => 'Produk',
+            'SkuVariant' => 'Varian produk',
+            'TiketServis' => 'Tiket servis',
+            'Transaksi' => 'Transaksi',
+            'NotifikasiKeluar' => 'Notifikasi',
+            'JurnalHeader' => 'Jurnal',
+            'Pelanggan' => 'Pelanggan',
+            'User' => 'Pengguna',
+            'StokItem' => 'Stok',
+            'OrderOnline' => 'Pesanan online',
+        ];
+
+        return ($peta[$nama] ?? Str::headline($nama)).' #'.$id;
+    }
+
+    private function labelStatus(string $status): string
+    {
+        return match ($status) {
+            'synced' => 'Tersinkron',
+            'processed' => 'Sudah diproses',
+            'pending' => 'Menunggu dikirim',
+            'processing' => 'Sedang diproses',
+            'failed', 'error' => 'Gagal',
+            default => Str::ucfirst($status),
+        };
+    }
+
+    private function waktuRelatif(mixed $timestamp): string
+    {
+        if (! $timestamp) {
+            return '-';
+        }
+
+        try {
+            return Carbon::parse((string) $timestamp)->diffForHumans();
+        } catch (\Throwable) {
+            return '-';
+        }
+    }
+
+    /** Saran perbaikan singkat untuk error yang paling sering muncul. */
+    private function saranError(string $error): string
+    {
+        if ($error === '') {
+            return '';
+        }
+
+        $aturan = [
+            'Disk got full' => 'Disk server penuh. Bersihkan file sementara / backup lama.',
+            'No space left' => 'Disk server penuh. Bersihkan file sementara / backup lama.',
+            'MISCONF Redis' => 'Redis gagal menyimpan data. Cek disk & service Redis.',
+            'Unknown column' => 'Struktur database antar node belum sama. Jalankan migrate di node tujuan.',
+            'Duplicate entry' => 'Data sudah ada di tujuan. Biasanya aman, tapi cek apakah isinya sudah sesuai.',
+            'Referensi relasi' => 'Data induk belum tersedia di tujuan. Event akan dicoba lagi setelah data induk masuk.',
+            'foreign key constraint' => 'Data yang terkait belum ada di tujuan. Periksa urutan sinkronisasi.',
+            'SQLSTATE' => 'Ada masalah query di database tujuan. Periksa log aplikasi.',
+        ];
+
+        foreach ($aturan as $kunci => $saran) {
+            if (stripos($error, $kunci) !== false) {
+                return $saran;
+            }
+        }
+
+        return 'Periksa log aplikasi pada node tujuan untuk detail teknis.';
+    }
+
+    private function ringkasanKeluar(mixed $row): string
+    {
+        $event = $this->labelEvent((string) $row->event_type);
+        $entitas = $this->labelEntity((string) $row->entity_type, $row->entity_id);
+        $status = $this->labelStatus((string) $row->status);
+
+        return "Perubahan {$event} untuk {$entitas} dikirim dari node ini ke cloud. Status: {$status}.";
+    }
+
+    private function ringkasanMasuk(mixed $row): string
+    {
+        $event = $this->labelEvent((string) $row->event_type);
+        $sumber = (string) $row->source_node;
+        $status = $this->labelStatus((string) $row->status);
+
+        return "Cloud menerima {$event} dari client {$sumber}. Status: {$status}.";
     }
 
     /** Payload bisa berisi base64 gambar besar — batasi tampilan panel. */
