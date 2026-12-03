@@ -38,19 +38,13 @@
         $lebarByte = $lebarKertas === '80mm' ? '80' : '58';
         $fontMode = (string) ($printerForm['struk_font_size'] ?? 'small');
         $fontByte = $fontMode === 'normal' ? 'normal' : 'small';
-        $presetAktif = null;
-        foreach ($strukPresets as $presetKey => $presetItem) {
-            if ($presetItem['width'] === $lebarKertas && $presetItem['font'] === $fontMode) {
-                $presetAktif = $presetKey;
-                break;
-            }
-        }
+        $presetAktif = $strukForm['preset'] ?? null;
     @endphp
 
     <div class="mt-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
         <p class="text-xs font-bold text-white mb-0.5">Model Template Struk</p>
-        <p class="text-[10px] text-ink-400 mb-2">Klik model → lebar & kepadatan terisi otomatis. Lalu simpan.</p>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <p class="text-[10px] text-ink-400 mb-2">Pilih model → lebar, kepadatan, dan isi struk terisi otomatis. Bisa diubah lagi menjadi Adat. Simpan lewat <strong class="text-white">Simpan Template Struk</strong>.</p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
             @foreach($strukPresets as $presetKey => $presetItem)
                 <button type="button" wire:click="terapkanPresetStruk('{{ $presetKey }}')"
                         class="p-2.5 rounded-xl border text-left cursor-pointer transition {{ $presetAktif === $presetKey ? 'border-up-mint bg-up-mint/10' : 'border-white/10 hover:border-white/25' }}">
@@ -59,8 +53,8 @@
                 </button>
             @endforeach
         </div>
-        @if($presetAktif === null)
-            <p class="text-[10px] text-up-amber mt-2">Model saat ini: <strong>Adat</strong> (lebar/kepadatan diubah manual).</p>
+        @if(in_array($presetAktif, [null, '', 'adat'], true))
+            <p class="text-[10px] text-up-amber mt-2">Model saat ini: <strong>Adat</strong> — pengaturan diubah manual.</p>
         @endif
     </div>
 

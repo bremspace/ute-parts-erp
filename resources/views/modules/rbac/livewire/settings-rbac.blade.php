@@ -1174,6 +1174,28 @@
                     <div class="lg:col-span-7 space-y-6">
                         <x-prism.glass-card title="Pengaturan Template Struk & Faktur" subtitle="Kustomisasi identitas toko, rincian faktur, QR code retur garansi, dan ketentuan">
                             <form wire:submit.prevent="simpanTemplateStruk" class="space-y-5">
+                                <!-- Preset desain -->
+                                <div class="p-3.5 rounded-2xl bg-up-primary/[0.06] border border-up-primary/25 space-y-2.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <p class="text-xs font-bold text-white">Preset Desain Struk</p>
+                                            <p class="text-[10px] text-ink-400">Pilih model → semua pengaturan terisi otomatis. Setelah itu boleh diedit lagi (mode <strong class="text-white">Adat</strong>).</p>
+                                        </div>
+                                        @if(($strukForm['preset'] ?? '') === 'adat')
+                                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-up-amber/15 text-up-amber border border-up-amber/25">ADAT / KUSTOM</span>
+                                        @endif
+                                    </div>
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                        @foreach($strukPresets as $presetKey => $presetItem)
+                                            <button type="button" wire:click="terapkanPresetStruk('{{ $presetKey }}')"
+                                                    class="p-2.5 rounded-xl border text-left cursor-pointer transition {{ ($strukForm['preset'] ?? '') === $presetKey ? 'border-up-mint bg-up-mint/10' : 'border-white/10 hover:border-white/25' }}">
+                                                <span class="block text-[11px] font-bold text-white">{{ $presetItem['label'] }}</span>
+                                                <span class="block text-[10px] text-ink-400 mt-0.5 leading-snug">{{ $presetItem['ket'] }}</span>
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                </div>
+
                                 <!-- Bagian 1: Header Toko -->
                                 <div class="space-y-3">
                                     <h4 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
