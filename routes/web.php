@@ -657,6 +657,8 @@ Route::post('/daftar-pelanggan', function (Request $request) {
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'konsent.required' => 'Anda harus menyetujui Kebijakan Privasi.',
+            'konsent.accepted' => 'Anda harus menyetujui Kebijakan Privasi.',
         ]);
 
         $data = $request->only([
