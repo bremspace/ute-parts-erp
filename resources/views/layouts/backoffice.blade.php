@@ -268,6 +268,13 @@
                                 <span>Riwayat Transaksi</span>
                             </a>
                         @endcanany
+
+                        @can('laporan.konsolidasi')
+                            <a href="/app/pos/semua-transaksi" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors {{ request()->is('app/pos/semua-transaksi*') ? 'bg-up-primary text-white shadow-sm shadow-up-primary/30 font-semibold' : 'text-ink-400 hover:text-ink-900 hover:bg-black/5 dark:hover:text-white dark:hover:bg-white/5' }}">
+                                <span class="w-1.5 h-1.5 rounded-full {{ request()->is('app/pos/semua-transaksi*') ? 'bg-white' : 'bg-up-mint/60' }}"></span>
+                                <span>Semua Transaksi (Baca Saja)</span>
+                            </a>
+                        @endcan
                     </div>
                 </div>
                 @endcanany
@@ -747,6 +754,7 @@
                         if (! $resolvedHeader || $resolvedHeader === 'ERP') {
                             $resolvedHeader = match (true) {
                                 request()->is('app/dashboard*') => 'Dashboard',
+                                request()->is('app/pos/semua-transaksi*') => 'Semua Transaksi (Baca Saja)',
                                 request()->is('app/pos/riwayat*') => 'Riwayat Transaksi',
                                 request()->is('app/pos/pesanan-online*') => 'Pesanan Online',
                                 request()->is('app/pos/retur*') => 'Retur Konsumen',

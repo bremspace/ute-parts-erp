@@ -42,6 +42,7 @@ use App\Modules\Pos\Livewire\PesananOnlineIndex;
 use App\Modules\Pos\Livewire\PosKasir;
 use App\Modules\Pos\Livewire\ReturPenjualanIndex;
 use App\Modules\Pos\Livewire\RiwayatTransaksiIndex;
+use App\Modules\Pos\Livewire\SemuaTransaksi;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Pos\Services\StrukTransaksiService;
 use App\Modules\Rbac\Controllers\RbacController;
@@ -1084,6 +1085,11 @@ Route::prefix('app')->middleware(['auth', 'cabang.selected', 'setup.completed'])
     Route::get('/pos/riwayat', RiwayatTransaksiIndex::class)
         ->name('pos.riwayat')
         ->middleware('permission:pos.view|pos.view-own|servis.view');
+
+    // [READ-ONLY] Gabungan transaksi semua cabang — tidak mengubah session cabang aktif.
+    Route::get('/pos/semua-transaksi', SemuaTransaksi::class)
+        ->name('pos.semua-transaksi')
+        ->middleware('permission:laporan.konsolidasi');
 
     // [Permalink Tab Riwayat Transaksi]
     Route::get('/pos/riwayat/{tab}', RiwayatTransaksiIndex::class)
