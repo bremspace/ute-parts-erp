@@ -90,9 +90,10 @@ class ProdukService
         ?int $supplierId = null,
         array $barcodeAlt = [],
         string $opsiSku = 'otomatis',
-        ?string $ikon = null
+        ?string $ikon = null,
+        ?float $berat = null
     ): Produk {
-        return DB::transaction(function () use ($nama, $kategori, $brand, $model, $kondisi, $hargaBeli, $hargaJual, $sku, $gudangId, $stokAwal, $stokMinimum, $userId, $brandId, $kualitasId, $satuanKode, $tipeHpIds, $hargaTier, $hargaFleksibel, $sn, $kategoriId, $foto, $deskripsi, $produkKompatibelIds, $abcClass, $reorderPoint, $minStock, $maxStock, $isOndemand, $barcode, $metodeHargaBeli, $marginPersen, $rakId, $multiSatuan, $supplierId, $barcodeAlt, $opsiSku, $ikon) {
+        return DB::transaction(function () use ($nama, $kategori, $brand, $model, $kondisi, $hargaBeli, $hargaJual, $sku, $gudangId, $stokAwal, $stokMinimum, $userId, $brandId, $kualitasId, $satuanKode, $tipeHpIds, $hargaTier, $hargaFleksibel, $sn, $kategoriId, $foto, $deskripsi, $produkKompatibelIds, $abcClass, $reorderPoint, $minStock, $maxStock, $isOndemand, $barcode, $metodeHargaBeli, $marginPersen, $rakId, $multiSatuan, $supplierId, $barcodeAlt, $opsiSku, $ikon, $berat) {
             $satuan = $satuanKode ?: 'pcs';
             $satuanRef = $satuanKode ? SatuanUnit::where('kode', $satuanKode)->first() : null;
             if ($satuanKode && ! $satuanRef) {
@@ -181,6 +182,7 @@ class ProdukService
                 'kompatibilitas_hp' => ! empty($kompatibilitasHp) ? $kompatibilitasHp : null,
                 'kondisi' => ! empty($kondisi) ? trim($kondisi) : 'baru',
                 'satuan' => $satuan,
+                'berat' => $berat,
                 'harga_beli' => $hargaBeli,
                 'metode_harga_beli' => in_array($metodeHargaBeli, ['manual', 'average', 'tertinggi'], true) ? $metodeHargaBeli : 'manual',
                 'harga_jual_retail' => $hargaJual,
@@ -325,9 +327,10 @@ class ProdukService
         ?string $sku = null,
         ?array $barcodeAlt = null,
         ?string $opsiSku = null,
-        ?string $ikon = null
+        ?string $ikon = null,
+        ?float $berat = null
     ): Produk {
-        return DB::transaction(function () use ($produkId, $nama, $kategori, $brand, $model, $kondisi, $hargaBeli, $hargaJual, $brandId, $kualitasId, $satuanKode, $tipeHpIds, $hargaTier, $hargaFleksibel, $sn, $kategoriId, $foto, $deskripsi, $produkKompatibelIds, $abcClass, $reorderPoint, $minStock, $maxStock, $isOndemand, $barcode, $metodeHargaBeli, $marginPersen, $multiSatuan, $supplierId, $sku, $barcodeAlt, $opsiSku, $ikon) {
+        return DB::transaction(function () use ($produkId, $nama, $kategori, $brand, $model, $kondisi, $hargaBeli, $hargaJual, $brandId, $kualitasId, $satuanKode, $tipeHpIds, $hargaTier, $hargaFleksibel, $sn, $kategoriId, $foto, $deskripsi, $produkKompatibelIds, $abcClass, $reorderPoint, $minStock, $maxStock, $isOndemand, $barcode, $metodeHargaBeli, $marginPersen, $multiSatuan, $supplierId, $sku, $barcodeAlt, $opsiSku, $ikon, $berat) {
             $produk = Produk::findOrFail($produkId);
 
             $oldGambar = $produk->gambar;
@@ -408,6 +411,7 @@ class ProdukService
                 'kompatibilitas_hp' => ! empty($kompatibilitasHp) ? $kompatibilitasHp : null,
                 'kondisi' => ! empty($kondisi) ? trim($kondisi) : 'baru',
                 'satuan' => $satuan,
+                'berat' => $berat,
                 'harga_beli' => $hargaBeli,
                 'metode_harga_beli' => $metodeHargaBeli !== null && in_array($metodeHargaBeli, ['manual', 'average', 'tertinggi'], true) ? $metodeHargaBeli : $produk->metode_harga_beli,
                 'harga_jual_retail' => $hargaJual,
