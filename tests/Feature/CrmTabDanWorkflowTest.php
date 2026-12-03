@@ -119,4 +119,25 @@ class CrmTabDanWorkflowTest extends TestCase
         $this->assertNull($pelanggan->tier_membership_id);
         $this->assertSame('nonaktif', $pelanggan->status);
     }
+
+    public function test_approval_pelanggan_pending_tanpa_approval_request(): void
+    {
+        $this->admin->givePermissionTo('crm.edit');
+
+        $pelanggan = Pelanggan::create([
+            'cabang_id' => $this->cabang->id,
+            'nama' => 'Member Pending',
+            'telepon' => '081277776666',
+            'status' => 'pending',
+        ]);
+
+        Livewire::test(CrmDashboard::class)
+            ->assertSee('PENDING APPROVAL')
+            ->assertSee('Setujui')
+            ->call('prosesApprovalPelanggan', $pelanggan->id, 'aktif')
+            ->assertDispatched('alert');
+
+        $pelanggan->refresh();
+        $this->assertSame('aktif', $pelanggan->status);
+    }
 }

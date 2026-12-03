@@ -1001,6 +1001,15 @@
                         </label>
                     @endforeach
                 </div>
+                <div class="pt-3 border-t border-up-border">
+                    <label class="block text-xs font-semibold text-up-text-secondary mb-1">Mode kolom <strong class="text-up-text">stok_awal</strong></label>
+                    <select wire:model="importStockMode" class="w-full px-3 py-2.5 rounded-xl bg-up-bg-muted border border-up-border text-xs text-up-text">
+                        <option value="tambah">Tambahkan ke stok lama</option>
+                        <option value="set">Set stok ke angka ini (timpa)</option>
+                        <option value="skip">Lewati stok</option>
+                    </select>
+                    <p class="text-[11px] text-up-text-muted mt-1">Pilih <strong class="text-up-text">Set</strong> kalau angka di Excel adalah stok akhir yang diinginkan.</p>
+                </div>
             </div>
         @endif
 

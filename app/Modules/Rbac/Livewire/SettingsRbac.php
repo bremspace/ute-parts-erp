@@ -26,6 +26,7 @@ use App\Modules\Rbac\Services\NetworkManagementService;
 use App\Modules\Reseller\Models\SkemaKomisi;
 use App\Modules\Servis\Models\JenisServis;
 use App\Modules\Sync\Providers\SyncServiceProvider;
+use App\Modules\Sync\Services\HybridSyncOutboxService;
 use App\Modules\Wms\Exports\AtributProdukExport;
 use App\Modules\Wms\Models\Brand;
 use App\Modules\Wms\Models\Gudang;
@@ -4086,6 +4087,18 @@ class SettingsRbac extends Component
         $this->showRoleModal = true;
     }
 
+    private function sinkronRole(Role $role, bool $deleted = false): void
+    {
+        app(HybridSyncOutboxService::class)->enqueue('role.upsert', $role, [
+            'id' => $role->id,
+            'name' => $role->name,
+            'guard_name' => $role->guard_name,
+            'permissions' => $deleted ? [] : $role->permissions()->pluck('name')->all(),
+            'deleted' => $deleted,
+            'updated_at' => now()->toIso8601String(),
+        ]);
+    }
+
     public function saveRoleBaru()
     {
         if (! $this->boleh('user.create', 'Anda tidak memiliki izin membuat role baru.')) {
@@ -4100,11 +4113,12 @@ class SettingsRbac extends Component
             'roleBaruNama.unique' => 'Nama role sudah terdaftar.',
         ]);
 
-        $role = Role::create(['name' => $this->roleBaruNama, 'guard_name' => 'web']);
+        $role = Role::query()->create(['name' => $this->roleBaruNama, 'guard_name' => 'web']);
         if (! empty($this->roleBaruPermissions)) {
             $role->syncPermissions($this->roleBaruPermissions);
         }
 
+        $this->sinkronRole($role);
         app(AuditService::class)->catat('Role', 'create', $role->id, "Role {$role->name} dibuat");
 
         $this->showRoleModal = false;
@@ -4137,6 +4151,7 @@ class SettingsRbac extends Component
         }
 
         $roleName = $role->name;
+        $this->sinkronRole($role, true);
         $role->delete();
         app(AuditService::class)->catat('Role', 'delete', $roleId, "Role {$roleName} dihapus");
         $this->dispatch('alert', ['type' => 'success', 'message' => "Role '{$roleName}' berhasil dihapus."]);
@@ -4165,6 +4180,7 @@ class SettingsRbac extends Component
         }
 
         $role->syncPermissions($this->editRolePermissions);
+        $this->sinkronRole($role);
         app(AuditService::class)->catat('Role', 'update', $role->id, "Permission role {$role->name} diperbarui");
 
         $this->editRoleId = null;

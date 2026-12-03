@@ -1106,7 +1106,7 @@ class WmsController extends Controller
         ]);
 
         try {
-            $path = $request->file('file')->store('import-tmp');
+            $path = $request->file('file')->store('import-tmp', 'local');
             $realPath = Storage::disk('local')->path($path);
             $hasil = app(ImportProdukService::class)->preview($realPath);
             Storage::disk('local')->delete($path);
@@ -1127,7 +1127,7 @@ class WmsController extends Controller
         ]);
 
         try {
-            $path = $request->file('file')->store('import-tmp');
+            $path = $request->file('file')->store('import-tmp', 'local');
 
             $log = ImportLog::create([
                 'tipe' => 'produk_excel',

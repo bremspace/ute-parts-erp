@@ -14,7 +14,7 @@ VPS_HOST
 ```
 - **Secret:**
 ```text
-66.42.48.27
+<IP_VPS>
 ```
 
 ---
@@ -36,24 +36,13 @@ root
 ```text
 VPS_SSH_PRIVATE_KEY
 ```
-- **Pilihan A (Decode instan via base64):**
-Salin teks ter-encode base64 berikut:
-```text
-LS0tLS1CRUdJTiBPUEVOU1NIIFBSSVZBVEUgS0VZLS0tLS0KYjNCbGJuTnphQzFyWlhrdGRqRUFBQUFBQkc1dmJtVUFBQUFFYm05dVpRQUFBQUFBQUFBQkFBQUFNd0FBQUF0emMyZ3RaVwpReU5UVXhPUUFBQUNDdUdmaHJpQlhKYk1sd1Bvc1dBdGh1T2FpcStmMXZKM0thbitnTjdTUkZlZ0FBQUtDTG9laC9pNkhvCmZ3QUFBQXR6YzJndFpXUXlOVFV4T1FBQUFDQ3VHZmhyaUJYSmJNbHdQb3NXQXRodU9haXErZjF2SjNLYW4rZ043U1JGZWcKQUFBRUNEdzdtRStwZG9xbEs1L0tVOC9ra0JwbXlhbFptSFpkNStuSFlySmtaa3c2NForR3VJRmNsc3lYQStpeFlDMkc0NQpxS3I1L1c4bmNwcWY2QTN0SkVWNkFBQUFHblYwWlMxd1lYSjBjeTFrWlhCc2IzbEFUbVYzTFdsdVpISmhBUUlECi0tLS0tRU5EIE9QRU5TU0ggUFJJVkFURSBLRVktLS0tLQo=
-```
-Lalu decode di komputer Anda (misal via web `base64decode.org` atau terminal `base64 -d`) dan tempelkan hasilnya ke form Secret.
+**Jangan simpan kunci privat di repositori.** Kunci yang sebelumnya tercatat di dokumen ini sudah exposure di history publik dan wajib dianggap bocor.
 
-- **Pilihan B (Bentuk Teks Asli Langsung):**
-```text
-[BEGIN_OPENSSH_KEY]
-b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
-QyNTUxOQAAACCuGfhriBXJbMlwPosWAthuOaiq+f1vJ3Kan+gN7SRFegAAAKCLoeh/i6Ho
-fwAAAAtzc2gtZWQyNTUxOQAAACCuGfhriBXJbMlwPosWAthuOaiq+f1vJ3Kan+gN7SRFeg
-AAAECDw7mE+pdoqlK5/KU8/kkBpmyalZmHZd5+nHYrJkZkw64Z+GuIFclsyXA+ixYC2G45
-qKr5/W8ncpqf6A3tJEV6AAAAGnV0ZS1wYXJ0cy1kZXBsb3lATmV3LWluZHJhAQID
-[END_OPENSSH_KEY]
-```
-*(Ganti tanda kurung siku `[BEGIN_OPENSSH_KEY]` menjadi `-----BEGIN OPENSSH PRIVATE KEY-----` dan `[END_OPENSSH_KEY]` menjadi `-----END OPENSSH PRIVATE KEY-----` saat menempel ke GitHub Secret).*
+Langkah wajib:
+1. Buat pasangan kunci baru khusus CI (`ssh-keygen -t ed25519 -C "ci-deploy"`).
+2. Hapus public key lama dari `authorized_keys` VPS, lalu pasang public key baru.
+3. Simpan **private key baru** hanya sebagai GitHub Secret `VPS_SSH_PRIVATE_KEY` — jangan pernah di-commit.
+4. Rotasi secret `VPS_SSH_PRIVATE_KEY` lama dan, bila bisa, purge history repo (`git filter-repo`/BFG).
 
 ---
 

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Akunting\Models\AkunCOA;
+use App\Modules\Pos\Models\HargaTier;
 use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Wms\Livewire\ImportExportPage;
 use App\Modules\Wms\Models\Gudang;
@@ -12,6 +13,7 @@ use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\Rak;
 use App\Modules\Wms\Models\SatuanUnit;
 use App\Modules\Wms\Models\SkuVariant;
+use App\Modules\Wms\Models\StokItem;
 use App\Modules\Wms\Services\ImportProdukService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -254,5 +256,114 @@ class CustomImportMasterProdukTest extends TestCase
         // Verifikasi tombol Ubah Pemetaan Kolom dapat kembali ke mapping
         $component->call('backToMapping')
             ->assertSet('importStep', 'mapping');
+    }
+
+    public function test_overwrite_columns_hanya_stok_awal_tidak_menimpa_nama_harga_dan_tier(): void
+    {
+        $mapping = [
+            'col_0' => 'sku',
+            'col_1' => 'nama',
+            'col_2' => 'harga_jual',
+            'col_3' => 'stok_awal',
+        ];
+
+        $commit = function (string $nama, int $harga, int $stok, array $overwrite = []) use ($mapping): array {
+            $tmpFile = tempnam(sys_get_temp_dir(), 'stok_only_').'.csv';
+            file_put_contents($tmpFile, "PartNumber,ItemName,SellPrice,Qty\nSTOK-ONLY-01,{$nama},{$harga},{$stok}\n");
+
+            $log = ImportLog::create([
+                'tipe' => 'produk_excel',
+                'nama_file' => 'stok_only.csv',
+                'status' => 'proses',
+                'user_id' => $this->admin->id,
+                'total_baris' => 1,
+            ]);
+
+            $result = $this->service->commit(
+                filePath: $tmpFile,
+                importLogId: $log->id,
+                userId: $this->admin->id,
+                aksiKemiripan: [],
+                resolusiDuplikat: ['*' => 'timpa_update'],
+                threshold: 99,
+                resolusiBarcode: [],
+                resolusiErrorBaris: [],
+                cabangId: $this->cabang->id,
+                columnMapping: $mapping,
+                defaultGudangId: $this->gudang->id,
+                importOverwriteColumns: $overwrite,
+            );
+
+            @unlink($tmpFile);
+
+            return $result;
+        };
+
+        $this->assertEquals(1, $commit('Nama Lama', 100000, 2)['sukses']);
+        $this->assertEquals(1, $commit('Nama Baru', 200000, 3, ['stok_awal'])['sukses']);
+
+        $produk = Produk::whereHas('skuVariants', fn ($q) => $q->where('sku', 'STOK-ONLY-01'))->first();
+        $this->assertNotNull($produk);
+        $this->assertSame('Nama Lama', $produk->nama);
+
+        $variant = SkuVariant::where('sku', 'STOK-ONLY-01')->first();
+        $this->assertEquals(100000, $variant->harga_jual_retail);
+        $this->assertEquals(
+            100000,
+            HargaTier::where('produk_id', $produk->id)->where('tipe_konsumen', 'retail')->value('harga')
+        );
+        $this->assertEquals(5, StokItem::where('produk_id', $produk->id)->sum('jumlah'));
+    }
+
+    public function test_mode_stok_set_dan_skip(): void
+    {
+        $mapping = [
+            'col_0' => 'sku',
+            'col_1' => 'nama',
+            'col_2' => 'harga_jual',
+            'col_3' => 'stok_awal',
+        ];
+
+        $commit = function (int $stok, string $mode) use ($mapping): array {
+            $tmpFile = tempnam(sys_get_temp_dir(), 'stok_mode_').'.csv';
+            file_put_contents($tmpFile, "PartNumber,ItemName,SellPrice,Qty\nSTOK-MODE-01,Produk Mode,100000,{$stok}\n");
+
+            $log = ImportLog::create([
+                'tipe' => 'produk_excel',
+                'nama_file' => 'stok_mode.csv',
+                'status' => 'proses',
+                'user_id' => $this->admin->id,
+                'total_baris' => 1,
+            ]);
+
+            $result = $this->service->commit(
+                filePath: $tmpFile,
+                importLogId: $log->id,
+                userId: $this->admin->id,
+                aksiKemiripan: [],
+                resolusiDuplikat: ['*' => 'timpa_update'],
+                threshold: 99,
+                resolusiBarcode: [],
+                resolusiErrorBaris: [],
+                cabangId: $this->cabang->id,
+                columnMapping: $mapping,
+                defaultGudangId: $this->gudang->id,
+                importOverwriteColumns: ['stok_awal'],
+                stockMode: $mode,
+            );
+
+            @unlink($tmpFile);
+
+            return $result;
+        };
+
+        $this->assertEquals(1, $commit(10, 'tambah')['sukses']);
+        $this->assertEquals(1, $commit(4, 'set')['sukses']);
+
+        $produk = Produk::whereHas('skuVariants', fn ($q) => $q->where('sku', 'STOK-MODE-01'))->first();
+        $this->assertEquals(4, StokItem::where('produk_id', $produk->id)->sum('jumlah'));
+
+        $this->assertEquals(1, $commit(9, 'skip')['sukses']);
+        $this->assertEquals(4, StokItem::where('produk_id', $produk->id)->sum('jumlah'));
     }
 }

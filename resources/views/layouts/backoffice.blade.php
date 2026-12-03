@@ -283,6 +283,7 @@
                                 <span>Riwayat Transaksi</span>
                             </a>
                         @endcanany
+
                     </div>
                 </div>
                 @endcanany
@@ -762,6 +763,7 @@
                         if (! $resolvedHeader || $resolvedHeader === 'ERP') {
                             $resolvedHeader = match (true) {
                                 request()->is('app/dashboard*') => 'Dashboard',
+                                request()->is('app/pos/semua-transaksi*') => 'Semua Transaksi (Baca Saja)',
                                 request()->is('app/pos/riwayat*') => 'Riwayat Transaksi',
                                 request()->is('app/pos/pesanan-online*') => 'Pesanan Online',
                                 request()->is('app/pos/retur*') => 'Retur Konsumen',
@@ -824,15 +826,17 @@
                         <span class="hidden xl:inline text-xs font-semibold">DB Online</span>
                     </div>
 
-                    {{-- Atur Rak dipindah ke baris atas supaya selalu reachable --}}
-                    @canany(['pengaturan.manage', 'user.view'])
-                        <a href="/app/pengaturan?tab=cabang" wire:navigate
-                           class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] text-[var(--up-text-main)] text-[11px] font-bold hover:border-[var(--up-primary)] transition cursor-pointer whitespace-nowrap"
-                           title="Kelola Lokasi Rak di Pengaturan">
-                            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M7 6v12M17 6v12"/></svg>
-                            <span>Atur Rak</span>
-                        </a>
-                    @endcanany
+                    {{-- Atur Rak hanya relevan di halaman master produk --}}
+                    @if(request()->is('app/wms/produk*'))
+                        @canany(['pengaturan.manage', 'user.view'])
+                            <a href="/app/pengaturan?tab=cabang" wire:navigate
+                               class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] text-[var(--up-text-main)] text-[11px] font-bold hover:border-[var(--up-primary)] transition cursor-pointer whitespace-nowrap"
+                               title="Kelola Lokasi Rak di Pengaturan">
+                                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M7 6v12M17 6v12"/></svg>
+                                <span>Atur Rak</span>
+                            </a>
+                        @endcanany
+                    @endif
 
                     @can('wms.create')
                         @if(request()->is('app/wms/produk*'))
@@ -1128,6 +1132,17 @@
                         <span x-show="switchingBranch === {{ $cb->id }}" class="text-[11px] text-up-amber font-bold mt-1 block">Beralih...</span>
                     </button>
                 @endforeach
+
+                @can('laporan.konsolidasi')
+                    <a href="/app/pos/semua-transaksi"
+                       class="w-full block text-left px-4 py-3 rounded-xl border border-up-mint/30 bg-up-mint/[0.07] hover:bg-up-mint/[0.14] transition-colors">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-ink-900 dark:text-white">Semua Cabang</span>
+                            <span class="text-[10px] font-mono font-bold text-up-mint">BACA SAJA</span>
+                        </div>
+                        <span class="text-[11px] text-ink-400 block mt-0.5">Lihat semua transaksi di node ini. Cabang aktif tidak berubah.</span>
+                    </a>
+                @endcan
             </div>
         </div>
     </div>

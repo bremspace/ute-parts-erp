@@ -175,6 +175,23 @@
                                 :style="`top: ${top}px; right: ${right}px;`"
                                 class="fixed z-[120] w-48 origin-top-right rounded-xl bg-up-bg-surface border border-up-border shadow-2xl py-1.5 text-left"
                             >
+                                @if($c->status === 'pending' && (isSuperAdminOrOwner() || auth()->user()?->can('crm.edit')))
+                                    <button type="button"
+                                            wire:click="prosesApprovalPelanggan({{ $c->id }}, 'aktif')"
+                                            wire:confirm="Setujui pelanggan '{{ $c->nama }}'? Akun akan aktif dan bisa dipakai di POS/Servis."
+                                            @click="menuOpen = false"
+                                            class="w-full px-3.5 py-2 text-xs font-semibold text-up-mint hover:bg-up-bg-hover flex items-center gap-2 transition-colors cursor-pointer">
+                                        <span>✓ Setujui Pelanggan</span>
+                                    </button>
+                                    <button type="button"
+                                            wire:click="prosesApprovalPelanggan({{ $c->id }}, 'ditolak')"
+                                            wire:confirm="Tolak pendaftaran pelanggan '{{ $c->nama }}'?"
+                                            @click="menuOpen = false"
+                                            class="w-full px-3.5 py-2 text-xs font-semibold text-up-red hover:bg-up-bg-hover flex items-center gap-2 transition-colors cursor-pointer">
+                                        <span>✕ Tolak Pelanggan</span>
+                                    </button>
+                                @endif
+
                                 @if(!empty($c->telepon))
                                     <button type="button"
                                             wire:click="kirimDataWa({{ $c->id }})"

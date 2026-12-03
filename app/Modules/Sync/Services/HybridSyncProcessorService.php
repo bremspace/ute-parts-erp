@@ -55,6 +55,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class HybridSyncProcessorService
@@ -237,6 +238,7 @@ class HybridSyncProcessorService
         match ($eventType) {
             'transaksi.pos' => $this->upsertSyncedPosTransaction($payload, false),
             'user.upsert' => $this->handleUserUpsert($payload),
+            'role.upsert' => $this->handleRoleUpsert($payload),
             'transaksi.void' => $this->handleTransaksiVoid($payload),
             'stok.mutasi' => $this->handleStokMutasi($payload),
             'stok.snapshot' => $this->handleStokSnapshot($payload),
@@ -493,6 +495,7 @@ class HybridSyncProcessorService
             'order.online_status' => $this->handleOrderOnlineStatus($payload),
             'transaksi.pos_cloud' => $this->upsertSyncedPosTransaction($payload, empty($payload['seed_mode'])),
             'user.upsert' => $this->handleUserUpsert($payload),
+            'role.upsert' => $this->handleRoleUpsert($payload),
             'transaksi.void' => $this->handleTransaksiVoid($payload),
             'stok.mutasi' => $this->handleStokMutasi($payload),
             'stok.snapshot' => $this->handleStokSnapshot($payload),
@@ -1612,10 +1615,71 @@ class HybridSyncProcessorService
      * Password hash ikut disalin supaya akun bisa login di kedua node,
      * tetapi 2FA/remember_token/token tidak pernah dikirim.
      */
+    protected function handleRoleUpsert(array $payload): void
+    {
+        $name = trim((string) ($payload['name'] ?? ''));
+        $guard = trim((string) ($payload['guard_name'] ?? 'web')) ?: 'web';
+        if ($name === '') {
+            return;
+        }
+
+        $role = Role::where('name', $name)->where('guard_name', $guard)->first();
+
+        if (! empty($payload['deleted'])) {
+            if (! $role) {
+                return;
+            }
+
+            // Anti-lockout: role admin utama yang masih dipakai tidak dihapus.
+            if (in_array($name, ['super-admin', 'owner'], true) && $role->users()->exists()) {
+                Log::warning('Sinkron role dilewati: role admin utama masih digunakan', ['role' => $name]);
+
+                return;
+            }
+
+            DB::table('role_has_permissions')->where('role_id', $role->id)->delete();
+            DB::table('model_has_roles')->where('role_id', $role->id)->delete();
+            $role->delete();
+
+            return;
+        }
+
+        if (! $role) {
+            $role = Role::create(['name' => $name, 'guard_name' => $guard]);
+        }
+
+        $permissions = is_array($payload['permissions'] ?? null) ? $payload['permissions'] : [];
+        $ids = [];
+        foreach ($permissions as $permissionName) {
+            $permissionName = trim((string) $permissionName);
+            if ($permissionName !== '') {
+                $ids[] = Permission::firstOrCreate([
+                    'name' => $permissionName,
+                    'guard_name' => $guard,
+                ])->id;
+            }
+        }
+        $role->syncPermissions($ids);
+    }
+
     protected function handleUserUpsert(array $payload): void
     {
         $email = strtolower(trim((string) ($payload['email'] ?? '')));
         if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        if (! empty($payload['deleted'])) {
+            $user = User::where('email', $email)->first();
+            if ($user) {
+                $id = (int) $user->id;
+                DB::table('model_has_roles')->where('model_type', User::class)->where('model_id', $id)->delete();
+                DB::table('model_has_permissions')->where('model_type', User::class)->where('model_id', $id)->delete();
+                DB::table('personal_access_tokens')->where('tokenable_type', User::class)->where('tokenable_id', $id)->delete();
+                DB::table('sessions')->where('user_id', $id)->delete();
+                $user->delete();
+            }
+
             return;
         }
 

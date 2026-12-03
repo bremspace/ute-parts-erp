@@ -1638,6 +1638,19 @@ class ImportProdukService
             return $storagePrivate;
         }
 
+        try {
+            $publicPath = Storage::disk('public')->path($filePath);
+            if (file_exists($publicPath)) {
+                return $publicPath;
+            }
+        } catch (\Throwable) {
+        }
+
+        $storagePublic = storage_path('app/public/'.$filePath);
+        if (file_exists($storagePublic)) {
+            return $storagePublic;
+        }
+
         $storageApp = storage_path('app/'.$filePath);
         if (file_exists($storageApp)) {
             return $storageApp;
@@ -2860,7 +2873,7 @@ class ImportProdukService
      * - branches:chunk dipakai karena RAM 1GB — satu file besar tidak boleh jadi
      *   satu transaksi raksasa yang menahan lock (/tmp) lama.
      */
-    public function commit(string $filePath, int $importLogId, ?int $userId = null, array $aksiKemiripan = [], array $resolusiDuplikat = [], int $threshold = self::THRESHOLD_PENCOCOKAN, array $resolusiBarcode = [], array $resolusiErrorBaris = [], ?int $cabangId = null, array $columnMapping = [], ?int $defaultGudangId = null, array $importOverwriteColumns = []): array
+    public function commit(string $filePath, int $importLogId, ?int $userId = null, array $aksiKemiripan = [], array $resolusiDuplikat = [], int $threshold = self::THRESHOLD_PENCOCOKAN, array $resolusiBarcode = [], array $resolusiErrorBaris = [], ?int $cabangId = null, array $columnMapping = [], ?int $defaultGudangId = null, array $importOverwriteColumns = [], string $stockMode = 'tambah'): array
     {
         $resolvedPath = $this->resolveFilePath($filePath);
         $isCsv = in_array(strtolower(pathinfo($resolvedPath, PATHINFO_EXTENSION)), ['csv', 'txt'], true);
@@ -2916,7 +2929,7 @@ class ImportProdukService
         foreach ($this->chunkRows($rowsForCommit, $chunkSize) as $indexChunk => $chunk) {
             $lastItemChunk = ['sku' => null, 'nama' => null, 'baris' => null];
 
-            DB::transaction(function () use ($chunk, &$konteks, $importLogId, &$sukses, &$gagal, &$totalPeringatan, &$detail, &$totalStokNilai, $cabangId, $userId, $indexChunk, &$importedSkuToId, $aksiKemiripan, $resolusiDuplikat, $threshold, $chunkSize, &$lastItemChunk, $resolusiBarcode, $resolusiErrorBaris, $defaultGudangId, $importOverwriteColumns) {
+            DB::transaction(function () use ($chunk, &$konteks, $importLogId, &$sukses, &$gagal, &$totalPeringatan, &$detail, &$totalStokNilai, $cabangId, $userId, $indexChunk, &$importedSkuToId, $aksiKemiripan, $resolusiDuplikat, $threshold, $chunkSize, &$lastItemChunk, $resolusiBarcode, $resolusiErrorBaris, $defaultGudangId, $importOverwriteColumns, $stockMode) {
                 // Akumulator NILAI per chunk: jurnal di-post dalam transaksi yang
                 // SAMA dengan mutasi stok baris-baris chunk ini.
                 $nilaiChunk = 0.0;
@@ -3036,16 +3049,16 @@ class ImportProdukService
                         // [B-10f] Savepoint per baris (nested transaction): baris gagal
                         // tidak boleh meninggalkan produk/sku setengah tertulis di dalam
                         // chunk yang sama — nilai jurnal chunk tetap = mutasi utuh.
-                        $result = DB::transaction(function () use ($row, $importLogId, $userId, $aksi, $aksiDup, &$importedSkuToId, $nomorBaris, $konteks, $threshold, $cabangId, $importOverwriteColumns) {
+                        $result = DB::transaction(function () use ($row, $importLogId, $userId, $aksi, $aksiDup, &$importedSkuToId, $nomorBaris, $konteks, $threshold, $cabangId, $importOverwriteColumns, $stockMode) {
                             if ($aksiDup === 'timpa_update') {
-                                return $this->prosesTimpaUpdateBaris($row, $importLogId, $userId, $nomorBaris, $cabangId, $importOverwriteColumns);
+                                return $this->prosesTimpaUpdateBaris($row, $importLogId, $userId, $nomorBaris, $cabangId, $importOverwriteColumns, $stockMode);
                             }
 
                             if ($aksi === 'gabung') {
-                                return $this->prosesGabungBaris($row, $importLogId, $userId, $importedSkuToId, $nomorBaris, $konteks, $threshold, $cabangId);
+                                return $this->prosesGabungBaris($row, $importLogId, $userId, $importedSkuToId, $nomorBaris, $konteks, $threshold, $cabangId, $stockMode);
                             }
 
-                            return $this->prosesSatuBaris($row, $importLogId, $userId, $cabangId);
+                            return $this->prosesSatuBaris($row, $importLogId, $userId, $cabangId, $stockMode);
                         });
 
                         $sukses++;
@@ -3301,7 +3314,7 @@ class ImportProdukService
     /**
      * Proses penggabungan baris ke master produk yang sudah ada (merge varian, tipe HP, dan stok).
      */
-    protected function prosesGabungBaris(array $row, int $importLogId, ?int $userId, array &$importedSkuToId, int $nomorBaris, array $konteks, int $threshold = self::THRESHOLD_PENCOCOKAN, ?int $cabangId = null): array
+    protected function prosesGabungBaris(array $row, int $importLogId, ?int $userId, array &$importedSkuToId, int $nomorBaris, array $konteks, int $threshold = self::THRESHOLD_PENCOCOKAN, ?int $cabangId = null, string $stockMode = 'tambah'): array
     {
         $nama = trim((string) ($row['nama'] ?? ''));
         $sku = trim((string) ($row['sku'] ?? ''));
@@ -3339,7 +3352,7 @@ class ImportProdukService
         }
 
         if (! $targetProduk) {
-            return $this->prosesSatuBaris($row, $importLogId, $userId, $cabangId);
+            return $this->prosesSatuBaris($row, $importLogId, $userId, $cabangId, $stockMode);
         }
 
         // 1. Merge Tipe HP & Kompatibilitas
@@ -3424,9 +3437,11 @@ class ImportProdukService
                 $stok->update(['rak_id' => $rakId]);
             }
 
-            if ($stokAwal > 0) {
-                $sebelum = $stok->jumlah;
-                $stok->update(['jumlah' => $sebelum + $stokAwal, 'rak_id' => $rakId]);
+            $sebelum = (int) $stok->jumlah;
+            $jumlahBaru = $this->hitungStokBaru($sebelum, $stokAwal, $stockMode);
+            if ($jumlahBaru !== null && $jumlahBaru !== $sebelum) {
+                $deltaStok = $jumlahBaru - $sebelum;
+                $stok->update(['jumlah' => $jumlahBaru, 'rak_id' => $rakId]);
 
                 StokLog::create([
                     'gudang_id' => $gudangId,
@@ -3437,8 +3452,8 @@ class ImportProdukService
                     'referensi_tipe' => ImportLog::class,
                     'referensi_id' => $importLogId,
                     'jumlah_sebelum' => $sebelum,
-                    'perubahan' => $stokAwal,
-                    'jumlah_setelah' => $sebelum + $stokAwal,
+                    'perubahan' => $deltaStok,
+                    'jumlah_setelah' => $jumlahBaru,
                     'catatan' => "Stok awal import (gabung ke master: {$targetProduk->nama})",
                 ]);
 
@@ -3447,7 +3462,7 @@ class ImportProdukService
                     'sku_variant_id' => $variant->id,
                     'gudang_id' => $gudangId,
                     'user_id' => $userId,
-                    'delta' => $stokAwal,
+                    'delta' => $deltaStok,
                     'sumber' => 'import:excel',
                     'referensi_tipe' => ImportLog::class,
                     'referensi_id' => $importLogId,
@@ -3455,7 +3470,7 @@ class ImportProdukService
                 ]);
 
                 $hpp = $hargaBeli > 0 ? $hargaBeli : (float) $targetProduk->harga_beli;
-                $stokNilai = round($stokAwal * $hpp, 2);
+                $stokNilai = round($deltaStok * $hpp, 2);
             }
         }
 
@@ -3510,7 +3525,21 @@ class ImportProdukService
         return array_values(array_unique($fields));
     }
 
-    protected function prosesTimpaUpdateBaris(array $row, int $importLogId, ?int $userId, int $nomorBaris, ?int $cabangId = null, array $importOverwriteColumns = []): array
+    private function bolehTimpaKolom(string $kolom, array $importOverwriteColumns): bool
+    {
+        return empty($importOverwriteColumns) || in_array($kolom, $importOverwriteColumns, true);
+    }
+
+    private function hitungStokBaru(int $sebelum, int $stokAwal, string $stockMode): ?int
+    {
+        if ($stockMode === 'skip') {
+            return null;
+        }
+
+        return $stockMode === 'set' ? $stokAwal : $sebelum + $stokAwal;
+    }
+
+    protected function prosesTimpaUpdateBaris(array $row, int $importLogId, ?int $userId, int $nomorBaris, ?int $cabangId = null, array $importOverwriteColumns = [], string $stockMode = 'tambah'): array
     {
         $sku = trim((string) ($row['sku'] ?? ''));
         $barcode = $this->normalizeBarcode($row['barcode_1'] ?? $row['barcode'] ?? null);
@@ -3527,7 +3556,7 @@ class ImportProdukService
         }
 
         if (! $variant) {
-            return $this->prosesSatuBaris($row, $importLogId, $userId, $cabangId);
+            return $this->prosesSatuBaris($row, $importLogId, $userId, $cabangId, $stockMode);
         }
 
         $produk = $variant->produk;
@@ -3628,7 +3657,7 @@ class ImportProdukService
         $kompat = $this->parseKompatibilitas($row['kompatibilitas_hp'] ?? null, $merkHp);
         $daftarTipe = $this->gabungDaftarTipe($daftarTipeHp, $kompat);
 
-        if ($daftarTipe) {
+        if ($daftarTipe && $this->bolehTimpaKolom('tipe_hp', $importOverwriteColumns)) {
             $ids = [];
             foreach ($daftarTipe as $t) {
                 $kodeProduk = $t['kode_produk'] ?? null;
@@ -3683,24 +3712,28 @@ class ImportProdukService
             $variant->update($variantUpdate);
         }
 
-        if (! empty($extractedBarcodes)) {
+        if (! empty($extractedBarcodes)
+            && (empty($importOverwriteColumns)
+                || in_array('barcode', $importOverwriteColumns, true)
+                || in_array('barcode_1', $importOverwriteColumns, true))) {
             $produk->syncBarcodes(array_values($extractedBarcodes), $sku ?: $variant->sku);
         }
 
         // Multi satuan / konversi satuan
-        if (! empty($row['konversi_satuan'])) {
+        if (! empty($row['konversi_satuan']) && $this->bolehTimpaKolom('konversi_satuan', $importOverwriteColumns)) {
             $this->simpanKonversiSatuan($produk, (string) $row['konversi_satuan'], $produk->satuan);
         }
 
         // Update HargaTier
-        if ($hargaJual > 0) {
+        if ($hargaJual > 0 && $this->bolehTimpaKolom('harga_jual', $importOverwriteColumns)) {
             HargaTier::updateOrCreate(
                 ['produk_id' => $produk->id, 'sku_variant_id' => null, 'tier_membership_id' => null, 'tipe_konsumen' => 'retail'],
                 ['is_reseller' => false, 'harga' => $hargaJual, 'nominal_tetap' => $hargaJual, 'persen_diskon' => null]
             );
         }
         foreach (['reseller' => 'harga_reseller', 'agen' => 'harga_agen'] as $tipe => $kolom) {
-            if (isset($row[$kolom]) && is_numeric($row[$kolom])) {
+            if (isset($row[$kolom]) && is_numeric($row[$kolom])
+                && $this->bolehTimpaKolom($kolom, $importOverwriteColumns)) {
                 HargaTier::updateOrCreate(
                     ['produk_id' => $produk->id, 'sku_variant_id' => null, 'tier_membership_id' => null, 'tipe_konsumen' => $tipe],
                     ['is_reseller' => $tipe === 'reseller', 'harga' => round((float) $row[$kolom], 2), 'nominal_tetap' => round((float) $row[$kolom], 2), 'persen_diskon' => null]
@@ -3735,9 +3768,11 @@ class ImportProdukService
                 $stok->update(['rak_id' => $rakId]);
             }
 
-            if ($stokAwal > 0) {
-                $sebelum = $stok->jumlah;
-                $stok->update(['jumlah' => $sebelum + $stokAwal, 'rak_id' => $rakId]);
+            $sebelum = (int) $stok->jumlah;
+            $jumlahBaru = $this->hitungStokBaru($sebelum, $stokAwal, $stockMode);
+            if ($jumlahBaru !== null && $jumlahBaru !== $sebelum) {
+                $deltaStok = $jumlahBaru - $sebelum;
+                $stok->update(['jumlah' => $jumlahBaru, 'rak_id' => $rakId]);
 
                 StokLog::create([
                     'gudang_id' => $gudangId,
@@ -3748,8 +3783,8 @@ class ImportProdukService
                     'referensi_tipe' => ImportLog::class,
                     'referensi_id' => $importLogId,
                     'jumlah_sebelum' => $sebelum,
-                    'perubahan' => $stokAwal,
-                    'jumlah_setelah' => $sebelum + $stokAwal,
+                    'perubahan' => $deltaStok,
+                    'jumlah_setelah' => $jumlahBaru,
                     'catatan' => "Stok awal import (update produk eksisting: {$produk->nama})",
                 ]);
 
@@ -3758,7 +3793,7 @@ class ImportProdukService
                     'sku_variant_id' => $variant->id,
                     'gudang_id' => $gudangId,
                     'user_id' => $userId,
-                    'delta' => $stokAwal,
+                    'delta' => $deltaStok,
                     'sumber' => 'import:excel',
                     'referensi_tipe' => ImportLog::class,
                     'referensi_id' => $importLogId,
@@ -3766,7 +3801,7 @@ class ImportProdukService
                 ]);
 
                 $hpp = $hargaBeli > 0 ? $hargaBeli : (float) $variant->harga_beli;
-                $stokNilai = round($stokAwal * $hpp, 2);
+                $stokNilai = round($deltaStok * $hpp, 2);
             }
         }
 
@@ -3782,7 +3817,7 @@ class ImportProdukService
     /**
      * Proses satu baris valid: produk + sku_variant + harga_tier + tipe_hp + stok awal.
      */
-    protected function prosesSatuBaris(array $row, int $importLogId, ?int $userId, ?int $cabangId = null): array
+    protected function prosesSatuBaris(array $row, int $importLogId, ?int $userId, ?int $cabangId = null, string $stockMode = 'tambah'): array
     {
         $nama = trim((string) ($row['nama'] ?? ''));
         $extractedBarcodes = $this->extractAllBarcodesFromRow($row);
@@ -3952,9 +3987,11 @@ class ImportProdukService
                 $stok->update(['rak_id' => $rakId]);
             }
 
-            if ($stokAwal > 0) {
-                $sebelum = $stok->jumlah;
-                $stok->update(['jumlah' => $sebelum + $stokAwal, 'rak_id' => $rakId]);
+            $sebelum = (int) $stok->jumlah;
+            $jumlahBaru = $this->hitungStokBaru($sebelum, $stokAwal, $stockMode);
+            if ($jumlahBaru !== null && $jumlahBaru !== $sebelum) {
+                $deltaStok = $jumlahBaru - $sebelum;
+                $stok->update(['jumlah' => $jumlahBaru, 'rak_id' => $rakId]);
 
                 StokLog::create([
                     'gudang_id' => $gudangId,
@@ -3965,8 +4002,8 @@ class ImportProdukService
                     'referensi_tipe' => ImportLog::class,
                     'referensi_id' => $importLogId,
                     'jumlah_sebelum' => $sebelum,
-                    'perubahan' => $stokAwal,
-                    'jumlah_setelah' => $sebelum + $stokAwal,
+                    'perubahan' => $deltaStok,
+                    'jumlah_setelah' => $jumlahBaru,
                     'catatan' => "Stok awal import produk {$nama}",
                 ]);
 
@@ -3976,14 +4013,14 @@ class ImportProdukService
                     'gudang_id' => $gudangId,
                     // [B-10f] Jejak pelaku import (kolom nullable, diisi bila ada)
                     'user_id' => $userId,
-                    'delta' => $stokAwal,
+                    'delta' => $deltaStok,
                     'sumber' => 'import:excel',
                     'referensi_tipe' => ImportLog::class,
                     'referensi_id' => $importLogId,
                     'terjadi_at' => now(),
                 ]);
 
-                $stokNilai = round($hargaBeli * $stokAwal, 2);
+                $stokNilai = round($deltaStok * $hargaBeli, 2);
             } else {
                 $stok->update(['rak_id' => $rakId]);
             }
@@ -4046,14 +4083,22 @@ class ImportProdukService
             return; // sudah diposting (idempotency)
         }
 
+        $nilai = abs($totalNilai);
+        $barisJurnal = $totalNilai >= 0
+            ? [
+                ['akun_kode' => '130-01', 'debit' => $nilai, 'kredit' => 0],
+                ['akun_kode' => '310-01', 'debit' => 0, 'kredit' => $nilai],
+            ]
+            : [
+                ['akun_kode' => '130-01', 'debit' => 0, 'kredit' => $nilai],
+                ['akun_kode' => '310-01', 'debit' => $nilai, 'kredit' => 0],
+            ];
+
         app(JurnalService::class)->post(
             $noJurnal,
             now(),
             'import',
-            [
-                ['akun_kode' => '130-01', 'debit' => $totalNilai, 'kredit' => 0],
-                ['akun_kode' => '310-01', 'debit' => 0, 'kredit' => $totalNilai],
-            ],
+            $barisJurnal,
             'Jurnal stok awal import produk (import_log #'.$importLogId.')',
             $cabangId,
             $userId,

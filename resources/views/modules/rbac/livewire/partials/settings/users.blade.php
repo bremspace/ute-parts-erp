@@ -31,7 +31,14 @@
                     </button>
                 </td>
                 <td class="py-3.5 px-4">
-                    <x-ui.button wire:click="openUserModal({{ $u->id }})" variant="secondary" size="sm">Edit</x-ui.button>
+                    <div class="flex items-center gap-2">
+                        <x-ui.button wire:click="openUserModal({{ $u->id }})" variant="secondary" size="sm">Edit</x-ui.button>
+                        @can('user.delete')
+                            <x-ui.button wire:click="hapusUser({{ $u->id }})"
+                                         wire:confirm="Hapus permanen user '{{ $u->name }}'? Tindakan ini tidak bisa dibatalkan."
+                                         variant="danger" size="sm">Hapus</x-ui.button>
+                        @endcan
+                    </div>
                 </td>
             </tr>
         @empty
