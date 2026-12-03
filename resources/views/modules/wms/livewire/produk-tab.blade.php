@@ -662,7 +662,7 @@
                         </button>
                     </div>
                 @else
-                    <span class="sr-only">Tidak ada produk terpilih.</span>
+                    <span class="text-[11px] text-ink-400">Centang produk untuk menampilkan aksi massal.</span>
                 @endif
             </div>
             </div>
