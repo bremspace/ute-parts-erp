@@ -26,6 +26,17 @@ class SyncClientMonitorService
             return;
         }
 
+        // Node yang sudah dihapus dari pantauan boleh muncul lagi begitu ia
+        // benar-benar menghubungi cloud. Tanpa ini, daftar dismissed bersifat
+        // permanen dan client reconnect tidak pernah terbaca.
+        $dismissed = $this->dismissed();
+        if (in_array($nodeId, $dismissed, true)) {
+            $this->writeDismissed(array_values(array_filter(
+                $dismissed,
+                fn ($id) => $id !== $nodeId
+            )));
+        }
+
         $data = $this->read();
         $now = now()->toIso8601String();
         $row = $data[$nodeId] ?? [
