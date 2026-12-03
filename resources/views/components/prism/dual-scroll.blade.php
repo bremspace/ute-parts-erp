@@ -65,18 +65,17 @@
             rAFWidthUpdate = requestAnimationFrame(() => {
                 const scrollW = bot.scrollWidth;
                 const clientW = bot.clientWidth;
-                spacer.style.width = scrollW + 'px';
+                const widthPx = scrollW + 'px';
+
+                // Tulis hanya saat benar-benar berubah agar tidak memicu layout shift.
+                if (spacer.style.width !== widthPx) {
+                    spacer.style.width = widthPx;
+                }
 
                 if (top) {
                     const shouldShow = isDesktop() && (scrollW > clientW + 2);
-                    top.style.display = shouldShow ? 'block' : 'none';
-                }
-
-                // Restore scroll position smoothly if reset by Livewire DOM morphing (and user not currently touching)
-                if (!isTouching && lastKnownScrollLeft > 0 && Math.abs(bot.scrollLeft - lastKnownScrollLeft) > 10) {
-                    bot.scrollLeft = lastKnownScrollLeft;
-                    if (top && isDesktop()) {
-                        top.scrollLeft = lastKnownScrollLeft;
+                    if ((top.style.display || 'block') !== (shouldShow ? 'block' : 'none')) {
+                        top.style.display = shouldShow ? 'block' : 'none';
                     }
                 }
             });
@@ -87,9 +86,6 @@
             updateWidth();
         });
         resizeObserver.observe(bot);
-        if (bot.firstElementChild) {
-            resizeObserver.observe(bot.firstElementChild);
-        }
 
         // Livewire morph lifecycle hooks
         if (window.Livewire) {
