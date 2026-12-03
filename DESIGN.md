@@ -1,5 +1,5 @@
 ---
-name: Bremspace Prism Enterprise
+name: UTEParts Prism Enterprise
 description: High-density operational ERP/POS workstation and crisp touch-first sparepart storefront
 colors:
   primary: "#4F46E5"
@@ -87,13 +87,13 @@ components:
     padding: "0.125rem 0.625rem"
 ---
 
-# Design System: Bremspace Prism Enterprise
+# Design System: UTEParts Prism Enterprise
 
 ## Overview
 
 **Creative North Star: "The Precision Workbench"**
 
-Bremspace Prism pairs a calm, high-density backoffice workbench (dark-first in `resources/views/layouts/backoffice.blade.php`) with an airy, touch-first retail storefront (light-first in `resources/views/layouts/marketplace.blade.php`). Both zones share one semantic CSS token layer so color meaning, typography hierarchy, and touch ergonomics stay predictable across desktop cashiers and low-end mobile phones.
+UTEParts Prism pairs a calm, high-density backoffice workbench (dark-first in `resources/views/layouts/backoffice.blade.php`) with an airy, touch-first retail storefront (light-first in `resources/views/layouts/marketplace.blade.php`). Both zones share one semantic CSS token layer so color meaning, typography hierarchy, and touch ergonomics stay predictable across desktop cashiers and low-end mobile phones.
 
 Visual noise is strictly pruned: solid opaque surfaces replace stacked translucent blurs, motion is scoped to GPU transforms and opacity under `250ms`, and contrast always hits WCAG AA across all 11 selectable themes.
 

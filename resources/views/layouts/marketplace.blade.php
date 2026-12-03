@@ -15,7 +15,7 @@
         // [T-32] Bootstrap tema & ukuran font — terapkan sebelum cat pertama untuk mencegah FOUC
         (function () {
             var pref = null;
-            try { pref = localStorage.getItem('ute-theme'); } catch (e) {}
+            try { pref = localStorage.getItem('ute-theme-marketplace'); } catch (e) {}
             if (!pref) pref = window.UTE_THEME;
             if (!pref) pref = window.UTE_ZONE === 'marketplace' ? 'light' : 'dark';
             var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -31,16 +31,16 @@
 
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="{{ asset('manifest.json') }}">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#4F46E5">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#5B4FE9">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070A14">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="{{ config('app.name', 'Bremspace') }}">
+    <meta name="apple-mobile-web-app-title" content="{{ config('app.name', 'UTEParts') }}">
     <link rel="apple-touch-icon" href="{{ asset('icons/icon-192x192.png') }}">
     <link rel="icon" type="image/svg+xml" href="{{ app(\App\Modules\Crm\Services\KonfigurasiService::class)->getAppFavicon() ?: asset('icons/icon.svg') }}">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
 
-    <title>{{ (request()->routeIs('shop.detail') ? ($title ?? config('app.name', 'Bremspace')) : (!empty($webConfig['seo_title'] ?? '') ? $webConfig['seo_title'] : (($title ?? config('app.name', 'Bremspace')) . ' — ' . ($webConfig['hero_headline'] ?? 'Toko Sparepart & Servis')))) }}</title>
+    <title>{{ (request()->routeIs('shop.detail') ? ($title ?? config('app.name', 'UTEParts')) : (!empty($webConfig['seo_title'] ?? '') ? $webConfig['seo_title'] : (($title ?? config('app.name', 'UTEParts')) . ' — ' . ($webConfig['hero_headline'] ?? 'Toko Sparepart & Servis')))) }}</title>
 
     <!-- SEO Best Practices & Structured Metadata (Shopee & Amazon Model) -->
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -50,16 +50,16 @@
 
     <!-- OpenGraph Protocol -->
     <meta property="og:locale" content="id_ID">
-    <meta property="og:site_name" content="{{ config('app.name', 'Bremspace') }}">
+    <meta property="og:site_name" content="{{ config('app.name', 'UTEParts') }}">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="{{ $title ?? config('app.name', 'Bremspace') }}">
+    <meta property="og:title" content="{{ $title ?? config('app.name', 'UTEParts') }}">
     <meta property="og:description" content="{{ $metaDescription ?? ($webConfig['hero_subheadline'] ?? 'Pusat suku cadang HP & sparepart handphone terlengkap berkualitas OEM & Original bergaransi.') }}">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="{{ asset('icons/icon-512x512.png') }}">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $title ?? config('app.name', 'Bremspace') }}">
+    <meta name="twitter:title" content="{{ $title ?? config('app.name', 'UTEParts') }}">
     <meta name="twitter:description" content="{{ $metaDescription ?? ($webConfig['hero_subheadline'] ?? 'Pusat suku cadang HP & sparepart handphone terlengkap.') }}">
     <meta name="twitter:image" content="{{ asset('icons/icon-512x512.png') }}">
 
@@ -68,7 +68,7 @@
     {!! json_encode([
         chr(64) . 'context' => 'https://schema.org',
         '@type' => 'WebSite',
-        'name' => config('app.name', 'Bremspace'),
+        'name' => config('app.name', 'UTEParts'),
         'url' => url('/'),
         'potentialAction' => [
             '@type' => 'SearchAction',
@@ -126,7 +126,7 @@
         // Satu sumber nomor & pesan untuk kontak header/footer dan tombol mengapung.
         // Jika wa_number belum diisi CMS, pakai store_phone — jangan pakai nomor contoh.
         $waTujuan = $webConfig['wa_number'] ?? $storePhone;
-        $waPesanDasar = trim((string) ($webConfig['wa_default_msg'] ?? ('Halo Admin '.config('app.name', 'Bremspace').', saya ingin tanya produk...')));
+        $waPesanDasar = trim((string) ($webConfig['wa_default_msg'] ?? ('Halo Admin '.config('app.name', 'UTEParts').', saya ingin tanya produk...')));
         $waPesan = $waPesanDasar."\n\nSumber: ".url()->full();
         $waLink = \App\Support\WhatsAppHelper::buatLink($waTujuan, $waPesan);
     @endphp
@@ -640,7 +640,7 @@
                 <a href="{{ route('customer.account') }}" class="hover:text-up-primary transition-colors">Akun & Membership</a>
             </div>
             <div class="space-y-1">
-                <p class="text-xs text-ink-400 dark:text-ink-500">© {{ date('Y') }} {{ config('app.name', 'Bremspace') }}. All rights reserved.</p>
+                <p class="text-xs text-ink-400 dark:text-ink-500">© {{ date('Y') }} {{ config('app.name', 'UTEParts') }}. All rights reserved.</p>
                 @if (in_array($identityPosition, ['footer', 'both'], true) && ($storePhone || $storeAddress))
                     <div class="pt-2 space-y-2">
                         @if ($storeAddress)

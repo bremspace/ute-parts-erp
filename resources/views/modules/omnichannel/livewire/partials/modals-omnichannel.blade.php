@@ -83,7 +83,7 @@
             <x-ui.input
                 wire:model="connectForm.nama"
                 label="Nama Channel"
-                placeholder="Bremspace Official — Shopee"
+                placeholder="UTEParts Official — Shopee"
                 required
                 :error="$errors->first('connectForm.nama')"
             />

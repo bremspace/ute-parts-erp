@@ -247,7 +247,7 @@
     @if($showSender)
         <div class="address-box">
             <div class="address-title">Pengirim:</div>
-            <div class="address-sender-name">{{ $transaksi->cabang?->nama ?? ($printHeader['nama_toko'] ?? config('app.name', 'BREMSPACE')) }}</div>
+            <div class="address-sender-name">{{ $transaksi->cabang?->nama ?? ($printHeader['nama_toko'] ?? config('app.name', 'UTEPARTS')) }}</div>
             <div>Telp: {{ $transaksi->cabang?->telepon ?? ($printHeader['telepon'] ?? '-') }}</div>
             <div>{{ $transaksi->cabang?->alamat ?? ($printHeader['alamat'] ?? 'Kantor Pusat') }}</div>
         </div>

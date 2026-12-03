@@ -93,6 +93,20 @@
                     />
                     @error('telepon') <p class="text-xs text-up-red font-medium mt-1">{{ $message }}</p> @enderror
                     <p class="text-[11px] text-up-text-muted mt-1">Nomor ini dipakai sebagai identitas login akun Anda.</p>
+
+                    @if($otpPerubahanTerkirim)
+                        <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 space-y-2">
+                            <p class="text-[11px] text-sky-700 dark:text-sky-300">Masukkan kode OTP 6 digit yang dikirim ke nomor baru sebelum menyimpan profil.</p>
+                            <div class="flex gap-2">
+                                <input type="text" id="otpPerubahan" wire:model="otpPerubahan" inputmode="numeric" maxlength="6" placeholder="123456"
+                                       class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-ink-50 dark:bg-white/5 border border-ink-200 dark:border-white/10 text-base sm:text-sm font-mono tracking-widest text-center outline-none focus:border-up-primary text-ink-900 dark:text-white" />
+                                <button type="button" wire:click="kirimOtpPerubahan" class="px-3 py-2.5 rounded-xl border border-sky-500/30 text-sky-600 dark:text-sky-300 text-[11px] font-bold cursor-pointer whitespace-nowrap">Kirim ulang</button>
+                            </div>
+                            @error('otpPerubahan') <p class="text-[11px] text-up-red font-medium">{{ $message }}</p> @enderror
+                        </div>
+                    @else
+                        <button type="button" wire:click="kirimOtpPerubahan" class="px-3 py-2 rounded-xl border border-up-primary/25 text-up-primary text-[11px] font-bold cursor-pointer">Kirim OTP ke nomor baru</button>
+                    @endif
                 </div>
 
                 <div>

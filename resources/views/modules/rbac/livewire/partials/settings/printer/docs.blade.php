@@ -85,7 +85,7 @@
                     @if(!empty($wmsDocForm['show_kop']))
                         <div class="flex justify-between items-start border-b border-slate-200 pb-2">
                             <div>
-                                <div class="font-black text-xs text-up-primary">{{ $strukForm['nama_toko'] ?? 'BREMSPACE' }}</div>
+                                <div class="font-black text-xs text-up-primary">{{ $strukForm['nama_toko'] ?? 'UTEPARTS' }}</div>
                                 <div style="font-size: 8.5px;" class="text-slate-500">{{ $strukForm['slogan'] ?? 'Pusat Sparepart & Servis HP' }}</div>
                                 <div style="font-size: 8px;" class="text-slate-400 mt-0.5">{{ $strukForm['alamat'] ?? 'Kantor Pusat & Gudang Utama' }} &middot; Telp: {{ $strukForm['telepon'] ?? '-' }}</div>
                             </div>
@@ -276,7 +276,7 @@
                     @if(!empty($hrSlipForm['show_kop']))
                         <div class="flex justify-between items-start border-b border-slate-200 pb-2">
                             <div>
-                                <div class="font-black text-xs text-up-primary">{{ $strukForm['nama_toko'] ?? 'BREMSPACE' }}</div>
+                                <div class="font-black text-xs text-up-primary">{{ $strukForm['nama_toko'] ?? 'UTEPARTS' }}</div>
                                 <div style="font-size: 9px;" class="text-slate-500">{{ $strukForm['slogan'] ?? 'Pusat Sparepart & Servis HP' }}</div>
                             </div>
                             <div class="text-right">
@@ -312,7 +312,7 @@
                     @if(!empty($hrSlipForm['show_ttd']) && $hrSlipForm['paper_size'] !== '80mm')
                         <div class="grid grid-cols-2 gap-4 text-center pt-2 text-slate-600" style="font-size: 8px;">
                             <div><div>Penerima,</div><div class="mt-6 pt-1 border-t border-slate-300 font-semibold">Budi Teknisi</div></div>
-                            <div><div>Bagian Keuangan,</div><div class="mt-6 pt-1 border-t border-slate-300 font-semibold">{{ $strukForm['nama_toko'] ?? 'BREMSPACE' }}</div></div>
+                            <div><div>Bagian Keuangan,</div><div class="mt-6 pt-1 border-t border-slate-300 font-semibold">{{ $strukForm['nama_toko'] ?? 'UTEPARTS' }}</div></div>
                         </div>
                     @endif
 

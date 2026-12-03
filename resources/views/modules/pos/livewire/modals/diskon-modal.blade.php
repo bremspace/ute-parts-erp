@@ -284,7 +284,7 @@
                                             type="text"
                                             wire:model="diskonSupervisorAuth"
                                             autocomplete="username"
-                                            placeholder="superadmin@bremspace.id"
+                                            placeholder="superadmin@uteparts.id"
                                             class="ui-input-native w-full px-3 py-2 rounded-xl bg-up-bg-input border border-up-border text-base sm:text-xs text-up-text min-h-[42px] sm:min-h-[36px]"
                                         />
                                     </div>

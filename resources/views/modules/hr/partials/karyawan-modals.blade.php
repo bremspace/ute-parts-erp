@@ -34,7 +34,7 @@
 
                     <div>
                         <label class="block text-xs font-semibold text-up-text-secondary mb-1.5">Email Karyawan</label>
-                        <input type="email" wire:model="karyawanForm.email" placeholder="budi@bremspace.id"
+                        <input type="email" wire:model="karyawanForm.email" placeholder="budi@uteparts.id"
                             class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-up-border bg-up-bg-surface text-up-text focus:border-up-primary focus:outline-none text-base sm:text-xs font-medium" />
                         @error('karyawanForm.email') <p class="text-xs text-red-600 dark:text-red-400 font-medium mt-1">{{ $message }}</p> @enderror
                     </div>

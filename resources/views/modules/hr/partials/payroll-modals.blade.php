@@ -448,7 +448,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                             <div>
                                 <label class="block font-semibold uppercase text-up-text-secondary mb-1 text-xs">Email Login *</label>
-                                <input type="email" wire:model="inputEmailLogin" placeholder="email@bremspace.id"
+                                <input type="email" wire:model="inputEmailLogin" placeholder="email@uteparts.id"
                                     class="block w-full text-base sm:text-sm min-h-[40px] rounded-xl border border-up-border bg-up-bg-surface text-up-text focus:border-up-primary focus:outline-none px-3 py-1.5">
                                 @error('inputEmailLogin') <span class="text-red-600 dark:text-red-400 text-xs mt-0.5 block">{{ $message }}</span> @enderror
                             </div>

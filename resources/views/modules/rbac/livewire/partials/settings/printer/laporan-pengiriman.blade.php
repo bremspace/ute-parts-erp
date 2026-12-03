@@ -94,7 +94,7 @@
                     @if(!empty($laporanDocForm['show_kop']))
                         <div class="flex justify-between items-start border-b-2 border-slate-900 pb-2">
                             <div>
-                                <div class="font-black text-xs text-slate-900">{{ $strukForm['nama_toko'] ?? 'BREMSPACE' }}</div>
+                                <div class="font-black text-xs text-slate-900">{{ $strukForm['nama_toko'] ?? 'UTEPARTS' }}</div>
                                 <div style="font-size: 9px;" class="text-slate-500">{{ $strukForm['alamat'] ?? 'Kantor Pusat' }}</div>
                             </div>
                             <div class="text-right">
@@ -251,7 +251,7 @@
                     @if(!empty($labelPengirimanForm['show_sender']))
                         <div class="border-b border-black pb-1.5 space-y-0.5" style="font-size: 8.5px;">
                             <div style="font-size: 7.5px;" class="font-bold uppercase text-slate-600">Pengirim:</div>
-                            <div class="font-bold">{{ $strukForm['nama_toko'] ?? 'BREMSPACE STORE' }}</div>
+                            <div class="font-bold">{{ $strukForm['nama_toko'] ?? 'UTEPARTS STORE' }}</div>
                             <div>Telp: {{ $strukForm['telepon'] ?? '0812-3456-7890' }}</div>
                         </div>
                     @endif

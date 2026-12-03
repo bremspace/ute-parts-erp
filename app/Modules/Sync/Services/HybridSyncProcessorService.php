@@ -45,6 +45,7 @@ use App\Modules\Wms\Services\ProductImageService;
 use App\Modules\Wms\Services\StokDeductionService;
 use App\Scopes\CabangScope;
 use App\Support\NomorTeleponIndonesia;
+use App\Support\SyncInternalClient;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Casts\AsCollection;
@@ -225,6 +226,14 @@ class HybridSyncProcessorService
 
         if ($model instanceof Produk) {
             $payloadBaru['kompatibilitas_hp'] = $model->kompatibilitas_hp;
+            $payloadBaru['tipe_hps'] = $model->tipeHps()->get()->map(fn ($tipe): array => [
+                'id' => (int) $tipe->id,
+                'sync_uuid' => $tipe->getAttribute('sync_uuid'),
+                'merk' => $tipe->merk,
+                'model' => $tipe->model,
+                'nama' => $tipe->nama,
+                'kode_produk' => $tipe->kode_produk,
+            ])->all();
         }
 
         app(HybridSyncOutboxService::class)->enqueue($eventType, $model, $payloadBaru);
@@ -1042,6 +1051,59 @@ class HybridSyncProcessorService
         }
 
         $produk->save();
+
+        $this->syncKompatibilitasTipeHp($produk, $payload);
+    }
+
+    /**
+     * JSON `kompatibilitas_hp` hanya dipakai fallback tampilan. UI edit produk
+     * membaca tabel pivot `kompatibilitas_produk_tipe_hp`, jadi relasi harus ikut
+     * disinkronisasi — kalau tidak, "tipe" masuk tapi kompatibilitas kosong.
+     */
+    private function syncKompatibilitasTipeHp(Produk $produk, array $payload): void
+    {
+        if (! array_key_exists('tipe_hps', $payload)
+            || ! Schema::hasTable('kompatibilitas_produk_tipe_hp')) {
+            return;
+        }
+
+        $tipeIds = [];
+        foreach ((array) ($payload['tipe_hps'] ?? []) as $tipeData) {
+            if (! is_array($tipeData)) {
+                continue;
+            }
+
+            $tipe = $this->resolveTargetModel(
+                TipeHp::class,
+                $tipeData,
+                [
+                    ['kode_produk' => $tipeData['kode_produk'] ?? null],
+                    ['merk' => $tipeData['merk'] ?? null, 'model' => $tipeData['model'] ?? null],
+                    ['nama' => $tipeData['nama'] ?? null],
+                ]
+            );
+
+            if (! $tipe && ! empty($tipeData['model'])) {
+                $tipe = TipeHp::create([
+                    'merk' => $tipeData['merk'] ?? 'Universal',
+                    'model' => (string) $tipeData['model'],
+                    'kode_produk' => $tipeData['kode_produk'] ?? null,
+                    'nama' => $tipeData['nama'] ?? trim(($tipeData['merk'] ?? 'Universal').' '.$tipeData['model']),
+                    'is_active' => true,
+                ]);
+
+                if (! empty($tipeData['sync_uuid'])) {
+                    $tipe->setAttribute('sync_uuid', (string) $tipeData['sync_uuid']);
+                    $tipe->saveQuietly();
+                }
+            }
+
+            if ($tipe) {
+                $tipeIds[] = (int) $tipe->id;
+            }
+        }
+
+        $produk->tipeHps()->sync(array_values(array_unique($tipeIds)));
     }
 
     protected function handlePelangganUpsert(array $payload): void
@@ -1125,13 +1187,20 @@ class HybridSyncProcessorService
             'saldo_piutang' => $payload['saldo_piutang'] ?? $pelanggan->saldo_piutang ?? 0,
             'max_piutang' => $payload['max_piutang'] ?? $pelanggan->max_piutang,
             'saldo_deposit' => $payload['saldo_deposit'] ?? $pelanggan->saldo_deposit ?? 0,
-            'status' => $payload['status'] ?? $pelanggan->status ?? 'aktif',
+            // Cloud tidak menerima status dari node client: persetujuan member
+            // hanya boleh diubah lewat alur approval, bukan lewat sync biasa.
+            // Client (isClientNode) tetap menerima status hasil approval cloud.
+            'status' => SyncInternalClient::isClientNode()
+                ? ($payload['status'] ?? $pelanggan->status ?? 'aktif')
+                : ($pelanggan->status ?? 'aktif'),
             'catatan_approval' => $payload['catatan_approval'] ?? $pelanggan->catatan_approval,
             'approved_at' => ! empty($payload['approved_at']) ? Carbon::parse((string) $payload['approved_at']) : $pelanggan->approved_at,
             'approved_by' => $approvedById ?? $pelanggan->approved_by,
         ]);
 
-        if ($this->tableHasSyncUuid(Pelanggan::class) && ! empty($payload['sync_uuid'])) {
+        if ($this->tableHasSyncUuid(Pelanggan::class)
+            && empty($pelanggan->sync_uuid)
+            && ! empty($payload['sync_uuid'])) {
             $pelanggan->setAttribute('sync_uuid', (string) $payload['sync_uuid']);
         }
 

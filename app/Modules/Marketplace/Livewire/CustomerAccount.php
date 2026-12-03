@@ -9,6 +9,7 @@ use App\Modules\Marketplace\Models\PelangganDeviceSession;
 use App\Modules\Marketplace\Services\PaymentBrandService;
 use App\Modules\Marketplace\Support\HargaTampilan;
 use App\Modules\Notifikasi\Models\NotifikasiKeluar;
+use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Rbac\Services\SessionManagementService;
 use App\Modules\Servis\Models\TiketServis;
@@ -63,6 +64,11 @@ class CustomerAccount extends Component
 
     // Wajib diisi bila nomor HP / email diubah (re-authentikasi, ISO 27001 A.9.4.2)
     public string $identitasPassword = '';
+
+    // OTP wajib bila nomor HP diganti
+    public string $otpPerubahan = '';
+
+    public bool $otpPerubahanTerkirim = false;
 
     public $avatarUpload = null;
 
@@ -384,6 +390,36 @@ class CustomerAccount extends Component
         ];
     }
 
+    public function kirimOtpPerubahan(): void
+    {
+        $customer = auth('customer')->user();
+        $teleponBaru = NomorTeleponIndonesia::standar($this->telepon ?: '');
+
+        if (! NomorTeleponIndonesia::validIndonesia($teleponBaru) || strlen($teleponBaru) > 15) {
+            throw ValidationException::withMessages(['telepon' => 'Nomor WhatsApp baru tidak valid.']);
+        }
+
+        if (Pelanggan::where('telepon', $teleponBaru)->where('id', '!=', $customer->id)->exists()) {
+            throw ValidationException::withMessages(['telepon' => 'Nomor HP tersebut sudah digunakan member lain.']);
+        }
+
+        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        session(['customer_phone_change_otp' => [
+            'telepon' => $teleponBaru,
+            'hash' => Hash::make($otp),
+            'expires_at' => now()->addMinutes(5)->timestamp,
+            'attempts' => 0,
+        ]]);
+
+        app(WhatsAppGatewayService::class)->kirim(
+            $teleponBaru,
+            'Kode OTP perubahan nomor Anda: '.$otp.'. Berlaku 5 menit. Jangan bagikan kode ini.'
+        );
+
+        $this->otpPerubahanTerkirim = true;
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'OTP dikirim ke nomor baru. Masukkan 6 digit kode sebelum menyimpan.']);
+    }
+
     public function simpanProfil(): void
     {
         $customer = auth('customer')->user();
@@ -443,6 +479,26 @@ class CustomerAccount extends Component
             }
         }
 
+        // Nomor baru menjadi identitas login & tujuan WA hanya setelah OTP cocok.
+        $nomorBerubah = $teleponBaru !== '' && $teleponBaru !== $teleponLamaStandar;
+        if ($nomorBerubah) {
+            $otpSession = session('customer_phone_change_otp');
+            if (! is_array($otpSession)
+                || ($otpSession['telepon'] ?? '') !== $teleponBaru
+                || now()->timestamp > (int) ($otpSession['expires_at'] ?? 0)
+                || (int) ($otpSession['attempts'] ?? 0) >= 5
+                || ! Hash::check(trim($this->otpPerubahan), (string) ($otpSession['hash'] ?? ''))) {
+                $attempts = is_array($otpSession) ? (int) ($otpSession['attempts'] ?? 0) + 1 : 1;
+                session(['customer_phone_change_otp' => array_merge(is_array($otpSession) ? $otpSession : [], ['attempts' => $attempts])]);
+
+                throw ValidationException::withMessages([
+                    'otpPerubahan' => $attempts >= 5
+                        ? 'Terlalu banyak percobaan OTP. Kirim ulang OTP.'
+                        : 'Kode OTP tidak valid atau sudah kedaluwarsa.',
+                ]);
+            }
+        }
+
         $latitude = ($this->latitude === '' || $this->latitude === null) ? null : (float) $this->latitude;
         $longitude = ($this->longitude === '' || $this->longitude === null) ? null : (float) $this->longitude;
         if (($latitude === null) !== ($longitude === null)) {
@@ -463,6 +519,13 @@ class CustomerAccount extends Component
         if (Schema::hasColumns('pelanggan', ['latitude', 'longitude'])) {
             $updateData['latitude'] = $latitude;
             $updateData['longitude'] = $longitude;
+        }
+
+        if ($nomorBerubah) {
+            $updateData['telepon_terverifikasi_pada'] = now();
+            session()->forget('customer_phone_change_otp');
+            $this->otpPerubahan = '';
+            $this->otpPerubahanTerkirim = false;
         }
 
         if ($this->avatarUpload) {

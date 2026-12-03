@@ -12,6 +12,7 @@ use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Wms\Models\Brand;
 use App\Modules\Wms\Models\Produk;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -65,6 +66,13 @@ class CartCheckout extends Component
     public ?string $samedayPilihan = null;
 
     public bool $samedayDicari = false;
+
+    /** Pengiriman reguler via Biteship (JNE/J&T/TIKI/SiCepat). */
+    public array $regulerRates = [];
+
+    public ?string $regulerPilihan = null;
+
+    public bool $regulerDicari = false;
 
     public ?string $orderNo = null;
 
@@ -162,6 +170,67 @@ class CartCheckout extends Component
                 $pesan = 'saldo Biteship perlu di-top up';
             }
             $this->addError('kodePosTujuan', 'Gagal mengambil tarif: '.$pesan);
+        }
+    }
+
+    /** Ambil tarif reguler (JNE/J&T/TIKI/SiCepat) agar total checkout tidak 0. */
+    public function cariReguler(): void
+    {
+        $this->validate([
+            'kodePosTujuan' => 'required|digits:5',
+            'alamatPengiriman' => 'required|string|min:5',
+        ]);
+
+        try {
+            $biteship = app(BiteshipService::class);
+            if (! $biteship->isConfigured()) {
+                $this->addError('kodePosTujuan', 'Layanan kurir belum tersedia.');
+
+                return;
+            }
+
+            $items = collect($this->cart)->map(fn ($i) => [
+                'produk_id' => $i['product_id'],
+                'jumlah' => (int) $i['qty'],
+            ])->values()->all();
+
+            $origins = $biteship->resolveOrigins($items);
+            if ($origins === []) {
+                $this->addError('kodePosTujuan', 'Tidak ada cabang dengan koordinat & stok mencukupi untuk seluruh item.');
+
+                return;
+            }
+
+            $produkById = Produk::whereIn('id', collect($items)->pluck('produk_id')->unique()->all())
+                ->get()->keyBy('id');
+            $biteshipItems = collect($items)->map(function ($it) use ($produkById) {
+                $produk = $produkById->get($it['produk_id']);
+
+                return [
+                    'name' => $produk?->nama ?? 'Sparepart',
+                    'description' => $produk?->kategori ?? 'Sparepart',
+                    'value' => (int) round($produk?->harga_jual_retail ?? 0),
+                    'length' => 15, 'width' => 10, 'height' => 3,
+                    'weight' => 200,
+                    'quantity' => (int) $it['jumlah'],
+                ];
+            })->values()->all();
+
+            $rates = $biteship->getRates($origins, $this->kodePosTujuan, $biteshipItems, 'jne,jnt,tiki,siacourier');
+
+            $this->regulerRates = collect($rates)->map(fn ($r) => [
+                'kunci' => ($r['kurir'] ?? '').'|'.($r['layanan'] ?? ''),
+                'kurir' => $r['kurir'] ?? '',
+                'layanan' => $r['layanan'] ?? '',
+                'deskripsi' => $r['deskripsi'] ?? '',
+                'durasi' => $r['durasi'] ?? '',
+                'harga' => (float) ($r['harga'] ?? 0),
+            ])->values()->all();
+            $this->regulerDicari = true;
+            $this->regulerPilihan = null;
+        } catch (\Throwable $e) {
+            Log::error('Gagal mengambil tarif reguler: '.$e->getMessage());
+            $this->addError('kodePosTujuan', 'Gagal mengambil tarif kurir. Silakan coba lagi.');
         }
     }
 
@@ -309,7 +378,8 @@ class CartCheckout extends Component
             $this->dispatch('cart-updated', count: app(CartService::class)->jumlahItem());
             $this->dispatch('alert', ['type' => 'success', 'message' => 'Produk ditambahkan ke keranjang']);
         } catch (\Throwable $e) {
-            $this->dispatch('alert', ['type' => 'error', 'message' => $e->getMessage()]);
+            Log::error('CartCheckout: '.$e->getMessage());
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Terjadi kendala. Silakan coba lagi.']);
         }
     }
 
@@ -363,7 +433,8 @@ class CartCheckout extends Component
             $this->dispatch('alert', ['type' => 'success', 'message' => 'Produk ditambahkan ke keranjang']);
             $this->cartSearch = '';
         } catch (\Throwable $e) {
-            $this->dispatch('alert', ['type' => 'error', 'message' => $e->getMessage()]);
+            Log::error('CartCheckout: '.$e->getMessage());
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Terjadi kendala. Silakan coba lagi.']);
         }
     }
 
@@ -420,7 +491,8 @@ class CartCheckout extends Component
             $this->dispatch('cart-updated', count: app(CartService::class)->jumlahItem());
             $this->dispatch('alert', ['type' => 'success', 'message' => 'Produk dikembalikan ke keranjang']);
         } catch (\Throwable $e) {
-            $this->dispatch('alert', ['type' => 'error', 'message' => $e->getMessage()]);
+            Log::error('CartCheckout: '.$e->getMessage());
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Terjadi kendala. Silakan coba lagi.']);
         }
 
         $this->lastRemovedKey = null;
@@ -457,7 +529,7 @@ class CartCheckout extends Component
             'namaPenerima' => 'nullable|string|max:100',
             'teleponPenerima' => 'nullable|string|max:20',
             'alamatPengiriman' => $this->metodeAmbil !== 'ambil_ke_toko' ? 'required|string|min:5' : 'nullable|string',
-            'kodePosTujuan' => $this->metodeAmbil === 'sameday' ? 'required|digits:5' : 'nullable|string|max:10',
+            'kodePosTujuan' => in_array($this->metodeAmbil, ['pengiriman', 'sameday'], true) ? 'required|digits:5' : 'nullable|string|max:10',
             'latitude' => 'nullable|numeric|min:-90|max:90',
             'longitude' => 'nullable|numeric|min:-180|max:180',
         ];
@@ -476,10 +548,18 @@ class CartCheckout extends Component
         }
 
         $layananSameday = null;
+        $layananReguler = null;
         if ($this->metodeAmbil === 'sameday') {
             $layananSameday = collect($this->samedayRates)->firstWhere('kunci', $this->samedayPilihan);
             if (! $layananSameday) {
                 $this->addError('samedayPilihan', 'Pilih layanan sameday yang tersedia.');
+
+                return;
+            }
+        } elseif ($this->metodeAmbil === 'pengiriman') {
+            $layananReguler = collect($this->regulerRates)->firstWhere('kunci', $this->regulerPilihan);
+            if (! $layananReguler) {
+                $this->addError('regulerPilihan', 'Cek tarif lalu pilih layanan kurir yang tersedia.');
 
                 return;
             }
@@ -511,6 +591,10 @@ class CartCheckout extends Component
                 $shippingData['kurir'] = $layananSameday['kurir'];
                 $shippingData['layanan'] = $layananSameday['layanan'];
                 $shippingData['ongkir'] = $layananSameday['harga'];
+            } elseif ($layananReguler) {
+                $shippingData['kurir'] = $layananReguler['kurir'];
+                $shippingData['layanan'] = $layananReguler['layanan'];
+                $shippingData['ongkir'] = $layananReguler['harga'];
             }
 
             $order = app(OrderService::class)->buatOrder(
@@ -534,7 +618,8 @@ class CartCheckout extends Component
             $this->orderTotal = (float) $order->total_akhir;
             $this->orderSuccess = true;
         } catch (\Exception $e) {
-            $this->dispatch('alert', ['type' => 'error', 'message' => $e->getMessage()]);
+            Log::error('CartCheckout: '.$e->getMessage());
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Terjadi kendala. Silakan coba lagi.']);
         }
     }
 

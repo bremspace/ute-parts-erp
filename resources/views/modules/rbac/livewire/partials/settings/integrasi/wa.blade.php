@@ -327,7 +327,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Label Sesi</label>
-                                <input type="text" wire:model="openwaSessionName" class="ui-input w-full text-xs font-mono" placeholder="bremspace-erp" />
+                                <input type="text" wire:model="openwaSessionName" class="ui-input w-full text-xs font-mono" placeholder="uteparts-erp" />
                             </div>
                             <div x-data="{ showAdminKey: false }">
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Master Admin Key OpenWA</label>

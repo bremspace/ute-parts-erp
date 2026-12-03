@@ -13,7 +13,7 @@
 @php
 $id = uniqid('prism-logo-');
 
-$resolvedTitle = $title ?: config('app.name', 'BREMSPACE');
+$resolvedTitle = $title ?: config('app.name', 'UTEPARTS');
 
 // Lazy-resolve logo image jika belum diberikan
 $logoImage = $image;

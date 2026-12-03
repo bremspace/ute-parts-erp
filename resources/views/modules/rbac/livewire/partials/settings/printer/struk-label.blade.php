@@ -18,7 +18,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Toko / Brand *</label>
-                                <input type="text" wire:model.live.debounce.300ms="strukForm.nama_toko" class="ui-input w-full text-xs font-bold" placeholder="Contoh: BREMSPACE">
+                                <input type="text" wire:model.live.debounce.300ms="strukForm.nama_toko" class="ui-input w-full text-xs font-bold" placeholder="Contoh: UTEPARTS">
                                 @error('strukForm.nama_toko') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
                             </div>
                             <div>
@@ -39,7 +39,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Website / Media Sosial</label>
-                                <input type="text" wire:model.live.debounce.300ms="strukForm.website_medsos" class="ui-input w-full text-xs" placeholder="Contoh: www.bremspace.com / @bremspace">
+                                <input type="text" wire:model.live.debounce.300ms="strukForm.website_medsos" class="ui-input w-full text-xs" placeholder="Contoh: www.uteparts.com / @bremspace">
                             </div>
                         </div>
                     </div>
@@ -366,7 +366,7 @@
                         </div>
                         <div class="ml-2.5 min-w-0 flex-1 flex flex-col justify-center font-sans" style="line-height: 1.2;">
                             @if($printerForm['label_show_brand'])
-                                <span style="font-size: 9px;" class="font-black uppercase tracking-wider text-indigo-700 truncate">{{ $strukForm['nama_toko'] ?: 'BREMSPACE' }}</span>
+                                <span style="font-size: 9px;" class="font-black uppercase tracking-wider text-indigo-700 truncate">{{ $strukForm['nama_toko'] ?: 'UTEPARTS' }}</span>
                             @endif
                             <span style="font-size: 10px;" class="font-bold text-gray-900 line-clamp-2 mt-0.5">LCD Touchscreen iPhone 13 Pro Max</span>
                             @if($printerForm['label_show_sku'])

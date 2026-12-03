@@ -411,7 +411,7 @@ class ApprovalInbox extends Component
         // (wajib: super-admin dapat menyetujui request role lain — lihat ApprovalService::proses)
         $seeAll = (bool) $user?->can('approve-workflow');
 
-        $requests = ApprovalRequest::with(['rule', 'requestedBy', 'actionedBy'])
+        $requests = ApprovalRequest::with(['rule', 'requestedBy', 'actionedBy', 'cabang'])
             ->when(! $seeAll, fn ($q) => $q->whereIn('approver_role', $roles))
             // Scope cabang: request global (null) + cabang aktif sesi — PRD §2.2
             ->where(fn ($q) => $q->whereNull('cabang_id')->orWhere('cabang_id', session('cabang_id')))

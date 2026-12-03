@@ -9,7 +9,7 @@ document.addEventListener('alpine:init', () => {
         media: null,
 
         palettes: [
-            { id: 'default', name: 'Cobalt Baseline', desc: 'Indigo & Mint Classic ERP', primary: '#4F46E5', accent: '#D97706', bgDark: '#090D16', bgLight: '#F8FAFC' },
+            { id: 'default', name: 'UTEParts Prism', desc: 'Ungu UTEParts & Oranye Aksen', primary: '#5B4FE9', accent: '#E8873B', bgDark: '#090D16', bgLight: '#F8FAFC' },
             { id: 'linear', name: 'Linear Dark', desc: 'Obsidian & Indigo Violet', primary: '#5E6AD2', accent: '#D97706', bgDark: '#08090A', bgLight: '#FAFBFB' },
             { id: 'apple', name: 'Apple Developer Pro', desc: 'Space Gray & California Blue', primary: '#2997FF', accent: '#FF9F0A', bgDark: '#161617', bgLight: '#F5F5F7' },
             { id: 'raycast', name: 'Raycast / Geist', desc: 'Charcoal & Electric Cyan', primary: '#00E5FF', accent: '#FF6363', bgDark: '#0F0F11', bgLight: '#FAFAFA' },
@@ -22,10 +22,16 @@ document.addEventListener('alpine:init', () => {
             { id: 'bronze', name: 'Champagne Bronze', desc: 'Warm Obsidian & Champagne Gold', primary: '#D4A373', accent: '#60A5FA', bgDark: '#141415', bgLight: '#FAF8F5' }
         ],
 
+        storageKey(base) {
+            return window.UTE_ZONE === 'marketplace' ? base + '-marketplace' : base;
+        },
+
         init() {
-            // 1. Inisialisasi Mode Gelap / Terang / Auto
+            // 1. Inisialisasi Mode Gelap / Terang / Auto — kunci localStorage per zona
+            //    agar preferensi staf di backoffice tidak membocorkan tema ke toko publik.
+            const themeKey = this.storageKey('ute-theme');
             let storedTheme = null;
-            try { storedTheme = localStorage.getItem('ute-theme'); } catch (e) {}
+            try { storedTheme = localStorage.getItem(themeKey); } catch (e) {}
             const serverTheme = window.UTE_THEME || null;
             const zoneDefault = window.UTE_ZONE === 'marketplace' ? 'light' : 'dark';
             this.preference = storedTheme || serverTheme || zoneDefault;
@@ -38,8 +44,9 @@ document.addEventListener('alpine:init', () => {
             else if (this.media.addListener) this.media.addListener(onChange);
 
             // 2. Inisialisasi Palet Desain
+            const paletteKey = this.storageKey('ute-palette');
             let storedPalette = null;
-            try { storedPalette = localStorage.getItem('ute-palette'); } catch (e) {}
+            try { storedPalette = localStorage.getItem(paletteKey); } catch (e) {}
             const serverPalette = window.UTE_PALETTE || null;
             this.palette = storedPalette || serverPalette || 'default';
             this.applyPalette(this.palette);
@@ -62,7 +69,7 @@ document.addEventListener('alpine:init', () => {
         setPreference(pref) {
             this.preference = pref;
             this.applyTheme(pref);
-            try { localStorage.setItem('ute-theme', pref); } catch (e) {}
+            try { localStorage.setItem(this.storageKey('ute-theme'), pref); } catch (e) {}
             this.syncToServer({ theme: pref });
         },
 
@@ -85,7 +92,7 @@ document.addEventListener('alpine:init', () => {
         setPalette(pal) {
             this.palette = pal;
             this.applyPalette(pal);
-            try { localStorage.setItem('ute-palette', pal); } catch (e) {}
+            try { localStorage.setItem(this.storageKey('ute-palette'), pal); } catch (e) {}
             window.dispatchEvent(new CustomEvent('ute-palette-changed', { detail: pal }));
             this.syncToServer({ palette: pal });
         },

@@ -1,7 +1,7 @@
 {
-  "_fonts-BpxXEyEO.css": {
-    "file": "assets/fonts-BpxXEyEO.css",
-    "src": "_fonts-BpxXEyEO.css"
+  "_fonts-C9MNnjVw.css": {
+    "file": "assets/fonts-C9MNnjVw.css",
+    "src": "_fonts-C9MNnjVw.css"
   },
   "_instrument-sans-400-normal-D1W7dsQl.woff": {
     "file": "assets/instrument-sans-400-normal-D1W7dsQl.woff",
@@ -27,73 +27,17 @@
     "file": "assets/instrument-sans-600-normal-B9e8oLYv.woff",
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
-  "_instrument-sans-700-normal-CYfAanHo.woff2": {
-    "file": "assets/instrument-sans-700-normal-CYfAanHo.woff2",
-    "src": "_instrument-sans-700-normal-CYfAanHo.woff2"
-  },
-  "_instrument-sans-700-normal-DfAjL1vF.woff": {
-    "file": "assets/instrument-sans-700-normal-DfAjL1vF.woff",
-    "src": "_instrument-sans-700-normal-DfAjL1vF.woff"
-  },
-  "_jetbrains-mono-400-normal-6-qcROiO.woff": {
-    "file": "assets/jetbrains-mono-400-normal-6-qcROiO.woff",
-    "src": "_jetbrains-mono-400-normal-6-qcROiO.woff"
-  },
-  "_jetbrains-mono-400-normal-V6pRDFza.woff2": {
-    "file": "assets/jetbrains-mono-400-normal-V6pRDFza.woff2",
-    "src": "_jetbrains-mono-400-normal-V6pRDFza.woff2"
-  },
-  "_jetbrains-mono-500-normal-BWZEU5yA.woff2": {
-    "file": "assets/jetbrains-mono-500-normal-BWZEU5yA.woff2",
-    "src": "_jetbrains-mono-500-normal-BWZEU5yA.woff2"
-  },
-  "_jetbrains-mono-500-normal-CJOVTJB7.woff": {
-    "file": "assets/jetbrains-mono-500-normal-CJOVTJB7.woff",
-    "src": "_jetbrains-mono-500-normal-CJOVTJB7.woff"
-  },
-  "_jetbrains-mono-600-normal-BfsvjouI.woff": {
-    "file": "assets/jetbrains-mono-600-normal-BfsvjouI.woff",
-    "src": "_jetbrains-mono-600-normal-BfsvjouI.woff"
-  },
-  "_jetbrains-mono-600-normal-C8RAYTDA.woff2": {
-    "file": "assets/jetbrains-mono-600-normal-C8RAYTDA.woff2",
-    "src": "_jetbrains-mono-600-normal-C8RAYTDA.woff2"
-  },
-  "_plus-jakarta-sans-600-normal-BR_Ojra4.woff": {
-    "file": "assets/plus-jakarta-sans-600-normal-BR_Ojra4.woff",
-    "src": "_plus-jakarta-sans-600-normal-BR_Ojra4.woff"
-  },
-  "_plus-jakarta-sans-600-normal-DLTa1BUW.woff2": {
-    "file": "assets/plus-jakarta-sans-600-normal-DLTa1BUW.woff2",
-    "src": "_plus-jakarta-sans-600-normal-DLTa1BUW.woff2"
-  },
-  "_plus-jakarta-sans-700-normal-CfpNZvy6.woff2": {
-    "file": "assets/plus-jakarta-sans-700-normal-CfpNZvy6.woff2",
-    "src": "_plus-jakarta-sans-700-normal-CfpNZvy6.woff2"
-  },
-  "_plus-jakarta-sans-700-normal-DqEcQeE5.woff": {
-    "file": "assets/plus-jakarta-sans-700-normal-DqEcQeE5.woff",
-    "src": "_plus-jakarta-sans-700-normal-DqEcQeE5.woff"
-  },
-  "_plus-jakarta-sans-800-normal-BRNHt2w0.woff": {
-    "file": "assets/plus-jakarta-sans-800-normal-BRNHt2w0.woff",
-    "src": "_plus-jakarta-sans-800-normal-BRNHt2w0.woff"
-  },
-  "_plus-jakarta-sans-800-normal-CusIZhrK.woff2": {
-    "file": "assets/plus-jakarta-sans-800-normal-CusIZhrK.woff2",
-    "src": "_plus-jakarta-sans-800-normal-CusIZhrK.woff2"
-  },
-  "_preload-helper-IQTmJhYy.js": {
-    "file": "assets/preload-helper-IQTmJhYy.js",
+  "_preload-helper-D-Jc9ioq.js": {
+    "file": "assets/preload-helper-D-Jc9ioq.js",
     "name": "preload-helper"
   },
   "node_modules/html5-qrcode/esm/index.js": {
-    "file": "assets/esm-CwxVdqRn.js",
+    "file": "assets/esm-Bz-X1ffs.js",
     "name": "esm",
     "src": "node_modules/html5-qrcode/esm/index.js",
     "isDynamicEntry": true,
     "imports": [
-      "_preload-helper-IQTmJhYy.js"
+      "_preload-helper-D-Jc9ioq.js"
     ]
   },
   "node_modules/leaflet/dist/images/layers-2x.png": {
@@ -123,7 +67,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-DX6DGMwF.css",
+    "file": "assets/app-BoDbhz3I.css",
     "name": "app",
     "names": [
       "app.css"
@@ -132,19 +76,19 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-yQd3hWqw.js",
+    "file": "assets/app-D8uT0lcT.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_preload-helper-IQTmJhYy.js"
+      "_preload-helper-D-Jc9ioq.js"
     ],
     "dynamicImports": [
       "node_modules/workbox-window/build/workbox-window.prod.es5.mjs"
     ],
     "css": [
       "assets/app-1DTFk8zz.css",
-      "assets/app-DX6DGMwF.css"
+      "assets/app-BoDbhz3I.css"
     ],
     "assets": [
       "assets/marker-icon-hN30_KVU.png",
@@ -155,12 +99,12 @@
     ]
   },
   "resources/js/backoffice.js": {
-    "file": "assets/backoffice-CVSu41Ga.js",
+    "file": "assets/backoffice-AbkwWGz3.js",
     "name": "backoffice",
     "src": "resources/js/backoffice.js",
     "isEntry": true,
     "imports": [
-      "_preload-helper-IQTmJhYy.js"
+      "_preload-helper-D-Jc9ioq.js"
     ],
     "dynamicImports": [
       "node_modules/html5-qrcode/esm/index.js"

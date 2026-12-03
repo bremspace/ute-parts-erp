@@ -62,6 +62,8 @@
     {{-- Tab Navigation: Segmented Touch Carousel --}}
     <div class="relative border-b border-up-border pb-1">
         <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 max-w-full flex-nowrap scrollbar-none scroll-smooth touch-pan-x -mx-1 px-1 sm:mx-0 sm:px-0" aria-label="Menu Pengaturan Storefront">
+            <a href="{{ url('/app/pengaturan/web-konsumen/footer') }}" wire:click.prevent="setTab('footer')" class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold min-h-[44px] flex items-center shrink-0 whitespace-nowrap cursor-pointer {{ $activeTab === 'footer' ? 'bg-up-primary text-white' : 'bg-up-bg-muted text-up-text-secondary border border-up-border' }}">Footer</a>
+
             <a
                 href="{{ url('/app/pengaturan/web-konsumen/hero') }}"
                 wire:click.prevent="setTab('hero')"
@@ -197,6 +199,8 @@
         @include('modules.marketplace.livewire.partials.settings.tab-review')
     @elseif ($activeTab === 'faq')
         @include('modules.marketplace.livewire.partials.settings.tab-faq')
+    @elseif ($activeTab === 'footer')
+        @include('modules.marketplace.livewire.partials.settings.tab-footer')
     @elseif ($activeTab === 'preview')
         @include('modules.marketplace.livewire.partials.settings.tab-preview')
     @endif

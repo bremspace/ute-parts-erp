@@ -548,10 +548,10 @@
                 class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60"
                 role="dialog"
                 aria-modal="true"
-                aria-label="Pusat Pembaruan Sistem Bremspace"
+                aria-label="Pusat Pembaruan Sistem UTEParts"
             >
                 <x-ui.card
-                    title="Pusat Pembaruan Sistem Bremspace"
+                    title="Pusat Pembaruan Sistem UTEParts"
                     subtitle="Saluran pembaruan resmi otomatis — aman, terverifikasi, dan menjaga keutuhan basis data."
                     class="w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl"
                 >
@@ -623,7 +623,7 @@
                                             <div class="text-xs font-bold text-slate-900 dark:text-white">Cara Memperbarui Kontainer ke Rilis Terbaru:</div>
                                             <div class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-200">
                                                 <x-ui.badge variant="warning">Windows</x-ui.badge>
-                                                <span>Dobel-klik berkas <code class="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono font-bold">update-system.bat</code> di folder instalasi Bremspace Anda.</span>
+                                                <span>Dobel-klik berkas <code class="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono font-bold">update-system.bat</code> di folder instalasi UTEParts Anda.</span>
                                             </div>
                                             <div class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-200">
                                                 <x-ui.badge variant="info">Linux / Mac</x-ui.badge>

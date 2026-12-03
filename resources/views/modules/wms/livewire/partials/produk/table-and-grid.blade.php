@@ -143,7 +143,7 @@
                         <input
                             type="checkbox"
                             value="{{ $p->id }}"
-                            wire:model.live="selectedProdukIds"
+                            wire:model.live.debounce.400ms="selectedProdukIds"
                             aria-label="Pilih {{ $p->nama }}"
                             class="w-4 h-4 mt-1 rounded border-up-border bg-up-bg-muted text-up-primary focus:ring-up-primary cursor-pointer"
                         >
@@ -490,7 +490,7 @@
                                 <input
                                     type="checkbox"
                                     value="{{ $p->id }}"
-                                    wire:model.live="selectedProdukIds"
+                                    wire:model.live.debounce.400ms="selectedProdukIds"
                                     aria-label="Pilih {{ $p->nama }}"
                                     class="w-5 h-5 mt-0.5 rounded border-up-border text-up-primary shrink-0 cursor-pointer"
                                 >
@@ -555,7 +555,7 @@
     </div>
 
     {{-- MODE GRID --}}
-    <div x-show="wmsViewMode === 'grid'" x-cloak class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+    <div x-show="wmsViewMode === 'grid'" data-produk-grid data-produk-scroll x-cloak class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
         @forelse($produks as $p)
             @php
                 $stokTotal = $p->stokItems->sum('jumlah');
@@ -631,7 +631,7 @@
 
                 <div class="pt-2.5 border-t border-up-border flex items-center justify-between gap-2">
                     <label class="inline-flex items-center gap-1.5 min-h-[38px] cursor-pointer text-xs text-up-text-secondary">
-                        <input type="checkbox" value="{{ $p->id }}" wire:model.live="selectedProdukIds" class="w-4 h-4 rounded border-up-border text-up-primary cursor-pointer">
+                        <input type="checkbox" value="{{ $p->id }}" wire:model.live.debounce.400ms="selectedProdukIds" class="w-4 h-4 rounded border-up-border text-up-primary cursor-pointer">
                         <span>Pilih</span>
                     </label>
                     <div class="flex items-center gap-1.5">

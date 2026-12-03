@@ -215,10 +215,10 @@
     @if($showKop)
         <div class="header">
             <div>
-                <div class="brand-title">{{ $printHeader['nama_toko'] ?? config('app.name', 'BREMSPACE') }}</div>
+                <div class="brand-title">{{ $printHeader['nama_toko'] ?? config('app.name', 'UTEPARTS') }}</div>
                 <p class="brand-subtitle">
                     {{ $printHeader['slogan'] ?? 'Pusat Sparepart & Servis' }} &middot; {{ $printHeader['alamat'] ?? 'Kantor Pusat' }}<br>
-                    Telp/WA: {{ $printHeader['telepon'] ?? '-' }} &middot; Website: {{ $printHeader['website_medsos'] ?? 'www.bremspace.com' }}
+                    Telp/WA: {{ $printHeader['telepon'] ?? '-' }} &middot; Website: {{ $printHeader['website_medsos'] ?? 'www.uteparts.com' }}
                 </p>
             </div>
             <div class="doc-title-box">

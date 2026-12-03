@@ -91,7 +91,7 @@
                         <input
                             type="text"
                             wire:model="voidSupervisorAuth"
-                            placeholder="admin@bremspace.id"
+                            placeholder="admin@uteparts.id"
                             class="ui-input-native w-full px-3.5 py-2.5 rounded-xl bg-up-bg-input border border-up-border text-base sm:text-sm font-medium text-up-text min-h-[44px] focus:outline-none focus:border-up-primary"
                         />
                         @error('voidSupervisorAuth') <span class="text-xs text-up-red font-semibold mt-1 block">{{ $message }}</span> @enderror

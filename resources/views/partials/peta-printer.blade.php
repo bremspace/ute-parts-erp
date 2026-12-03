@@ -129,23 +129,23 @@
             <span wire:loading wire:target="simpanPengaturanPrinter">Menyimpan…</span>
         </x-ui.button>
         <div x-data="{
-                status: localStorage.getItem('bremspace_agent_status') || '',
+                status: localStorage.getItem('uteparts_agent_status') || '',
                 async refresh(){
                     if(!window.PrintAgent) return;
                     try{
                         const list = await window.PrintAgent.printers();
                         if(list.length){
                             this.status = list.length + ' printer';
-                            localStorage.setItem('bremspace_agent_status', this.status);
+                            localStorage.setItem('uteparts_agent_status', this.status);
                             // detectedPrinters adalah state Livewire per request —
                             // harus dikirim ulang setiap halaman dimuat, kalau tidak
                             // dropdown kosong walau status 7 printer.
-                            localStorage.setItem('bremspace_printer_list', list.join('|'));
+                            localStorage.setItem('uteparts_printer_list', list.join('|'));
                             await $wire.setClientPrinters(list);
                         } else {
-                            this.status = ''; localStorage.removeItem('bremspace_agent_status');
+                            this.status = ''; localStorage.removeItem('uteparts_agent_status');
                         }
-                    }catch(e){ this.status = ''; localStorage.removeItem('bremspace_agent_status'); }
+                    }catch(e){ this.status = ''; localStorage.removeItem('uteparts_agent_status'); }
                 }
              }"
              class="flex items-center gap-2" x-init="refresh()">

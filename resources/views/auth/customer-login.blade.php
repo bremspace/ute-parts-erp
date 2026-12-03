@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-    <title>Masuk Pelanggan — {{ config('app.name', 'Bremspace') }}</title>
+    <title>Masuk Pelanggan — {{ config('app.name', 'UTEParts') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ app(\App\Modules\Crm\Services\KonfigurasiService::class)->getAppFavicon() ?: asset('icons/icon.svg') }}">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -14,7 +14,7 @@
     $bgImage = $webConfig['customer_login_bg_image'] ?? '';
     $overlayMode = $webConfig['customer_login_bg_overlay'] ?? 'scrim_dark';
     $waNumber = $webConfig['wa_number'] ?? ($webConfig['store_phone'] ?? null);
-    $waMsg = "Halo Admin ".config('app.name', 'Bremspace').", saya lupa kata sandi akun pelanggan saya. Mohon bantuan reset kata sandi.\n\nSumber: ".url()->full();
+    $waMsg = "Halo Admin ".config('app.name', 'UTEParts').", saya lupa kata sandi akun pelanggan saya. Mohon bantuan reset kata sandi.\n\nSumber: ".url()->full();
     $waUrl = \App\Support\WhatsAppHelper::buatLink($waNumber, $waMsg);
 @endphp
 <body data-theme-surface="dark" class="bg-[#0B0F19] text-ink-900 font-sans antialiased min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden selection:bg-up-primary selection:text-white">

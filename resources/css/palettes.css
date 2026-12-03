@@ -1,8 +1,8 @@
-/* Bremspace ERP — 11 Palette Themes Engine
+/* UTEParts ERP — 11 Palette Themes Engine
    Supporting Dark & Light mode via [data-palette="..."] attribute on <html> */
 
 /* ============================================================
-   0. DEFAULT (Bremspace Precision — Indigo & Clean Emerald)
+   0. DEFAULT (UTEParts Precision — Indigo & Clean Emerald)
    ============================================================ */
 :root,
 html[data-palette="default"].dark,

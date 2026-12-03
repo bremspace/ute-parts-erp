@@ -181,6 +181,9 @@
             @forelse($suppliers as $sp)
                 <div wire:key="sp-card-{{ $sp->id }}" class="p-3.5 rounded-xl bg-up-bg-muted border border-up-border flex items-start justify-between gap-2">
                     <div class="space-y-1 min-w-0">
+                        @if($sp->logo_url)
+                            <img src="{{ $sp->logo_url }}" alt="Logo {{ $sp->nama }}" class="h-9 w-9 object-contain rounded-lg bg-white/5 border border-white/10" />
+                        @endif
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <button type="button" wire:click="bukaProfilSupplier({{ $sp->id }})" class="text-xs font-bold text-up-text hover:text-up-primary hover:underline text-left cursor-pointer truncate">
                                 {{ $sp->nama }}

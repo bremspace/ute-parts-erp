@@ -13,6 +13,7 @@ use App\Modules\Servis\Models\JenisServis;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Services\SmartSearchService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -23,7 +24,7 @@ class WebKonsumenSettings extends Component
     use WithFileUploads;
     use WithPagination;
 
-    public const VALID_TABS = ['hero', 'branding', 'banner', 'stok', 'panduan', 'review', 'faq', 'kontak', 'pembayaran', 'preview'];
+    public const VALID_TABS = ['hero', 'branding', 'banner', 'stok', 'panduan', 'review', 'faq', 'kontak', 'pembayaran', 'footer', 'preview'];
 
     public string $activeTab = 'hero'; // hero, branding, banner, stok, panduan, review, faq, kontak, pembayaran, preview
 
@@ -41,6 +42,13 @@ class WebKonsumenSettings extends Component
     public $uploadHeroBg = null;
 
     public mixed $uploadDefaultProductPhoto = null;
+
+    /** Daftar logo + nama supplier/mitra yang ditampilkan di footer toko. */
+    public string $supplierNama = '';
+
+    public mixed $uploadSupplierLogo = null;
+
+    public array $supplierLogos = [];
 
     public $uploadBannerDesktop = null;
 
@@ -127,6 +135,23 @@ class WebKonsumenSettings extends Component
         'payment_mp_duitku_enabled' => true,
         'payment_mp_qris_toko_enabled' => true,
     ];
+
+    public array $footerForm = [
+        'footer_columns' => 4,
+        'footer_show_trust' => true,
+        'footer_show_links' => true,
+        'footer_show_suppliers' => true,
+        'footer_show_contact' => true,
+        'footer_show_social' => true,
+        'footer_tagline' => '',
+        'footer_copyright' => '',
+    ];
+
+    public array $footerLinks = [];
+
+    public string $footerLinkLabel = '';
+
+    public string $footerLinkUrl = '';
 
     // Banner Modal State
     public bool $bannerModalOpen = false;
@@ -219,6 +244,7 @@ class WebKonsumenSettings extends Component
         $this->brandingForm['app_logo_url'] = (string) ($crmConfig->get('app_logo') ?? '');
         $this->brandingForm['app_favicon_url'] = (string) ($crmConfig->get('app_favicon') ?? '');
         $this->brandingForm['store_logo_url'] = $settings['store_logo_url'] ?? '/images/ut-mark.svg';
+        $this->supplierLogos = is_array($settings['supplier_logos'] ?? null) ? array_values($settings['supplier_logos']) : [];
         $this->brandingForm['store_phone'] = (string) ($settings['store_phone'] ?? '');
         $this->brandingForm['store_address'] = (string) ($settings['store_address'] ?? '');
         $pos = (string) ($settings['store_identity_position'] ?? 'footer');
@@ -247,6 +273,23 @@ class WebKonsumenSettings extends Component
 
             return $default;
         };
+
+        // Populate Footer
+        $this->footerForm['footer_columns'] = (int) ($settings['footer_columns'] ?? 4);
+        $this->footerForm['footer_show_trust'] = (bool) ($settings['footer_show_trust'] ?? true);
+        $this->footerForm['footer_show_links'] = (bool) ($settings['footer_show_links'] ?? true);
+        $this->footerForm['footer_show_suppliers'] = (bool) ($settings['footer_show_suppliers'] ?? true);
+        $this->footerForm['footer_show_contact'] = (bool) ($settings['footer_show_contact'] ?? true);
+        $this->footerForm['footer_show_social'] = (bool) ($settings['footer_show_social'] ?? true);
+        $this->footerForm['footer_tagline'] = (string) ($settings['footer_tagline'] ?? '');
+        $this->footerForm['footer_copyright'] = (string) ($settings['footer_copyright'] ?? '');
+        $this->footerLinks = $asArray($settings['footer_links'] ?? null, [
+            ['label' => 'Katalog Sparepart', 'url' => url('/')],
+            ['label' => 'Panduan Lab', 'url' => route('panduan.index')],
+            ['label' => 'Booking Servis', 'url' => route('servis.booking')],
+            ['label' => 'Lacak Servis', 'url' => url('/tracking')],
+            ['label' => 'Akun & Membership', 'url' => route('customer.account')],
+        ]);
 
         // Populate Hero
         $this->heroForm['hero_active'] = (bool) ($settings['hero_active'] ?? true);
@@ -392,6 +435,58 @@ class WebKonsumenSettings extends Component
         $this->uploadAppFavicon = null;
     }
 
+    public function tambahFooterLink(): void
+    {
+        $this->validate([
+            'footerLinkLabel' => 'required|string|max:60',
+            'footerLinkUrl' => 'required|string|max:255',
+        ]);
+
+        $this->footerLinks[] = [
+            'label' => trim($this->footerLinkLabel),
+            'url' => trim($this->footerLinkUrl),
+        ];
+        $this->footerLinkLabel = '';
+        $this->footerLinkUrl = '';
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Tautan footer ditambahkan. Klik Simpan Perubahan.']);
+    }
+
+    public function hapusFooterLink(int $index): void
+    {
+        unset($this->footerLinks[$index]);
+        $this->footerLinks = array_values($this->footerLinks);
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Tautan footer dihapus. Klik Simpan Perubahan.']);
+    }
+
+    public function tambahSupplierLogo(): void
+    {
+        $this->validate([
+            'supplierNama' => 'required|string|max:100',
+            'uploadSupplierLogo' => 'required|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
+        ]);
+
+        $path = $this->uploadSupplierLogo->store('web-konsumen/supplier', 'public');
+        $this->supplierLogos[] = [
+            'nama' => trim($this->supplierNama),
+            'logo' => '/storage/'.$path,
+        ];
+
+        $this->supplierNama = '';
+        $this->uploadSupplierLogo = null;
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Supplier ditambahkan. Klik Simpan Perubahan agar tampil di toko.']);
+    }
+
+    public function hapusSupplierLogo(int $index): void
+    {
+        $foto = $this->supplierLogos[$index]['logo'] ?? null;
+        if ($foto && str_starts_with((string) $foto, '/storage/')) {
+            Storage::disk('public')->delete(str_replace('/storage/', '', (string) $foto));
+        }
+        unset($this->supplierLogos[$index]);
+        $this->supplierLogos = array_values($this->supplierLogos);
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Supplier dihapus. Klik Simpan Perubahan.']);
+    }
+
     public function save(WebKonsumenService $service, AuditService $audit): void
     {
         // Semua upload gambar wajib divalidasi di server. accept="image/*" di HTML
@@ -404,6 +499,7 @@ class WebKonsumenSettings extends Component
             'uploadLoginBg' => 'nullable|mimes:jpeg,png,jpg,webp,gif|max:8192',
             'uploadHeroBg' => 'nullable|mimes:jpeg,png,jpg,webp,gif|max:8192',
             'uploadDefaultProductPhoto' => 'nullable|mimes:jpeg,png,jpg,webp,gif|max:8192',
+            'uploadSupplierLogo' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
         ]);
 
         // Handle upload logo bila ada
@@ -463,6 +559,18 @@ class WebKonsumenSettings extends Component
             'topbar_url' => $this->brandingForm['topbar_url'],
             'customer_login_bg_image' => $this->brandingForm['customer_login_bg_image'],
             'customer_login_bg_overlay' => $this->brandingForm['customer_login_bg_overlay'],
+            'supplier_logos' => $this->supplierLogos,
+
+            // Footer
+            'footer_columns' => (int) $this->footerForm['footer_columns'],
+            'footer_show_trust' => (bool) $this->footerForm['footer_show_trust'],
+            'footer_show_links' => (bool) $this->footerForm['footer_show_links'],
+            'footer_show_suppliers' => (bool) $this->footerForm['footer_show_suppliers'],
+            'footer_show_contact' => (bool) $this->footerForm['footer_show_contact'],
+            'footer_show_social' => (bool) $this->footerForm['footer_show_social'],
+            'footer_tagline' => (string) $this->footerForm['footer_tagline'],
+            'footer_copyright' => (string) $this->footerForm['footer_copyright'],
+            'footer_links' => $this->footerLinks,
 
             // SEO
             'seo_title' => $this->brandingForm['seo_title'],

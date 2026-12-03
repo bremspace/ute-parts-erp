@@ -176,7 +176,7 @@
 
                 <div>
                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Toko Fisik <span class="text-rose-500">*</span></label>
-                    <input type="text" wire:model="namaToko" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white" placeholder="Contoh: Bremspace Sentral">
+                    <input type="text" wire:model="namaToko" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white" placeholder="Contoh: UTEParts Sentral">
                     @error('namaToko') <span class="text-xs text-rose-600 dark:text-rose-400">{{ $message }}</span> @enderror
                 </div>
 
@@ -189,7 +189,7 @@
                         wire:model.live.debounce.500ms="domainToko"
                         {{ $belumPunyaDomain ? 'readonly' : '' }}
                         class="w-full px-3.5 py-2.5 rounded-lg border {{ $belumPunyaDomain ? 'border-indigo-500/40 bg-indigo-500/5' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950' }} text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white transition-colors"
-                        placeholder="misal: bremspace.id atau pos.toko.com"
+                        placeholder="misal: uteparts.id atau pos.toko.com"
                     >
                     @error('domainToko') <span class="text-xs text-rose-600 dark:text-rose-400 block">{{ $message }}</span> @enderror
 
@@ -314,7 +314,7 @@
 
                 <div>
                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Header Struk Kasir <span class="text-rose-500">*</span></label>
-                    <input type="text" wire:model="strukHeader" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white" placeholder="Contoh: BREMSPACE">
+                    <input type="text" wire:model="strukHeader" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white" placeholder="Contoh: UTEPARTS">
                     @error('strukHeader') <span class="text-xs text-rose-600 dark:text-rose-400">{{ $message }}</span> @enderror
                 </div>
 
@@ -1011,7 +1011,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 pt-2">
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Merchant QRIS <span class="text-rose-500">*</span></label>
-                                <input type="text" wire:model="qrisMerchantName" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-slate-900 dark:text-white" placeholder="Contoh: BREMSPACE OFFICIAL">
+                                <input type="text" wire:model="qrisMerchantName" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-slate-900 dark:text-white" placeholder="Contoh: UTEPARTS OFFICIAL">
                                 @error('qrisMerchantName') <span class="text-xs text-rose-600 dark:text-rose-400">{{ $message }}</span> @enderror
                             </div>
                             <div>

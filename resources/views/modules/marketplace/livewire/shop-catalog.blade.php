@@ -11,16 +11,16 @@
         }
 
         $formattedModelLabel = !empty($filterHpModel) ? \App\Modules\Wms\Models\TipeHp::resolveLabelForModel($filterHpModel, $filterHpMerk ?: null) : null;
-        $seoTitle = $webConfig['seo_title'] ?? ('Katalog Sparepart & Suku Cadang HP — ' . config('app.name', 'Bremspace'));
+        $seoTitle = $webConfig['seo_title'] ?? ('Katalog Sparepart & Suku Cadang HP — ' . config('app.name', 'UTEParts'));
         $seoDesc = $webConfig['seo_description'] ?? 'Katalog suku cadang dan sparepart handphone terlengkap: LCD Touchscreen, Baterai, Flexible Board, IC Chipset kualitas OEM & Original bergaransi resmi.';
         if (!empty($activeCategoryName) && !empty($formattedModelLabel)) {
-            $seoTitle = "Sparepart {$activeCategoryName} {$formattedModelLabel} — " . config('app.name', 'Bremspace');
+            $seoTitle = "Sparepart {$activeCategoryName} {$formattedModelLabel} — " . config('app.name', 'UTEParts');
             $seoDesc = "Jual suku cadang & {$activeCategoryName} untuk {$formattedModelLabel} terlengkap, kualitas teruji dan bergaransi resmi toko.";
         } elseif (!empty($formattedModelLabel)) {
-            $seoTitle = "Katalog Suku Cadang & Sparepart {$formattedModelLabel} — " . config('app.name', 'Bremspace');
+            $seoTitle = "Katalog Suku Cadang & Sparepart {$formattedModelLabel} — " . config('app.name', 'UTEParts');
             $seoDesc = "Koleksi lengkap sparepart HP {$formattedModelLabel}: LCD, baterai, casing, flexibel board bergaransi untuk teknisi dan konsumen.";
         } elseif (!empty($activeCategoryName)) {
-            $seoTitle = "Katalog {$activeCategoryName} HP — " . config('app.name', 'Bremspace');
+            $seoTitle = "Katalog {$activeCategoryName} HP — " . config('app.name', 'UTEParts');
             $seoDesc = "Daftar lengkap {$activeCategoryName} handphone original & OEM bergaransi siap kirim ke seluruh Indonesia.";
         }
 

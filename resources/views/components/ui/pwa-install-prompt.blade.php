@@ -13,7 +13,7 @@
                 </div>
                 <div class="min-w-0">
                     <p class="font-medium text-white truncate">Pasang <span x-text="appName"></span> di layar utama</p>
-                    <p class="text-[11px] text-slate-300 hidden sm:block truncate" x-text="(appName === 'Bremspace ERP' || appName === 'Ute ERP') ? 'Akses kasir POS & data gudang lebih cepat dan praktis.' : 'Akses katalog sparepart & booking servis lebih cepat.'"></p>
+                    <p class="text-[11px] text-slate-300 hidden sm:block truncate" x-text="(appName === 'UTEParts ERP' || appName === 'Ute ERP') ? 'Akses kasir POS & data gudang lebih cepat dan praktis.' : 'Akses katalog sparepart & booking servis lebih cepat.'"></p>
                 </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">

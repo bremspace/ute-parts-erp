@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-    <title>Login Backoffice — {{ config('app.name', 'Bremspace') }}</title>
+    <title>Login Backoffice — {{ config('app.name', 'UTEParts') }}</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ app(\App\Modules\Crm\Services\KonfigurasiService::class)->getAppFavicon() ?: asset('icons/icon.svg') }}">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
@@ -87,7 +87,7 @@
                         required
                         autofocus
                         autocomplete="username"
-                        placeholder="nama@bremspace.id atau nama pengguna"
+                        placeholder="nama@uteparts.id atau nama pengguna"
                         class="w-full px-4 py-3 rounded-xl glass-input text-base sm:text-sm"
                         value="{{ old('email') }}"
                     />
@@ -134,7 +134,7 @@
 
         <!-- Footer Notice -->
         <p class="text-center text-xs text-ink-500 mt-6">
-            {{ config('app.name', 'Bremspace') }} ERP &copy; {{ date('Y') }}. Hak Cipta Dilindungi.
+            {{ config('app.name', 'UTEParts') }} ERP &copy; {{ date('Y') }}. Hak Cipta Dilindungi.
         </p>
     </div>
 </body>

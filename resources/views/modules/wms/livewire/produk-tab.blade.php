@@ -239,3 +239,41 @@
         });
     </script>
 </div>
+
+@push('scripts')
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+(function () {
+    function bind() {
+        document.querySelectorAll('[data-produk-scroll]').forEach(function (el) {
+            if (el.dataset.produkBound) return;
+            el.dataset.produkBound = '1';
+            el.addEventListener('scroll', function () {
+                if (el.scrollTop + el.clientHeight < el.scrollHeight - 240) return;
+                if (el.dataset.produkLoading || !window.Livewire) return;
+
+                var now = Date.now();
+                var lastAt = parseInt(el.dataset.produkLastAt || '0', 10);
+                var lastTop = parseInt(el.dataset.produkLastTop || '-1', 10);
+
+                // Cegah dispatch berulang pada posisi scroll yang sama setelah morph.
+                if (now - lastAt < 1500) return;
+                if (lastTop >= 0 && Math.abs(el.scrollTop - lastTop) < 120) return;
+
+                el.dataset.produkLoading = '1';
+                el.dataset.produkLastAt = String(now);
+                el.dataset.produkLastTop = String(el.scrollTop);
+                window.Livewire.dispatch('produk-muat-lebih');
+                window.setTimeout(function () { delete el.dataset.produkLoading; }, 1500);
+            }, { passive: true });
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', bind);
+    document.addEventListener('livewire:navigated', bind);
+    document.addEventListener('livewire:load', bind);
+    if (window.Livewire && Livewire.hook) {
+        Livewire.hook('morph.updated', function () { window.setTimeout(bind, 0); });
+    }
+})();
+</script>
+@endpush
