@@ -51,7 +51,7 @@ class ProdukSyncObserver
             'produk.upsert',
             function (Produk $model): array {
                 $syncUuid = $this->ensureSyncUuid($model);
-                $model->loadMissing(['brand', 'kualitas', 'kategoriRelasi', 'supplier']);
+                $model->loadMissing(['brand', 'kualitas', 'kategoriRelasi', 'supplier', 'tipeHps']);
 
                 return [
                     'id' => $model->id,
@@ -79,6 +79,16 @@ class ProdukSyncObserver
                     'meta_title' => $model->meta_title,
                     'meta_description' => $model->meta_description,
                     'kompatibilitas_hp' => $model->kompatibilitas_hp,
+                    // Relasi pivot ikut dikirim: `kompatibilitas_hp` hanya JSON
+                    // informatif, sedangkan UI edit produk membaca tabel pivot.
+                    'tipe_hps' => $model->tipeHps->map(fn ($tipe): array => [
+                        'id' => (int) $tipe->id,
+                        'sync_uuid' => $tipe->getAttribute('sync_uuid'),
+                        'merk' => $tipe->merk,
+                        'model' => $tipe->model,
+                        'nama' => $tipe->nama,
+                        'kode_produk' => $tipe->kode_produk,
+                    ])->values()->all(),
                     'is_active' => (bool) ($model->is_active ?? true),
                     'brand_id' => $model->brand_id,
                     'brand_sync_uuid' => $model->brand?->getAttribute('sync_uuid'),
