@@ -396,4 +396,26 @@ class PengaturanSistemIntegrationTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_hapus_user_bersih_dan_self_delete_ditolak(): void
+    {
+        $this->actingAs($this->superAdmin);
+        session(['cabang_id' => $this->cabang->id]);
+
+        $kasirId = $this->kasir->id;
+
+        Livewire::test(SettingsRbac::class)
+            ->call('hapusUser', $kasirId)
+            ->assertDispatched('alert');
+
+        $this->assertDatabaseMissing('users', ['id' => $kasirId]);
+        $this->assertDatabaseMissing('model_has_roles', ['model_type' => User::class, 'model_id' => $kasirId]);
+        $this->assertDatabaseMissing('user_cabang', ['user_id' => $kasirId]);
+
+        Livewire::test(SettingsRbac::class)
+            ->call('hapusUser', $this->superAdmin->id)
+            ->assertDispatched('alert');
+
+        $this->assertDatabaseHas('users', ['id' => $this->superAdmin->id]);
+    }
 }

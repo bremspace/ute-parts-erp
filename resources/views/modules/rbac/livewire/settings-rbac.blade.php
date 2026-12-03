@@ -347,7 +347,14 @@
                         </button>
                     </td>
                     <td class="py-3.5 px-4">
-                        <button wire:click="openUserModal({{ $u->id }})" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-ink-200 font-semibold text-[11px] cursor-pointer">Edit</button>
+                        <div class="flex items-center gap-2">
+                            <button wire:click="openUserModal({{ $u->id }})" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-ink-200 font-semibold text-[11px] cursor-pointer">Edit</button>
+                            @can('user.delete')
+                                <button wire:click="hapusUser({{ $u->id }})"
+                                        wire:confirm="Hapus permanen user '{{ $u->name }}'? Tindakan ini tidak bisa dibatalkan."
+                                        class="px-3 py-1.5 rounded-lg bg-up-red/10 hover:bg-up-red/20 border border-up-red/25 text-up-red font-semibold text-[11px] cursor-pointer">Hapus</button>
+                            @endcan
+                        </div>
                     </td>
                 </tr>
             @empty
