@@ -41,8 +41,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H8M17 7v9" />
                     </svg>
                     <span x-text="outCountText"
-                          style="top:-11px;left:50%;transform:translateX(-50%);"
-                          class="absolute text-[7px] font-bold leading-none transition-colors"
+                          style="top:-12px;left:50%;transform:translateX(-50%);"
+                          class="absolute text-[10px] font-bold leading-none transition-colors"
                           :class="outQueueActive ? 'text-amber-500' : 'text-ink-500'"
                           title="Event antrean keluar"></span>
                     <span class="sr-only">Antrean keluar</span>
@@ -53,8 +53,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 7L7 17M7 17h9m-9 0V8" />
                     </svg>
                     <span x-text="inCountText"
-                          style="top:-11px;left:50%;transform:translateX(-50%);"
-                          class="absolute text-[7px] font-bold leading-none transition-colors"
+                          style="top:-12px;left:50%;transform:translateX(-50%);"
+                          class="absolute text-[10px] font-bold leading-none transition-colors"
                           :class="inQueueActive ? 'text-emerald-500' : 'text-ink-500'"
                           title="Event antrean masuk"></span>
                     <span class="sr-only">Antrean masuk</span>
