@@ -73,25 +73,50 @@
         @endif
     </div>
 
+    {{-- Penjelasan singkat untuk pengguna awam --}}
+    <div class="glass-panel p-4 rounded-2xl border border-white/10 space-y-2">
+        <h3 class="text-xs font-bold text-white">Cara membaca halaman ini</h3>
+        <p class="text-[11px] text-ink-300 leading-relaxed">
+            Sinkronisasi bekerja seperti <strong class="text-white">tukar data antara toko dan cloud</strong>.
+            Toko (client) mengirim perubahan — misalnya transaksi kasir, servis, atau stok — lewat <strong class="text-up-mint">Antrean Keluar</strong>.
+            Cloud menerimanya, memproses, lalu menyimpannya di <strong class="text-sky-300">Event Masuk</strong>.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px]">
+            <div class="p-2.5 rounded-xl bg-up-amber/10 border border-up-amber/20 text-amber-300">
+                <strong>Menunggu</strong> — data sudah dicatat, belum dikirim.
+            </div>
+            <div class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-300">
+                <strong>Sedang diproses</strong> — sedang dikirim / diterima.
+            </div>
+            <div class="p-2.5 rounded-xl bg-up-mint/10 border border-up-mint/20 text-up-mint">
+                <strong>Tersinkron</strong> — data sudah aman di tujuan.
+            </div>
+        </div>
+        <p class="text-[10px] text-ink-400">Warna merah berarti ada yang gagal. Klik baris mana pun untuk penjelasan lengkap. Data teknis (ID &amp; payload) tetap ada di panel detail.</p>
+    </div>
+
     {{-- Statistik antrean --}}
     <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
         @foreach([
-            ['Pending', 'pending_count', 'text-up-amber'],
-            ['Processing', 'processing_count', 'text-sky-400'],
-            ['Stuck', 'stuck_processing_count', 'text-up-red'],
-            ['Gagal', 'failed_count', 'text-up-red'],
-            ['Tersinkron', 'synced_count', 'text-up-mint'],
+            ['Menunggu kirim', 'pending_count', 'text-up-amber', 'Data baru, belum dikirim'],
+            ['Sedang diproses', 'processing_count', 'text-sky-400', 'Sedang dikirim / diterima'],
+            ['Terdampar', 'stuck_processing_count', 'text-up-red', 'Proses > 5 menit, perlu dicek'],
+            ['Gagal', 'failed_count', 'text-up-red', 'Perlu diperbaiki'],
+            ['Tersinkron', 'synced_count', 'text-up-mint', 'Sudah aman di tujuan'],
         ] as $stat)
             <div class="glass-panel p-3 rounded-xl border border-white/5">
-                <p class="text-[10px] text-ink-400">{{ $stat[0] }}</p>
+                <p class="text-[10px] font-semibold text-ink-300">{{ $stat[0] }}</p>
                 <p class="text-xl font-black {{ $stat[2] }}">{{ $status[$stat[1]] ?? 0 }}</p>
+                <p class="text-[9px] text-ink-500 mt-0.5">{{ $stat[3] }}</p>
             </div>
         @endforeach
     </div>
 
     {{-- Client terhubung (cloud) / Uplink (client lokal) --}}
     @php
-        $onlineClients = collect($clients)->where('online', true)->count();
+        $onlineDaftar = collect($clients)->where('online', true)->values();
+        $offlineDaftar = collect($clients)->where('online', false)->values();
+        $onlineClients = $onlineDaftar->count();
     @endphp
     <div class="glass-panel p-4 rounded-2xl border border-white/10 space-y-3">
         @if($isCloud)
@@ -109,7 +134,7 @@
                 </div>
             </div>
 
-            @forelse($clients as $client)
+            @forelse($onlineDaftar as $client)
                 <button type="button" wire:click="lihatDetail('client', '{{ $client['node_id'] }}')"
                         class="w-full text-left p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 hover:border-up-primary/30 transition cursor-pointer space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -132,8 +157,45 @@
                     <p class="text-[10px] text-ink-400">Total event diterima {{ $client['total_events'] }} · request terakhir {{ strtoupper($client['last_kind']) }} · {{ $client['last_event_at'] !== '-' ? $client['last_event_at'] : '-' }}</p>
                 </button>
             @empty
-                <p class="text-[11px] text-ink-400">Belum ada client yang menghubungi cloud. Client akan muncul otomatis saat `sync:flush` / `sync:pull` berjalan.</p>
+                <p class="text-[11px] text-ink-400">Belum ada client online. Client akan muncul otomatis saat `sync:flush` / `sync:pull` berjalan.</p>
             @endforelse
+
+            {{-- Client yang sudah tidak terhubung --}}
+            <div class="mt-4 pt-3 border-t border-white/10 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h4 class="text-xs font-bold text-amber-300">Client Tidak Terhubung ({{ $offlineDaftar->count() }})</h4>
+                        <p class="text-[10px] text-ink-400">Node ini sudah lama tidak menghubungi cloud. Tidak akan mengirim data sampai aktif kembali.</p>
+                    </div>
+                    @if($offlineDaftar->isNotEmpty())
+                        <span class="text-[10px] text-ink-400">Hapus dari daftar hanya menyembunyikan, tidak menghapus riwayat event.</span>
+                    @endif
+                </div>
+                @forelse($offlineDaftar as $client)
+                    <div class="p-3 rounded-xl bg-amber-500/[0.06] border border-amber-500/20 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
+                                <span class="font-mono text-[11px] font-bold text-ink-100 truncate">{{ $client['node_id'] }}</span>
+                                <span class="text-[10px] font-bold text-amber-300">OFFLINE</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" wire:click="lihatDetail('client', '{{ $client['node_id'] }}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-ink-200 cursor-pointer">Detail</button>
+                                <button type="button" wire:click="hapusClient('{{ $client['node_id'] }}')" wire:confirm="Hapus {{ $client['node_id'] }} dari daftar pantauan? Riwayat event tetap tersimpan." class="px-2.5 py-1 rounded-lg bg-up-red/10 hover:bg-up-red/20 border border-up-red/25 text-[10px] font-bold text-up-red cursor-pointer">Hapus dari daftar</button>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-ink-400">Terakhir terlihat <strong class="text-amber-300">{{ $client['last_seen_relative'] }}</strong> · {{ $client['last_seen'] }} · IP {{ $client['ip'] !== '-' ? $client['ip'] : 'tidak tercatat' }}</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                            <div><span class="text-ink-400">Total event</span><p class="font-bold text-ink-100">{{ $client['total_events'] }}</p></div>
+                            <div><span class="text-ink-400">Gagal total</span><p class="font-bold {{ $client['failed'] > 0 ? 'text-up-red' : 'text-up-mint' }}">{{ $client['failed'] }}</p></div>
+                            <div><span class="text-ink-400">Event 24 jam</span><p class="font-bold text-ink-100">{{ $client['events_24h'] }}</p></div>
+                            <div><span class="text-ink-400">Event terakhir</span><p class="font-mono text-ink-200 truncate">{{ $client['last_event_type'] }}</p></div>
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-[11px] text-ink-400">Tidak ada client offline dalam daftar pantauan.</p>
+                @endforelse
+            </div>
         @else
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -172,12 +234,16 @@
                     <button type="button" wire:click="lihatDetail('outbox', '{{ $row['sync_uuid'] }}')"
                             class="w-full text-left p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 hover:border-up-primary/30 text-[10px] space-y-1 cursor-pointer transition">
                         <div class="flex justify-between gap-2">
-                            <span class="font-mono text-ink-200 truncate">{{ $row['event_type'] }}</span>
-                            <span class="font-bold shrink-0 {{ $row['status'] === 'synced' ? 'text-up-mint' : ($row['status'] === 'failed' ? 'text-up-red' : 'text-up-amber') }}">{{ strtoupper($row['status']) }}</span>
+                            <span class="font-semibold text-ink-100 truncate">{{ $row['event_label'] }}</span>
+                            <span class="font-bold shrink-0 {{ $row['status'] === 'synced' ? 'text-up-mint' : ($row['status'] === 'failed' ? 'text-up-red' : 'text-up-amber') }}">{{ $row['status_label'] }}</span>
                         </div>
-                        <p class="text-ink-400 truncate">{{ $row['entity'] }} · attempt {{ $row['attempts'] }} · {{ $row['created_at'] }} → {{ $row['synced_at'] !== '-' ? $row['synced_at'] : $row['updated_at'] }}</p>
+                        <p class="text-ink-300 leading-snug">{{ $row['ringkasan'] }}</p>
+                        <p class="text-ink-400">{{ $row['entity_label'] }} · percobaan ke-{{ $row['attempts'] }} · {{ $row['waktu_relatif'] }} ({{ $row['created_at'] }})</p>
                         @if($row['error'] !== '')
-                            <p class="text-up-red break-words">{{ $row['error'] }}</p>
+                            <p class="text-up-red break-words">Kesalahan: {{ $row['error'] }}</p>
+                            @if($row['error_saran'] !== '')
+                                <p class="text-amber-300">Saran: {{ $row['error_saran'] }}</p>
+                            @endif
                         @endif
                     </button>
                 @empty
@@ -193,12 +259,16 @@
                     <button type="button" wire:click="lihatDetail('inbox', '{{ $row['sync_uuid'] }}')"
                             class="w-full text-left p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 hover:border-up-primary/30 text-[10px] space-y-1 cursor-pointer transition">
                         <div class="flex justify-between gap-2">
-                            <span class="font-mono text-ink-200 truncate">{{ $row['event_type'] }}</span>
-                            <span class="font-bold shrink-0 {{ $row['status'] === 'processed' ? 'text-up-mint' : 'text-up-red' }}">{{ strtoupper($row['status']) }}</span>
+                            <span class="font-semibold text-ink-100 truncate">{{ $row['event_label'] }}</span>
+                            <span class="font-bold shrink-0 {{ $row['status'] === 'processed' ? 'text-up-mint' : 'text-up-red' }}">{{ $row['status_label'] }}</span>
                         </div>
-                        <p class="text-ink-400 truncate">{{ $row['source_node'] }} · {{ $row['sync_uuid'] }} · {{ $row['created_at'] }}</p>
+                        <p class="text-ink-300 leading-snug">{{ $row['ringkasan'] }}</p>
+                        <p class="text-ink-400">Diterima {{ $row['waktu_relatif'] }} ({{ $row['created_at'] }}) · diproses {{ $row['processed_at'] }}</p>
                         @if($row['error'] !== '')
-                            <p class="text-up-red break-words">{{ $row['error'] }}</p>
+                            <p class="text-up-red break-words">Kesalahan: {{ $row['error'] }}</p>
+                            @if($row['error_saran'] !== '')
+                                <p class="text-amber-300">Saran: {{ $row['error_saran'] }}</p>
+                            @endif
                         @endif
                     </button>
                 @empty
@@ -227,6 +297,12 @@
                     </button>
                 </div>
                 <div class="px-5 py-4 overflow-y-auto space-y-3">
+                    @if(! empty($detail['ringkasan']))
+                        <div class="p-3 rounded-xl bg-up-primary/10 border border-up-primary/20">
+                            <p class="text-[10px] uppercase tracking-wider text-ink-400 mb-1">Penjelasan singkat</p>
+                            <p class="text-xs text-ink-100 leading-relaxed">{{ $detail['ringkasan'] }}</p>
+                        </div>
+                    @endif
                     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                         @foreach($detail['rows'] as [$label, $value])
                             <div class="min-w-0">
@@ -235,10 +311,10 @@
                             </div>
                         @endforeach
                     </dl>
-                    <div>
-                        <p class="text-[10px] uppercase tracking-wider text-ink-400 mb-1">Payload</p>
-                        <pre class="p-3 rounded-xl bg-ink-50 dark:bg-white/[0.03] border border-black/5 dark:border-white/10 text-[10px] leading-relaxed text-ink-700 dark:text-ink-200 overflow-x-auto whitespace-pre-wrap break-words font-mono">{{ $detail['payload'] }}</pre>
-                    </div>
+                    <details class="group">
+                        <summary class="text-[10px] uppercase tracking-wider text-ink-400 mb-1 cursor-pointer hover:text-white select-none">Data teknis (payload) — klik untuk buka</summary>
+                        <pre class="mt-2 p-3 rounded-xl bg-ink-50 dark:bg-white/[0.03] border border-black/5 dark:border-white/10 text-[10px] leading-relaxed text-ink-700 dark:text-ink-200 overflow-x-auto whitespace-pre-wrap break-words font-mono">{{ $detail['payload'] }}</pre>
+                    </details>
                 </div>
             </div>
         </div>
