@@ -36,7 +36,7 @@ class SemuaTransaksi extends Component
         $this->resetPage();
     }
 
-    public function render()
+    public function render(): View
     {
         $query = Transaksi::query()
             ->with(['cabang', 'kasir'])
