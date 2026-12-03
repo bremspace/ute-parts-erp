@@ -84,6 +84,9 @@ php artisan migrate --force
 # Self-healing: kondisi client lama bisa punya migrasi "ran" tanpa tabel sync.
 php artisan sync:ensure-tables
 
+# Admin lokal tetap tersedia walau bootstrap cloud belum/gagal. Idempoten.
+php /usr/local/bin/bootstrap-client-admin.php || true
+
 php artisan storage:link || true
 
 # ------------------------------------------------------------------------------
@@ -130,7 +133,8 @@ if [ ! -f storage/.synced_from_cloud ] \
     (
         php artisan sync:bootstrap --force >> /var/www/html/storage/logs/bootstrap-client.log 2>&1
         rc=$?
-        # Admin lokal tidak dibuat: user berasal dari cloud (users pertama yang ditarik).
+        # Setelah cabang/role dari cloud hadir, pasang ke admin lokal bila belum ada.
+        php /usr/local/bin/bootstrap-client-admin.php >> /var/www/html/storage/logs/bootstrap-client.log 2>&1 || true
         echo "[INFO] Bootstrap worker selesai (exit=$rc)" >> /var/www/html/storage/logs/bootstrap-client.log
     ) &
 fi
