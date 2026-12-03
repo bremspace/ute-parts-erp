@@ -34,6 +34,17 @@ class RbacController extends Controller
         return $this->success($users, 'Data pengguna berhasil diambil');
     }
 
+    public function clearCache()
+    {
+        try {
+            $res = app(DatabaseManagementService::class)->clearServerCache();
+
+            return $this->success(['message' => $res['message']], $res['message']);
+        } catch (\Throwable $e) {
+            return $this->error('Gagal membersihkan cache: '.$e->getMessage(), 500);
+        }
+    }
+
     // [API: RBAC-01] Create user
     public function store(Request $request)
     {

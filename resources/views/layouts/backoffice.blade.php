@@ -848,6 +848,19 @@
                     @endif
 
                     @can('pengaturan.manage')
+                        <!-- Clear Cache Quick Button -->
+                        <button type="button"
+                                x-data="{ busy: false, clear() { if (this.busy) return; this.busy = true; fetch('{{ route('system.clear-cache') }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' } }).then(r => r.json()).then(j => { if (window.showToast) window.showToast(j.message || 'Cache dibersihkan', j.success ? 'success' : 'error'); }).catch(() => { if (window.showToast) window.showToast('Gagal membersihkan cache', 'error'); }).finally(() => { this.busy = false; }); } }"
+                                @click="clear()"
+                                :disabled="busy"
+                                title="Bersihkan cache aplikasi, rute, view, konfigurasi, dan OPcache server"
+                                class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-up-amber/10 hover:bg-up-amber/20 text-up-amber border border-up-amber/30 text-[11px] font-bold transition flex-shrink-0 disabled:opacity-60">
+                            <svg class="w-3.5 h-3.5" :class="{ 'animate-spin': busy }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            <span>Clear Cache</span>
+                        </button>
+
                         <!-- Cek Update Quick Button -->
                         <a href="/app/pengaturan?tab=database&check_update=1"
                            title="Cek Pembaruan Aplikasi dari GitHub"
