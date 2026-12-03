@@ -43,6 +43,7 @@
                     {{ $isClient ? 'CLIENT / REPLIKA' : ($isCloud ? 'CLOUD / SUMBER' : 'STANDALONE') }}
                 </p>
                 <p class="text-[10px] text-ink-400 font-mono">{{ $status['node_id'] ?? '-' }}</p>
+                <p class="text-[10px] text-ink-400 mt-0.5">Cabang: <strong class="text-ink-200">{{ $isCloud ? 'Pusat / semua cabang' : (count($cabangs) === 1 ? reset($cabangs) : 'Lihat detail client') }}</strong></p>
             </div>
             <div class="p-3 rounded-xl bg-white/[0.03] border border-white/5">
                 <p class="text-[10px] uppercase tracking-wider text-ink-400">Status sync</p>
@@ -154,6 +155,7 @@
                         <div><span class="text-ink-400">Event terakhir</span><p class="font-mono text-ink-200 truncate">{{ $client['last_event_type'] }}</p></div>
                         <div><span class="text-ink-400">Request / IP</span><p class="font-mono text-ink-200 truncate">{{ $client['requests'] }} · {{ $client['ip'] }}</p></div>
                     </div>
+                    <p class="text-[10px] text-ink-400">Server: <strong class="text-ink-200">Client / toko lokal</strong> · Cabang: <strong class="text-ink-200">{{ $client['cabang'] }}</strong></p>
                     <p class="text-[10px] text-ink-400">Total event diterima {{ $client['total_events'] }} · request terakhir {{ strtoupper($client['last_kind']) }} · {{ $client['last_event_at'] !== '-' ? $client['last_event_at'] : '-' }}</p>
                 </button>
             @empty
@@ -184,6 +186,7 @@
                                 <button type="button" wire:click="hapusClient('{{ $client['node_id'] }}')" wire:confirm="Hapus {{ $client['node_id'] }} dari daftar pantauan? Riwayat event tetap tersimpan." class="px-2.5 py-1 rounded-lg bg-up-red/10 hover:bg-up-red/20 border border-up-red/25 text-[10px] font-bold text-up-red cursor-pointer">Hapus dari daftar</button>
                             </div>
                         </div>
+                        <p class="text-[10px] text-ink-400">Server: <strong class="text-ink-200">Client / toko lokal</strong> · Cabang: <strong class="text-ink-200">{{ $client['cabang'] }}</strong></p>
                         <p class="text-[10px] text-ink-400">Terakhir terlihat <strong class="text-amber-300">{{ $client['last_seen_relative'] }}</strong> · {{ $client['last_seen'] }} · IP {{ $client['ip'] !== '-' ? $client['ip'] : 'tidak tercatat' }}</p>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
                             <div><span class="text-ink-400">Total event</span><p class="font-bold text-ink-100">{{ $client['total_events'] }}</p></div>
@@ -239,6 +242,7 @@
                         </div>
                         <p class="text-ink-300 leading-snug">{{ $row['ringkasan'] }}</p>
                         <p class="text-ink-400">{{ $row['entity_label'] }} · percobaan ke-{{ $row['attempts'] }} · {{ $row['waktu_relatif'] }} ({{ $row['created_at'] }})</p>
+                        <p class="text-ink-400">Server: <strong class="text-ink-200">{{ $row['dari_server'] }}</strong> → <strong class="text-ink-200">{{ $row['ke_server'] }}</strong> · Cabang: <strong class="text-ink-200">{{ $row['cabang_label'] }}</strong></p>
                         @if($row['error'] !== '')
                             <p class="text-up-red break-words">Kesalahan: {{ $row['error'] }}</p>
                             @if($row['error_saran'] !== '')
@@ -264,6 +268,7 @@
                         </div>
                         <p class="text-ink-300 leading-snug">{{ $row['ringkasan'] }}</p>
                         <p class="text-ink-400">Diterima {{ $row['waktu_relatif'] }} ({{ $row['created_at'] }}) · diproses {{ $row['processed_at'] }}</p>
+                        <p class="text-ink-400">Server: <strong class="text-ink-200">{{ $row['dari_server'] }}</strong> → <strong class="text-ink-200">{{ $row['ke_server'] }}</strong> · Cabang: <strong class="text-ink-200">{{ $row['cabang_label'] }}</strong></p>
                         @if($row['error'] !== '')
                             <p class="text-up-red break-words">Kesalahan: {{ $row['error'] }}</p>
                             @if($row['error_saran'] !== '')
