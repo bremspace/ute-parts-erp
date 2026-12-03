@@ -849,6 +849,38 @@
     <!-- Tab 4: Branding & Topbar -->
     @if ($activeTab === 'branding')
     <div class="max-w-3xl space-y-6">
+        <x-prism.glass-card class="p-5 sm:p-6 space-y-4">
+            <div>
+                <h2 class="text-sm font-semibold text-white">Logo & Nama Supplier / Mitra</h2>
+                <p class="text-[11px] text-ink-400 mt-1">Ditampilkan di footer toko. Tambahkan beberapa supplier lalu klik Simpan Perubahan.</p>
+            </div>
+
+            @if(count($supplierLogos))
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    @foreach($supplierLogos as $i => $sp)
+                        <div class="flex items-center gap-2 p-2.5 rounded-xl bg-white/5 border border-white/10">
+                            <img src="{{ $sp['logo'] }}" alt="Logo {{ $sp['nama'] }}" class="w-9 h-9 object-contain rounded-lg bg-black/20 flex-shrink-0" />
+                            <span class="flex-1 min-w-0 text-[11px] font-semibold text-ink-200 truncate">{{ $sp['nama'] }}</span>
+                            <button type="button" wire:click="hapusSupplierLogo({{ $i }})" wire:confirm="Hapus supplier '{{ $sp['nama'] }}'?" class="text-up-red text-xs cursor-pointer">✕</button>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-3 items-end pt-2 border-t border-white/[0.06]">
+                <div>
+                    <label class="block text-xs font-semibold text-ink-300 uppercase tracking-wider mb-2">Nama Supplier</label>
+                    <input type="text" wire:model="supplierNama" placeholder="Contoh: PT Bintang Parts" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
+                    @error('supplierNama') <p class="mt-1 text-[11px] font-semibold text-up-red">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-ink-300 uppercase tracking-wider mb-2">Logo</label>
+                    <input type="file" wire:model="uploadSupplierLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="w-full text-[11px] text-ink-400" />
+                    @error('uploadSupplierLogo') <p class="mt-1 text-[11px] font-semibold text-up-red">{{ $message }}</p> @enderror
+                </div>
+                <button type="button" wire:click="tambahSupplierLogo" class="px-4 py-2 rounded-xl bg-up-primary text-white text-xs font-bold cursor-pointer min-h-[38px]">+ Tambah</button>
+            </div>
+        </x-prism.glass-card>
         <x-prism.glass-card class="p-5 sm:p-6 space-y-5">
             <h2 class="text-sm font-semibold text-white">Identitas & Logo Toko</h2>
 

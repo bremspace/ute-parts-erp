@@ -13,6 +13,7 @@ use App\Modules\Servis\Models\JenisServis;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Services\SmartSearchService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -41,6 +42,13 @@ class WebKonsumenSettings extends Component
     public $uploadHeroBg = null;
 
     public mixed $uploadDefaultProductPhoto = null;
+
+    /** Daftar logo + nama supplier/mitra yang ditampilkan di footer toko. */
+    public string $supplierNama = '';
+
+    public mixed $uploadSupplierLogo = null;
+
+    public array $supplierLogos = [];
 
     public $uploadBannerDesktop = null;
 
@@ -219,6 +227,7 @@ class WebKonsumenSettings extends Component
         $this->brandingForm['app_logo_url'] = (string) ($crmConfig->get('app_logo') ?? '');
         $this->brandingForm['app_favicon_url'] = (string) ($crmConfig->get('app_favicon') ?? '');
         $this->brandingForm['store_logo_url'] = $settings['store_logo_url'] ?? '/images/ut-mark.svg';
+        $this->supplierLogos = is_array($settings['supplier_logos'] ?? null) ? array_values($settings['supplier_logos']) : [];
         $this->brandingForm['store_phone'] = (string) ($settings['store_phone'] ?? '');
         $this->brandingForm['store_address'] = (string) ($settings['store_address'] ?? '');
         $pos = (string) ($settings['store_identity_position'] ?? 'footer');
@@ -392,6 +401,35 @@ class WebKonsumenSettings extends Component
         $this->uploadAppFavicon = null;
     }
 
+    public function tambahSupplierLogo(): void
+    {
+        $this->validate([
+            'supplierNama' => 'required|string|max:100',
+            'uploadSupplierLogo' => 'required|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
+        ]);
+
+        $path = $this->uploadSupplierLogo->store('web-konsumen/supplier', 'public');
+        $this->supplierLogos[] = [
+            'nama' => trim($this->supplierNama),
+            'logo' => '/storage/'.$path,
+        ];
+
+        $this->supplierNama = '';
+        $this->uploadSupplierLogo = null;
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Supplier ditambahkan. Klik Simpan Perubahan agar tampil di toko.']);
+    }
+
+    public function hapusSupplierLogo(int $index): void
+    {
+        $foto = $this->supplierLogos[$index]['logo'] ?? null;
+        if ($foto && str_starts_with((string) $foto, '/storage/')) {
+            Storage::disk('public')->delete(str_replace('/storage/', '', (string) $foto));
+        }
+        unset($this->supplierLogos[$index]);
+        $this->supplierLogos = array_values($this->supplierLogos);
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Supplier dihapus. Klik Simpan Perubahan.']);
+    }
+
     public function save(WebKonsumenService $service, AuditService $audit): void
     {
         // Semua upload gambar wajib divalidasi di server. accept="image/*" di HTML
@@ -404,6 +442,7 @@ class WebKonsumenSettings extends Component
             'uploadLoginBg' => 'nullable|mimes:jpeg,png,jpg,webp,gif|max:8192',
             'uploadHeroBg' => 'nullable|mimes:jpeg,png,jpg,webp,gif|max:8192',
             'uploadDefaultProductPhoto' => 'nullable|mimes:jpeg,png,jpg,webp,gif|max:8192',
+            'uploadSupplierLogo' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
         ]);
 
         // Handle upload logo bila ada
@@ -463,6 +502,7 @@ class WebKonsumenSettings extends Component
             'topbar_url' => $this->brandingForm['topbar_url'],
             'customer_login_bg_image' => $this->brandingForm['customer_login_bg_image'],
             'customer_login_bg_overlay' => $this->brandingForm['customer_login_bg_overlay'],
+            'supplier_logos' => $this->supplierLogos,
 
             // SEO
             'seo_title' => $this->brandingForm['seo_title'],

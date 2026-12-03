@@ -647,6 +647,21 @@
                 <a href="{{ url('/tracking') }}" class="hover:text-up-primary transition-colors">Lacak Servis</a>
                 <a href="{{ route('customer.account') }}" class="hover:text-up-primary transition-colors">Akun & Membership</a>
             </div>
+            @if(!empty($webConfig['supplier_logos']) && is_array($webConfig['supplier_logos']))
+                <div class="pt-4 border-t border-ink-200/60 dark:border-white/[0.08]">
+                    <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400 mb-2">Mitra & Supplier Terpercaya</p>
+                    <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+                        @foreach($webConfig['supplier_logos'] as $sp)
+                            <div class="flex items-center gap-2" title="{{ $sp['nama'] ?? '' }}">
+                                @if(!empty($sp['logo']))
+                                    <img src="{{ $sp['logo'] }}" alt="Logo {{ $sp['nama'] ?? 'supplier' }}" class="w-8 h-8 object-contain" loading="lazy" />
+                                @endif
+                                <span class="text-[11px] font-semibold text-ink-600 dark:text-ink-300">{{ $sp['nama'] ?? '' }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
             <div class="space-y-1">
                 <p class="text-xs text-ink-400 dark:text-ink-500">© {{ date('Y') }} {{ config('app.name', 'Bremspace') }}. All rights reserved.</p>
                 @if (in_array($identityPosition, ['footer', 'both'], true) && ($storePhone || $storeAddress))
