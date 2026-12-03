@@ -2376,21 +2376,12 @@
                             </span>
                         @endif
                     </button>
-
-                    <button type="button" @click="tab = 'varian'"
-                            :class="tab === 'varian' ? 'bg-up-primary text-white shadow-md shadow-up-primary/25' : 'text-ink-400 hover:text-white hover:bg-white/5'"
-                            class="flex-shrink-0 sm:flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
-                        <span>🔀 Varian</span>
-                        @if(!empty($produkForm['variants']))
-                            <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-up-mint text-ink-950 font-black">{{ count($produkForm['variants']) }}</span>
-                        @endif
-                    </button>
                 </div>
 
                 <div class="space-y-4">
                     <!-- TAB 1: INFO POKOK & HARGA -->
                     <div x-show="tab === 'utama'" class="space-y-3.5">
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama Produk *</label>
                             <input type="text" wire:model="produkForm.nama" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" placeholder="LCD iPhone 13 Original" />
@@ -2404,11 +2395,6 @@
                                     <button type="button" wire:click="$set('produkForm.ikon', '{{ $emoji }}')" class="w-7 h-7 rounded-lg border border-white/10 hover:border-up-primary/50 hover:bg-up-primary/10 text-sm cursor-pointer" title="Pakai {{ $emoji }}">{{ $emoji }}</button>
                                 @endforeach
                             </div>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Berat (gram)</label>
-                            <input type="number" min="0" step="0.01" wire:model="produkForm.berat" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium tabular-nums" placeholder="0" />
-                            <p class="text-[9px] text-ink-500 mt-1">Berat per satuan dasar (ongkir & etalase).</p>
                         </div>
                         <div>
                             <div class="flex items-center justify-between mb-1.5">
@@ -2630,6 +2616,11 @@
                                 @endforeach
                             </select>
                             <p class="text-[9px] text-ink-500 mt-1">Satuan terkecil inventori (cth: pcs, meter)</p>
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-ink-300">Berat (gram)</label>
+                            <input type="number" min="0" step="0.01" wire:model="produkForm.berat" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium tabular-nums" placeholder="0" />
+                            <p class="text-[9px] text-ink-500 mt-1">Berat per satuan dasar, dipakai untuk ongkir & etalase.</p>
                         </div>
                     </div>
                     <!-- Opsi Penamaan SKU -->
@@ -3388,9 +3379,7 @@
                 </div>
                 </div>
 
-                <div x-show="tab === 'varian'">
-                    @include('modules.wms.livewire.partials.produk-varian-rows', ['formKey' => 'produkForm', 'target' => 'create', 'rows' => $produkForm['variants'] ?? []])
-                </div>
+                @include('modules.wms.livewire.partials.produk-varian-rows', ['formKey' => 'produkForm', 'target' => 'create', 'rows' => $produkForm['variants'] ?? []])
 
                 <div class="flex gap-3 pt-4 border-t border-white/5 mt-5">
                     <button type="button" wire:click="$set('showProdukModal', false)" class="flex-1 py-3 rounded-xl bg-white/5 text-ink-300 font-semibold text-xs cursor-pointer min-h-[44px]">Batal</button>
@@ -3461,21 +3450,12 @@
                             </span>
                         @endif
                     </button>
-
-                    <button type="button" @click="tab = 'varian'"
-                            :class="tab === 'varian' ? 'bg-up-primary text-white shadow-md shadow-up-primary/25' : 'text-ink-400 hover:text-white hover:bg-white/5'"
-                            class="flex-shrink-0 sm:flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
-                        <span>🔀 Varian</span>
-                        @if(!empty($editProdukForm['variants']))
-                            <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-up-mint text-ink-950 font-black">{{ count($editProdukForm['variants']) }}</span>
-                        @endif
-                    </button>
                 </div>
 
                 <div class="space-y-4">
                     <!-- TAB 1: INFO POKOK & HARGA -->
                     <div x-show="tab === 'utama'" class="space-y-3.5">
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama Produk *</label>
                             <input type="text" wire:model="editProdukForm.nama" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" />
@@ -3489,11 +3469,6 @@
                                     <button type="button" wire:click="$set('editProdukForm.ikon', '{{ $emoji }}')" class="w-7 h-7 rounded-lg border border-white/10 hover:border-up-primary/50 hover:bg-up-primary/10 text-sm cursor-pointer" title="Pakai {{ $emoji }}">{{ $emoji }}</button>
                                 @endforeach
                             </div>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Berat (gram)</label>
-                            <input type="number" min="0" step="0.01" wire:model="editProdukForm.berat" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium tabular-nums" placeholder="0" />
-                            <p class="text-[9px] text-ink-500 mt-1">Berat per satuan dasar (ongkir & etalase).</p>
                         </div>
                         <div>
                             <div class="flex items-center justify-between mb-1.5">
@@ -3750,6 +3725,11 @@
                                 @endforeach
                             </select>
                             <p class="text-[9px] text-ink-500 mt-1">Satuan terkecil inventori (cth: pcs, meter)</p>
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-ink-300">Berat (gram)</label>
+                            <input type="number" min="0" step="0.01" wire:model="editProdukForm.berat" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium tabular-nums" placeholder="0" />
+                            <p class="text-[9px] text-ink-500 mt-1">Berat per satuan dasar, dipakai untuk ongkir & etalase.</p>
                         </div>
                     </div>
 
@@ -4511,9 +4491,7 @@
                             🗑️ Hapus Produk
                         </button>
                     @endif
-                    <div x-show="tab === 'varian'">
-                        @include('modules.wms.livewire.partials.produk-varian-rows', ['formKey' => 'editProdukForm', 'target' => 'edit', 'rows' => $editProdukForm['variants'] ?? []])
-                    </div>
+                    @include('modules.wms.livewire.partials.produk-varian-rows', ['formKey' => 'editProdukForm', 'target' => 'edit', 'rows' => $editProdukForm['variants'] ?? []])
 
                     <div class="flex-1 flex gap-3 justify-end">
                         <button type="button" wire:click="$set('showEditProdukModal', false)" class="px-5 py-3 rounded-xl bg-white/5 text-ink-300 font-semibold text-xs cursor-pointer min-h-[44px]">Batal</button>
