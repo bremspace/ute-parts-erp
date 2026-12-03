@@ -82,7 +82,9 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -420,6 +422,9 @@ Route::post('/webhook/git-deploy', [GitDeployWebhookController::class, 'handle']
     ->middleware('throttle:30,1')
     ->withoutMiddleware([ValidateCsrfToken::class, PreventRequestForgery::class]);
 
+// Kebijakan privasi (publik, dipakai checkbox konsent saat pendaftaran)
+Route::get('/kebijakan-privasi', fn () => view('public.kebijakan-privasi'))->name('privacy');
+
 // Auth + akun pelanggan
 Route::get('/login-pelanggan', function () {
     $webConfig = app(WebKonsumenService::class)->getAll();
@@ -434,6 +439,14 @@ Route::post('/login-pelanggan', function (Request $request) {
         'telepon' => 'required|string',
         'password' => 'required|string',
     ]);
+
+    // Lockout per identitas (nomor/username), tidak hanya per IP.
+    $lockKey = 'customer-login:'.sha1(mb_strtolower($loginInput));
+    if (RateLimiter::tooManyAttempts($lockKey, 5)) {
+        return back()->withInput($request->only('telepon'))->withErrors([
+            'telepon' => 'Terlalu banyak percobaan masuk. Coba lagi setelah 60 menit.',
+        ]);
+    }
 
     // Deteksi apakah input login adalah nomor telepon atau username.
     // Normalisasi memakai SATU sumber kebenaran (PelangganService) agar perilaku
@@ -461,6 +474,7 @@ Route::post('/login-pelanggan', function (Request $request) {
     }
 
     if ($attemptSuccess) {
+        RateLimiter::clear($lockKey);
         $user = Auth::guard('customer')->user();
         // 'approved' = alias status lama dari 'aktif' (sisa data POS lama).
         $status = (string) ($user->status ?? 'aktif');
@@ -469,16 +483,11 @@ Route::post('/login-pelanggan', function (Request $request) {
         // Hanya akun berstatus "aktif" yang boleh masuk. Nonaktif pun diblokir
         // supaya penonaktifan oleh owner benar-benar menghentikan akses.
         if ($status !== 'aktif') {
-            $pesan = match ($status) {
-                'pending' => 'Pendaftaran Anda sedang menunggu persetujuan (approval) dari owner. Silakan tunggu konfirmasi.',
-                'ditolak' => 'Pendaftaran akun Anda ditolak oleh owner.'.($user->catatan_approval ? " Alasan: {$user->catatan_approval}" : ''),
-                'nonaktif' => 'Akun Anda sedang dinonaktifkan. Silakan hubungi toko / CS untuk mengaktifkan kembali.',
-                default => 'Status akun Anda tidak aktif. Silakan hubungi toko / CS.',
-            };
-
             Auth::guard('customer')->logout();
 
-            return back()->withInput($request->only('telepon'))->withErrors(['telepon' => $pesan]);
+            return back()->withInput($request->only('telepon'))->withErrors([
+                'telepon' => 'Akun belum aktif atau kata sandi tidak cocok. Hubungi CS toko bila perlu bantuan.',
+            ]);
         }
 
         // [F3-4] Catat sesi perangkat member (untuk manajemen sesi & penghentian jarak jauh)
@@ -497,20 +506,11 @@ Route::post('/login-pelanggan', function (Request $request) {
         return redirect()->route('customer.account');
     }
 
-    // Diagnosa kegagalan: akun yang belum pernah mendapat kata sandi tidak akan
-    // pernah bisa masuk — beri pesan yang bisa ditindaklanjuti, bukan pesan generik.
-    $terkait = $pelangganService->cariUntukLogin($loginInput);
+    RateLimiter::hit($lockKey, 60);
 
-    if ($terkait && empty($terkait->password)) {
-        $statusTerkait = (string) ($terkait->status ?? 'aktif');
-        $statusTerkait = $statusTerkait === 'approved' ? 'aktif' : $statusTerkait;
-
-        return back()->withInput($request->only('telepon'))->withErrors([
-            'telepon' => 'Akun dengan nomor ini belum memiliki kata sandi. Ambil kode aktivasi di CS toko, lalu aktifkan akun Anda.'.($statusTerkait !== 'aktif' ? ' (Status akun: '.strtoupper($statusTerkait).')' : ''),
-        ]);
-    }
-
-    return back()->withInput($request->only('telepon'))->withErrors(['telepon' => 'Nomor HP/Username atau kata sandi tidak cocok.']);
+    return back()->withInput($request->only('telepon'))->withErrors([
+        'telepon' => 'Nomor HP/Username atau kata sandi tidak cocok. Jika belum punya kata sandi, ambil kode aktivasi di CS toko.',
+    ]);
 })->middleware(['public.cloud', 'throttle:10,1'])->name('customer.login.post');
 
 Route::get('/daftar-pelanggan', function () {
@@ -651,10 +651,16 @@ Route::post('/daftar-pelanggan', function (Request $request) {
 
         $request->validate([
             'foto_identitas' => 'nullable|image|max:2048',
+            'password' => 'required|string|min:8|confirmed',
+            'konsent' => 'required|accepted',
+        ], [
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
         $data = $request->only([
-            'nama', 'email', 'password', 'alamat', 'tanggal_lahir', 'referral_kode', 'no_identitas',
+            'nama', 'email', 'password', 'password_confirmation', 'alamat', 'tanggal_lahir', 'referral_kode', 'no_identitas',
         ]);
         // Nomor berasal dari sesi terverifikasi — tidak bisa diubah lewat form.
         $data['telepon'] = $pending['telepon'];
@@ -671,25 +677,39 @@ Route::post('/daftar-pelanggan', function (Request $request) {
         // flag registrasi mandiri harus ditambahkan setelah validasi.
         $validated['is_registrasi_mandiri'] = true;
 
-        if ($request->hasFile('foto_identitas')) {
-            $validated['foto_identitas'] = $request->file('foto_identitas')->store('pelanggan/identitas', 'public');
-        } else {
-            $validated['foto_identitas'] = null;
-        }
-
         $kandidat = $service->kandidatTelepon($validated['telepon']);
         if ($kandidat !== [] && Pelanggan::whereIn('telepon', $kandidat)->exists()) {
             session()->forget('customer_register_pending');
 
-            return back()->withInput($request->except('password'))->withErrors(['telepon' => $service->messages()['telepon.unique']]);
+            return back()->withInput($request->except(['password', 'password_confirmation']))->withErrors([
+                'telepon' => 'Nomor HP / WhatsApp sudah terdaftar. Jika belum punya kata sandi, ambil kode aktivasi di CS toko.',
+            ]);
         }
+
+        // Foto KTP disimpan hanya setelah lolos cek duplikat.
+        $fotoPath = $request->hasFile('foto_identitas')
+            ? $request->file('foto_identitas')->store('pelanggan/identitas', 'public')
+            : null;
+        $validated['foto_identitas'] = $fotoPath;
 
         try {
             $pelanggan = $service->create($validated);
         } catch (ValidationException $e) {
+            if ($fotoPath) {
+                Storage::disk('public')->delete($fotoPath);
+            }
             session()->forget('customer_register_pending');
 
             return back()->withErrors($e->validator);
+        } catch (Throwable $e) {
+            if ($fotoPath) {
+                Storage::disk('public')->delete($fotoPath);
+            }
+            session()->forget('customer_register_pending');
+
+            return back()->withInput($request->except(['password', 'password_confirmation']))->withErrors([
+                'telepon' => 'Pendaftaran gagal. Silakan coba lagi.',
+            ]);
         }
 
         session()->forget('customer_register_pending');
@@ -731,11 +751,9 @@ Route::post('/daftar-pelanggan', function (Request $request) {
     $kandidat = $service->kandidatTelepon($telepon);
     $duplikat = $kandidat !== [] ? Pelanggan::whereIn('telepon', $kandidat)->first() : null;
     if ($duplikat) {
-        $pesan = empty($duplikat->password)
-            ? 'Akun dengan nomor ini belum memiliki kata sandi. Ambil kode aktivasi di CS toko, lalu aktifkan akun Anda.'
-            : $service->messages()['telepon.unique'];
-
-        return back()->withInput($request->only('telepon'))->withErrors(['telepon' => $pesan]);
+        return back()->withInput($request->only('telepon'))->withErrors([
+            'telepon' => 'Nomor HP / WhatsApp sudah terdaftar. Jika belum punya kata sandi, ambil kode aktivasi di CS toko.',
+        ]);
     }
 
     if ($isClient) {
@@ -818,7 +836,7 @@ Route::post('/aktivasi-akun', function (Request $request) {
     $data = $request->validate([
         'telepon' => 'required|string|max:30',
         'kode' => 'required|string|size:6',
-        'password' => 'required|string|min:6|confirmed',
+        'password' => 'required|string|min:8|confirmed',
     ], [
         'telepon.required' => 'Nomor HP / username wajib diisi.',
         'kode.required' => 'Kode aktivasi wajib diisi.',

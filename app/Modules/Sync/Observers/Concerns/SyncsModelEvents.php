@@ -2,10 +2,12 @@
 
 namespace App\Modules\Sync\Observers\Concerns;
 
+use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Pos\Models\TransaksiItem;
 use App\Modules\Sync\Services\HybridSyncOutboxService;
 use App\Modules\Sync\Services\SyncExecutionGuard;
+use App\Support\NomorTeleponIndonesia;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -51,7 +53,16 @@ trait SyncsModelEvents
             return null;
         }
 
-        $uuid = (string) Str::uuid();
+        if ($model instanceof Pelanggan && ! empty($model->telepon)) {
+            // UUID deterministik dari nomor kanonik: cloud & client bertemu di
+            // satu identitas walau event dibuat di node berbeda.
+            $canon = NomorTeleponIndonesia::standar($model->telepon);
+            $hex = md5('pelanggan:'.$canon);
+            $uuid = substr($hex, 0, 8).'-'.substr($hex, 8, 4).'-4'.substr($hex, 13, 3)
+                .'-8'.substr($hex, 17, 3).'-'.substr($hex, 20, 12);
+        } else {
+            $uuid = (string) Str::uuid();
+        }
         $model->setAttribute('sync_uuid', $uuid);
         $model->saveQuietly();
 

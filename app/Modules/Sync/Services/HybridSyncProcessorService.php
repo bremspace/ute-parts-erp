@@ -45,6 +45,7 @@ use App\Modules\Wms\Services\ProductImageService;
 use App\Modules\Wms\Services\StokDeductionService;
 use App\Scopes\CabangScope;
 use App\Support\NomorTeleponIndonesia;
+use App\Support\SyncInternalClient;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Casts\AsCollection;
@@ -1125,13 +1126,20 @@ class HybridSyncProcessorService
             'saldo_piutang' => $payload['saldo_piutang'] ?? $pelanggan->saldo_piutang ?? 0,
             'max_piutang' => $payload['max_piutang'] ?? $pelanggan->max_piutang,
             'saldo_deposit' => $payload['saldo_deposit'] ?? $pelanggan->saldo_deposit ?? 0,
-            'status' => $payload['status'] ?? $pelanggan->status ?? 'aktif',
+            // Cloud tidak menerima status dari node client: persetujuan member
+            // hanya boleh diubah lewat alur approval, bukan lewat sync biasa.
+            // Client (isClientNode) tetap menerima status hasil approval cloud.
+            'status' => SyncInternalClient::isClientNode()
+                ? ($payload['status'] ?? $pelanggan->status ?? 'aktif')
+                : ($pelanggan->status ?? 'aktif'),
             'catatan_approval' => $payload['catatan_approval'] ?? $pelanggan->catatan_approval,
             'approved_at' => ! empty($payload['approved_at']) ? Carbon::parse((string) $payload['approved_at']) : $pelanggan->approved_at,
             'approved_by' => $approvedById ?? $pelanggan->approved_by,
         ]);
 
-        if ($this->tableHasSyncUuid(Pelanggan::class) && ! empty($payload['sync_uuid'])) {
+        if ($this->tableHasSyncUuid(Pelanggan::class)
+            && empty($pelanggan->sync_uuid)
+            && ! empty($payload['sync_uuid'])) {
             $pelanggan->setAttribute('sync_uuid', (string) $payload['sync_uuid']);
         }
 

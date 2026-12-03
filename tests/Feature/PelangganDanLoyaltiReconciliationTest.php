@@ -254,6 +254,8 @@ class PelangganDanLoyaltiReconciliationTest extends TestCase
             'stage' => 'data',
             'nama' => 'Penyusup Tier',
             'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+            'konsent' => '1',
             'tipe_konsumen' => 'agen',
             'is_reseller' => 1,
             'tier_membership_id' => 3,

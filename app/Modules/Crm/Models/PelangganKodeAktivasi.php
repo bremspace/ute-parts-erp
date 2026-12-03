@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Kode TIDAK dipakai untuk mereset kata sandi yang sudah ada; jalur itu tetap
  * lewat approval owner (entity reset_password_pelanggan).
  */
-#[Fillable(['pelanggan_id', 'kode', 'kedaluwarsa_at', 'dipakai_at', 'dibuat_oleh'])]
+#[Fillable(['pelanggan_id', 'kode', 'kode_hash', 'attempts', 'locked_until', 'kedaluwarsa_at', 'dipakai_at', 'dibuat_oleh'])]
 class PelangganKodeAktivasi extends Model
 {
     protected $table = 'pelanggan_kode_aktivasi';
@@ -25,6 +25,8 @@ class PelangganKodeAktivasi extends Model
     protected $casts = [
         'kedaluwarsa_at' => 'datetime',
         'dipakai_at' => 'datetime',
+        'locked_until' => 'datetime',
+        'attempts' => 'integer',
     ];
 
     public function pelanggan(): BelongsTo

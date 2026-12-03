@@ -89,6 +89,19 @@ class CustomerRegistrationOtpTest extends TestCase
         $this->assertDatabaseMissing('pelanggan', ['telepon' => '081234567890']);
     }
 
+    public function test_data_registrasi_wajib_password_dan_konsent(): void
+    {
+        $session = array_merge($this->pendingOtpSession(), ['verified' => true]);
+        $this->withSession(['customer_register_pending' => $session]);
+
+        $this->post('/daftar-pelanggan', [
+            'stage' => 'data',
+            'nama' => 'Budi Santoso',
+        ])->assertSessionHasErrors(['password', 'konsent']);
+
+        $this->assertDatabaseMissing('pelanggan', ['telepon' => '081234567890']);
+    }
+
     public function test_otp_salah_tidak_terverifikasi_then_otp_benar_baru_buat_akun(): void
     {
         $this->mockWhatsapp();
@@ -109,6 +122,8 @@ class CustomerRegistrationOtpTest extends TestCase
             'stage' => 'data',
             'nama' => 'Budi Santoso',
             'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+            'konsent' => '1',
             'telepon' => '089999999999',
         ])->assertRedirect(route('customer.login'));
 
