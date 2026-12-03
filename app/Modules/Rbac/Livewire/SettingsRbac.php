@@ -189,6 +189,7 @@ class SettingsRbac extends Component
             'label' => 'RPP02 / 58mm', 'ket' => 'Paling aman untuk printer murah. 32 kolom, huruf normal, info lengkap.',
             'width' => '58mm', 'font' => 'normal',
             'fields' => [
+                'design' => 'klasik',
                 'show_cabang' => true, 'show_kasir' => true, 'show_pelanggan' => true, 'show_waktu' => true,
                 'show_subtotal_breakdown' => false, 'show_qr_retur' => true, 'qr_size' => 3,
                 'qr_caption' => 'SCAN UNTUK RETUR & GARANSI',
@@ -201,6 +202,7 @@ class SettingsRbac extends Component
             'label' => 'EPPOS / 58mm', 'ket' => '42 kolom, huruf kecil. Hemat kertas, tetap lengkap.',
             'width' => '58mm', 'font' => 'small',
             'fields' => [
+                'design' => 'ringkas',
                 'show_cabang' => false, 'show_kasir' => true, 'show_pelanggan' => false, 'show_waktu' => true,
                 'show_subtotal_breakdown' => false, 'show_qr_retur' => true, 'qr_size' => 3,
                 'qr_caption' => 'SCAN UNTUK RETUR',
@@ -213,6 +215,7 @@ class SettingsRbac extends Component
             'label' => 'Standar / 80mm', 'ket' => '48 kolom, huruf normal. Cocok untuk struk retail umum.',
             'width' => '80mm', 'font' => 'normal',
             'fields' => [
+                'design' => 'standar',
                 'show_cabang' => true, 'show_kasir' => true, 'show_pelanggan' => true, 'show_waktu' => true,
                 'show_subtotal_breakdown' => true, 'show_qr_retur' => true, 'qr_size' => 4,
                 'qr_caption' => 'SCAN UNTUK RETUR & CEK GARANSI',
@@ -225,6 +228,7 @@ class SettingsRbac extends Component
             'label' => 'Padat / 80mm', 'ket' => '64 kolom, huruf kecil. Banyak item tetap muat satu struk.',
             'width' => '80mm', 'font' => 'small',
             'fields' => [
+                'design' => 'padat',
                 'show_cabang' => false, 'show_kasir' => false, 'show_pelanggan' => false, 'show_waktu' => true,
                 'show_subtotal_breakdown' => false, 'show_qr_retur' => true, 'qr_size' => 3,
                 'qr_caption' => 'RETUR: SCAN QR',
@@ -237,6 +241,7 @@ class SettingsRbac extends Component
             'label' => 'Premium / 80mm', 'ket' => 'Tampilan rapi & lengkap: identification, rincian, QR besar, ketentuan.',
             'width' => '80mm', 'font' => 'normal',
             'fields' => [
+                'design' => 'premium',
                 'show_cabang' => true, 'show_kasir' => true, 'show_pelanggan' => true, 'show_waktu' => true,
                 'show_subtotal_breakdown' => true, 'show_qr_retur' => true, 'qr_size' => 5,
                 'qr_caption' => 'SCAN UNTUK VERIFIKASI RETUR & GARANSI',
@@ -249,6 +254,7 @@ class SettingsRbac extends Component
             'label' => 'Minimalis / 58mm', 'ket' => 'Hanya inti transaksi. Cepat, pendek, tetap ada QR retur.',
             'width' => '58mm', 'font' => 'small',
             'fields' => [
+                'design' => 'minimalis',
                 'show_cabang' => false, 'show_kasir' => false, 'show_pelanggan' => false, 'show_waktu' => false,
                 'show_subtotal_breakdown' => false, 'show_qr_retur' => true, 'qr_size' => 2,
                 'qr_caption' => 'SCAN: RETUR',
@@ -349,6 +355,7 @@ class SettingsRbac extends Component
 
     public array $strukForm = [
         'preset' => '',
+        'design' => 'klasik',
         'nama_toko' => 'BREMSPACE',
         'slogan' => 'Pusat Sparepart & Servis HP',
         'alamat' => 'Jl. Veteran No. 12',
