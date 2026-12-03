@@ -136,8 +136,7 @@
             </div>
 
             @forelse($onlineDaftar as $client)
-                <button type="button" wire:click="lihatDetail('client', '{{ $client['node_id'] }}')"
-                        class="w-full text-left p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 hover:border-up-primary/30 transition cursor-pointer space-y-2">
+                <div class="w-full text-left p-3 rounded-xl bg-white/[0.03] border border-white/5 space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0">
                             <span class="relative flex h-2 w-2 shrink-0">
@@ -147,7 +146,16 @@
                             <span class="font-mono text-[11px] font-bold text-ink-100 truncate">{{ $client['node_id'] }}</span>
                             <span class="text-[10px] font-bold {{ $client['online'] ? 'text-up-mint' : 'text-ink-400' }}">{{ $client['online'] ? 'ONLINE' : 'OFFLINE' }}</span>
                         </div>
-                        <span class="text-[10px] text-ink-400">{{ $client['last_seen_relative'] }}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-ink-400">{{ $client['last_seen_relative'] }}</span>
+                            <select wire:change="setClientCabang('{{ $client['node_id'] }}', $event.target.value)" title="Tentukan cabang untuk client ini" class="px-2 py-1 rounded-lg glass-input text-[10px] cursor-pointer">
+                                <option value="0" @selected(empty($nodeCabang[$client['node_id']] ?? null))>— Pilih cabang —</option>
+                                @foreach($cabangs as $cabangId => $cabangLabel)
+                                    <option value="{{ $cabangId }}" @selected(($nodeCabang[$client['node_id']] ?? null) == $cabangId)>{{ $cabangLabel }}</option>
+                                @endforeach
+                            </select>
+                            <button type="button" wire:click="lihatDetail('client', '{{ $client['node_id'] }}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-ink-200 cursor-pointer">Detail</button>
+                        </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
                         <div><span class="text-ink-400">Event 24 jam</span><p class="font-bold text-ink-100">{{ $client['events_24h'] }}</p></div>
@@ -157,7 +165,7 @@
                     </div>
                     <p class="text-[10px] text-ink-400">Server: <strong class="text-ink-200">Client / toko lokal</strong> · Cabang: <strong class="text-ink-200">{{ $client['cabang'] }}</strong></p>
                     <p class="text-[10px] text-ink-400">Total event diterima {{ $client['total_events'] }} · request terakhir {{ strtoupper($client['last_kind']) }} · {{ $client['last_event_at'] !== '-' ? $client['last_event_at'] : '-' }}</p>
-                </button>
+                </div>
             @empty
                 <p class="text-[11px] text-ink-400">Belum ada client online. Client akan muncul otomatis saat `sync:flush` / `sync:pull` berjalan.</p>
             @endforelse
@@ -182,6 +190,12 @@
                                 <span class="text-[10px] font-bold text-amber-300">OFFLINE</span>
                             </div>
                             <div class="flex items-center gap-2">
+                                <select wire:change="setClientCabang('{{ $client['node_id'] }}', $event.target.value)" title="Tentukan cabang untuk client ini" class="px-2 py-1 rounded-lg glass-input text-[10px] cursor-pointer">
+                                    <option value="0" @selected(empty($nodeCabang[$client['node_id']] ?? null))>— Pilih cabang —</option>
+                                    @foreach($cabangs as $cabangId => $cabangLabel)
+                                        <option value="{{ $cabangId }}" @selected(($nodeCabang[$client['node_id']] ?? null) == $cabangId)>{{ $cabangLabel }}</option>
+                                    @endforeach
+                                </select>
                                 <button type="button" wire:click="lihatDetail('client', '{{ $client['node_id'] }}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-ink-200 cursor-pointer">Detail</button>
                                 <button type="button" wire:click="hapusClient('{{ $client['node_id'] }}')" wire:confirm="Hapus {{ $client['node_id'] }} dari daftar pantauan? Riwayat event tetap tersimpan." class="px-2.5 py-1 rounded-lg bg-up-red/10 hover:bg-up-red/20 border border-up-red/25 text-[10px] font-bold text-up-red cursor-pointer">Hapus dari daftar</button>
                             </div>

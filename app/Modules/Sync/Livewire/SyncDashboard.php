@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sync\Livewire;
 
+use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Sync\Http\Controllers\SyncStatusController;
 use App\Modules\Sync\Models\HybridSyncInbox;
@@ -28,6 +29,9 @@ class SyncDashboard extends Component
 
     /** @var array<int, string> Peta id cabang -> "KODE — NAMA". */
     public array $cabangs = [];
+
+    /** @var array<string, int> Peta node_id -> cabang_id yang diatur manual. */
+    public array $nodeCabang = [];
 
     public int $inboxCount = 0;
 
@@ -68,6 +72,13 @@ class SyncDashboard extends Component
                 ->all();
         } catch (\Throwable) {
             $this->cabangs = [];
+        }
+
+        try {
+            $saved = app(KonfigurasiService::class)->get('sync_node_cabang');
+            $this->nodeCabang = is_array($saved) ? array_filter($saved, 'is_numeric') : [];
+        } catch (\Throwable) {
+            $this->nodeCabang = [];
         }
 
         $this->outbox = HybridSyncOutbox::query()
@@ -256,6 +267,26 @@ class SyncDashboard extends Component
         $this->refreshStatus(probe: false);
     }
 
+    /** Tentukan cabang untuk sebuah node agar label di dashboard tidak menebak-nebak. */
+    public function setClientCabang(string $nodeId, mixed $cabangId): void
+    {
+        $this->authorize('pengaturan.manage');
+
+        $nodeId = trim($nodeId);
+        $cabangId = (int) $cabangId;
+        if ($nodeId === '' || $cabangId < 1 || ! isset($this->cabangs[$cabangId])) {
+            $this->message = 'Cabang tidak valid.';
+
+            return;
+        }
+
+        $peta = $this->nodeCabang;
+        $peta[$nodeId] = $cabangId;
+        app(KonfigurasiService::class)->set('sync_node_cabang', $peta, 'Pemetaan node sync ke cabang');
+        $this->message = "Client {$nodeId} sekarang ditandai sebagai {$this->cabangs[$cabangId]}.";
+        $this->refreshStatus(probe: false);
+    }
+
     public function triggerSync(): void
     {
         $this->authorize('pengaturan.manage');
@@ -318,6 +349,9 @@ class SyncDashboard extends Component
     /** Petakan node ke cabang: pakai kode/nama bila bisa, otherwise cabang tunggal. */
     private function cabangDariNode(string $nodeId): string
     {
+        if (isset($this->nodeCabang[$nodeId], $this->cabangs[(int) $this->nodeCabang[$nodeId]])) {
+            return $this->cabangs[(int) $this->nodeCabang[$nodeId]];
+        }
         if ($this->cabangs === []) {
             return 'Cabang tidak tercatat';
         }
