@@ -154,8 +154,7 @@ class SyncBootstrapCommand extends Command
 
             do {
                 $query = ['table' => $table, 'limit' => $limit, 'offset' => $offset];
-                $queryString = http_build_query($query);
-                $response = $this->signedGet($remoteUrl.'/api/internal/sync/bootstrap?'.$queryString, $query, $nodeId, $secret);
+                $response = $this->signedGet($remoteUrl.'/api/internal/sync/bootstrap', $query, $nodeId, $secret);
                 if ($response === null || ! $response->successful()) {
                     $this->error("Gagal mengambil {$table} offset {$offset}.");
                     $writeProgress('failed', $table, $tableProcessed, $count, "Gagal mengambil {$table} offset {$offset}");
@@ -277,9 +276,13 @@ class SyncBootstrapCommand extends Command
     private function signedGet(string $url, array $query, string $nodeId, string $secret): ?Response
     {
         $timestamp = (string) time();
-        // Cloud menyortir parameter query sebelum HMAC (lihat SyncPullCommand).
+        // URL dan HMAC WAJIB memakai query string yang sama. Cloud verifikasi
+        // terhadap getQueryString() apa adanya, jadi sort di satu tempat ini.
         ksort($query);
         $queryString = http_build_query($query);
+        if ($queryString !== '') {
+            $url .= (str_contains($url, '?') ? '&' : '?').$queryString;
+        }
         $signature = hash_hmac('sha256', $timestamp.'.'.$queryString, $secret);
 
         try {

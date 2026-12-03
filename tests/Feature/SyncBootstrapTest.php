@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\SyncBootstrapCommand;
 use App\Models\User;
 use App\Modules\Rbac\Models\Cabang;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use ReflectionMethod;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -135,5 +137,32 @@ class SyncBootstrapTest extends TestCase
         } finally {
             File::delete($path);
         }
+    }
+
+    public function test_signed_get_memakai_query_terurut_sama_dengan_url_dan_hmac(): void
+    {
+        $secret = 'rahasia-bersama-yang-cukup-panjang';
+        config(['sync.api_secret' => $secret]);
+        Http::fake(['*' => Http::response(['success' => true])]);
+
+        $command = app(SyncBootstrapCommand::class);
+        $method = new ReflectionMethod($command, 'signedGet');
+        $method->invoke(
+            $command,
+            'https://cloud.test/api/internal/sync/bootstrap',
+            ['table' => 'produk', 'limit' => 100, 'offset' => 200],
+            'STORE-TEST',
+            $secret,
+        );
+
+        Http::assertSent(function ($request) use ($secret): bool {
+            $url = $request->url();
+            $query = (string) (parse_url($url, PHP_URL_QUERY) ?? '');
+            $timestamp = (string) ($request->header('X-Sync-Timestamp')[0] ?? '');
+            $signature = (string) ($request->header('X-Sync-Signature')[0] ?? '');
+
+            return $url === 'https://cloud.test/api/internal/sync/bootstrap?limit=100&offset=200&table=produk'
+                && hash_equals(hash_hmac('sha256', $timestamp.'.'.$query, $secret), $signature);
+        });
     }
 }
