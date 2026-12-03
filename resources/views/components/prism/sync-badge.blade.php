@@ -40,10 +40,10 @@
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H8M17 7v9" />
                     </svg>
-                    <span x-text="outCountText"
+                    <span x-show="outQueueActive" x-transition.opacity
+                          x-text="outCountText"
                           style="top:-12px;left:50%;transform:translateX(-50%);"
-                          class="absolute text-[10px] font-bold leading-none transition-colors"
-                          :class="outQueueActive ? 'text-amber-500' : 'text-ink-500'"
+                          class="absolute text-[10px] font-bold leading-none text-amber-500"
                           title="Event antrean keluar"></span>
                     <span class="sr-only">Antrean keluar</span>
                 </a>
@@ -52,10 +52,10 @@
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 7L7 17M7 17h9m-9 0V8" />
                     </svg>
-                    <span x-text="inCountText"
+                    <span x-show="inQueueActive" x-transition.opacity
+                          x-text="inCountText"
                           style="top:-12px;left:50%;transform:translateX(-50%);"
-                          class="absolute text-[10px] font-bold leading-none transition-colors"
-                          :class="inQueueActive ? 'text-emerald-500' : 'text-ink-500'"
+                          class="absolute text-[10px] font-bold leading-none text-emerald-500"
                           title="Event antrean masuk"></span>
                     <span class="sr-only">Antrean masuk</span>
                 </a>
