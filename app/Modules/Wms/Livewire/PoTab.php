@@ -18,8 +18,10 @@ use App\Modules\Workflow\Services\ApprovalService;
 use App\Support\NomorTeleponIndonesia;
 use App\Traits\ParsesNominal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 /**
@@ -29,6 +31,7 @@ class PoTab extends Component
 {
     use ParsesNominal;
     use PunyaRiwayatAktivitas;
+    use WithFileUploads;
     use WithPagination;
 
     /** [B-15c] Pengaman jumlah gudang per cabang (normally < 10). */
@@ -47,8 +50,12 @@ class PoTab extends Component
 
     public bool $showSupplierModal = false;
 
+    public $logoUpload = null;
+
+    public $editLogoUpload = null;
+
     public array $supplierForm = [
-        'nama' => '', 'kontak' => '', 'telepon' => '', 'email' => '', 'alamat' => '', 'termin_hari' => 30,
+        'nama' => '', 'logo' => '', 'kontak' => '', 'telepon' => '', 'email' => '', 'alamat' => '', 'termin_hari' => 30,
         'bank_nama' => '', 'nomor_rekening' => '', 'nama_rekening' => '', 'catatan' => '', 'kebijakan_retur' => 'faktur_asli',
     ];
 
@@ -65,7 +72,7 @@ class PoTab extends Component
     public ?int $editSupplierId = null;
 
     public array $editSupplierForm = [
-        'nama' => '', 'kontak' => '', 'telepon' => '', 'email' => '', 'alamat' => '', 'termin_hari' => 30,
+        'nama' => '', 'logo' => '', 'kontak' => '', 'telepon' => '', 'email' => '', 'alamat' => '', 'termin_hari' => 30,
         'bank_nama' => '', 'nomor_rekening' => '', 'nama_rekening' => '', 'catatan' => '', 'kebijakan_retur' => 'faktur_asli', 'is_active' => true,
     ];
 
@@ -879,6 +886,7 @@ class PoTab extends Component
         $this->editSupplierId = $supplier->id;
         $this->editSupplierForm = [
             'nama' => $supplier->nama,
+            'logo' => $supplier->logo ?? '',
             'kontak' => $supplier->kontak ?? '',
             'telepon' => $supplier->telepon ?? '',
             'email' => $supplier->email ?? '',
@@ -901,6 +909,7 @@ class PoTab extends Component
 
         $this->validate([
             'editSupplierForm.nama' => 'required|string|max:255',
+            'editLogoUpload' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
             'editSupplierForm.email' => 'nullable|email|max:191',
             'editSupplierForm.termin_hari' => 'nullable|integer|min:0',
             'editSupplierForm.bank_nama' => 'nullable|string|max:100',
@@ -910,7 +919,14 @@ class PoTab extends Component
         ]);
 
         $supplier = Supplier::findOrFail($this->editSupplierId);
+        if ($this->editLogoUpload) {
+            if ($supplier->logo) {
+                Storage::disk('public')->delete($supplier->logo);
+            }
+            $this->editSupplierForm['logo'] = $this->editLogoUpload->store('supplier-logos', 'public');
+        }
         $supplier->update($this->editSupplierForm);
+        $this->editLogoUpload = null;
         $this->editSupplierId = null;
         $this->dispatch('alert', ['type' => 'success', 'message' => 'Profil supplier berhasil diperbarui']);
     }
@@ -923,6 +939,7 @@ class PoTab extends Component
 
         $this->validate([
             'supplierForm.nama' => 'required|string|max:255',
+            'logoUpload' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
             'supplierForm.kontak' => 'nullable|string|max:255',
             'supplierForm.telepon' => 'nullable|string|max:20',
             'supplierForm.email' => 'nullable|email|max:191',
@@ -935,6 +952,9 @@ class PoTab extends Component
         ]);
 
         $data = $this->supplierForm;
+        if ($this->logoUpload) {
+            $data['logo'] = $this->logoUpload->store('supplier-logos', 'public');
+        }
         if (! empty($data['telepon'])) {
             $data['telepon'] = NomorTeleponIndonesia::standar($data['telepon']);
         }
@@ -946,8 +966,9 @@ class PoTab extends Component
             $this->poForm['supplier_id'] = $supplier->id;
         }
         $this->showSupplierModal = false;
+        $this->logoUpload = null;
         $this->supplierForm = [
-            'nama' => '', 'kontak' => '', 'telepon' => '', 'email' => '', 'alamat' => '', 'termin_hari' => 30,
+            'nama' => '', 'logo' => '', 'kontak' => '', 'telepon' => '', 'email' => '', 'alamat' => '', 'termin_hari' => 30,
             'bank_nama' => '', 'nomor_rekening' => '', 'nama_rekening' => '', 'catatan' => '', 'kebijakan_retur' => 'faktur_asli',
         ];
         $this->dispatch('alert', ['type' => 'success', 'message' => 'Supplier '.$supplier->nama.' berhasil ditambahkan dan dipilih']);

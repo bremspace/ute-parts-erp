@@ -7,11 +7,13 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 #[Fillable([
     'nama',
+    'logo',
     'kontak',
     'telepon',
     'email',
@@ -35,6 +37,11 @@ class Supplier extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return $this->opsilogAktivitas('Supplier');
+    }
+
+    public function getLogoUrlAttribute(): ?string
+    {
+        return $this->logo ? Storage::url($this->logo) : null;
     }
 
     protected $casts = [

@@ -142,6 +142,9 @@
                     @forelse($suppliers as $sp)
                         <div class="p-3 rounded-xl bg-white/[0.03] border border-white/5 flex items-start justify-between gap-2">
                             <div class="space-y-1">
+                                @if($sp->logo_url)
+                                    <img src="{{ $sp->logo_url }}" alt="Logo {{ $sp->nama }}" class="h-9 w-9 object-contain rounded-lg bg-white/5 border border-white/10" />
+                                @endif
                                 <div class="flex items-center gap-1.5">
                                     <button
                                         type="button"
@@ -490,6 +493,14 @@
                             <input type="text" wire:model="supplierForm.nama" placeholder="Contoh: PT. Bintang Parts Indonesia" class="w-full px-3 py-2 rounded-xl glass-input text-xs font-medium" />
                             @error('supplierForm.nama') <span class="text-up-red text-[10px]">{{ $message }}</span> @enderror
                         </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-ink-300 mb-1">Logo Supplier <span class="font-normal text-ink-500">(opsional, PNG/JPG/WebP maks 2MB)</span></label>
+                            <input type="file" wire:model="logoUpload" accept="image/png,image/jpeg,image/webp" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
+                            @error('logoUpload') <span class="text-up-red text-[10px]">{{ $message }}</span> @enderror
+                            @if($logoUpload)
+                                <img src="{{ $logoUpload->temporaryUrl() }}" alt="Pratinjau logo" class="mt-2 h-12 w-12 object-contain rounded-lg border border-white/10" />
+                            @endif
+                        </div>
                         <div>
                             <label class="block text-xs font-semibold text-ink-300 mb-1">Kontak / PIC</label>
                             <input type="text" wire:model="supplierForm.kontak" placeholder="Nama sales / PIC" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
@@ -613,6 +624,17 @@
                             <label class="block text-xs font-semibold text-ink-300 mb-1">Nama Supplier / PT / Toko *</label>
                             <input type="text" wire:model="editSupplierForm.nama" class="w-full px-3 py-2 rounded-xl glass-input text-xs font-medium" />
                             @error('editSupplierForm.nama') <span class="text-up-red text-[10px]">{{ $message }}</span> @enderror
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-ink-300 mb-1">Logo Supplier <span class="font-normal text-ink-500">(kosongkan untuk mempertahankan yang lama)</span></label>
+                            @if(!empty($editSupplierForm['logo']))
+                                <img src="{{ \Illuminate\Support\Facades\Storage::url($editSupplierForm['logo']) }}" alt="Logo supplier saat ini" class="mb-2 h-12 w-12 object-contain rounded-lg border border-white/10" />
+                            @endif
+                            <input type="file" wire:model="editLogoUpload" accept="image/png,image/jpeg,image/webp" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
+                            @error('editLogoUpload') <span class="text-up-red text-[10px]">{{ $message }}</span> @enderror
+                            @if($editLogoUpload)
+                                <img src="{{ $editLogoUpload->temporaryUrl() }}" alt="Pratinjau logo baru" class="mt-2 h-12 w-12 object-contain rounded-lg border border-white/10" />
+                            @endif
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-ink-300 mb-1">Kontak / PIC</label>
