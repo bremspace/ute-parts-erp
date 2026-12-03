@@ -25,8 +25,8 @@ export default defineConfig({
             includeAssets: ['favicon.ico', 'robots.txt', 'icons/icon.svg', 'icons/icon-erp.svg', 'icons/icon-maskable.svg', 'icons/icon-192x192.png', 'icons/icon-512x512.png', 'manifest-backoffice.json'],
             manifest: {
                 id: '/',
-                name: 'Bremspace — ERP, POS & Marketplace',
-                short_name: 'Bremspace',
+                name: 'UTEParts — ERP, POS & Marketplace',
+                short_name: 'UTEParts',
                 description: 'ERP, POS & Marketplace untuk sparepart & servis HP',
                 theme_color: '#5B4FE9',
                 background_color: '#0B0F19',

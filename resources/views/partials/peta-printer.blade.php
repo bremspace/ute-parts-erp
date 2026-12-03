@@ -73,7 +73,7 @@
             <label class="p-3 rounded-xl border cursor-pointer transition {{ $modeCetak === 'agent' ? 'border-up-mint bg-up-mint/10' : 'border-white/10 hover:border-white/25' }}">
                 <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="agent" class="accent-up-mint">
                 <span class="block font-bold text-white mt-1">Agen Lokal (Windows)</span>
-                <span class="block text-[10px] text-ink-400 mt-0.5">Printer terpasang sebagai driver di PC (USB/Bluetooth pairing Windows). Perlu Bremspace Print Agent.</span>
+                <span class="block text-[10px] text-ink-400 mt-0.5">Printer terpasang sebagai driver di PC (USB/Bluetooth pairing Windows). Perlu UTEParts Print Agent.</span>
             </label>
             <label class="p-3 rounded-xl border cursor-pointer transition {{ $modeCetak === 'browser' ? 'border-up-mint bg-up-mint/10' : 'border-white/10 hover:border-white/25' }}">
                 <input type="radio" wire:model.live="printerForm.thermal_print_mode" value="browser" class="accent-up-mint">
@@ -131,23 +131,23 @@
             <span wire:loading wire:target="simpanPengaturanPrinter">Menyimpan…</span>
         </button>
         <div x-data="{
-                status: localStorage.getItem('bremspace_agent_status') || '',
+                status: localStorage.getItem('uteparts_agent_status') || '',
                 async refresh(){
                     if(!window.PrintAgent) return;
                     try{
                         const list = await window.PrintAgent.printers();
                         if(list.length){
                             this.status = list.length + ' printer';
-                            localStorage.setItem('bremspace_agent_status', this.status);
+                            localStorage.setItem('uteparts_agent_status', this.status);
                             // detectedPrinters adalah state Livewire per request —
                             // harus dikirim ulang setiap halaman dimuat, kalau tidak
                             // dropdown kosong walau status 7 printer.
-                            localStorage.setItem('bremspace_printer_list', list.join('|'));
+                            localStorage.setItem('uteparts_printer_list', list.join('|'));
                             await $wire.setClientPrinters(list);
                         } else {
-                            this.status = ''; localStorage.removeItem('bremspace_agent_status');
+                            this.status = ''; localStorage.removeItem('uteparts_agent_status');
                         }
-                    }catch(e){ this.status = ''; localStorage.removeItem('bremspace_agent_status'); }
+                    }catch(e){ this.status = ''; localStorage.removeItem('uteparts_agent_status'); }
                 }
              }"
              class="flex items-center gap-2" x-init="refresh()">

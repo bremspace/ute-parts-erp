@@ -361,7 +361,7 @@ class EscPos {
     this.alignCenter();
     this.bold(true)
       .sizeDouble(true) // double width + double height (Font A, lalu balik Font B)
-      .text(nama_toko || 'BREMSPACE')
+      .text(nama_toko || 'UTEPARTS')
       .normalSize()
       .bold(false);
     if (slogan) this.text(slogan);
@@ -689,7 +689,7 @@ class EscPos {
     let html = '<div class="thermal-receipt-doc ' + paperClass + '" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:7px;line-height:1.2;color:#000;background:#fff;">';
 
     // HEADER — sama dengan buildReceipt()
-    html += center('<div style="font-size:15px;font-weight:900;letter-spacing:.04em;">' + esc(nama_toko || 'BREMSPACE') + '</div>');
+    html += center('<div style="font-size:15px;font-weight:900;letter-spacing:.04em;">' + esc(nama_toko || 'UTEPARTS') + '</div>');
     if (slogan) html += center('<div>' + esc(slogan) + '</div>');
 
     if (alamat) {
@@ -1115,7 +1115,7 @@ function buildReceiptText(data, paperWidth) {
   const rule = '-'.repeat(width);
   const out = [];
 
-  out.push(center(data.nama_toko || 'BREMSPACE'));
+  out.push(center(data.nama_toko || 'UTEPARTS'));
   if (data.slogan) out.push(center(data.slogan));
   if (data.alamat) out.push(center(data.alamat));
   if (data.telepon) out.push(center(data.telepon));
@@ -1204,7 +1204,7 @@ window.UteThermalPrint = {
       const bytes = esc.buildReceipt({
         no_transaksi: 'TEST-' + Date.now().toString().slice(-6),
         nama_toko: 'UJI CETAK',
-        slogan: 'Bremspace ERP',
+        slogan: 'UTEParts ERP',
         tanggal: new Date().toLocaleDateString('id-ID'),
         waktu: new Date().toLocaleTimeString('id-ID'),
         items: [{ nama: width === 80 ? 'TEST 80MM' : 'TEST 58MM', qty: 1, harga: 0, subtotal: 0 }],
@@ -1635,7 +1635,7 @@ function thermalPrinter(config = {}) {
       const writer = new window.EscPos(paperWidth);
       const html = writer.buildPreviewHtml({ ...this.data, paper_width: paperWidth, font_size: this.data.font_size || 'small' }, paperWidth);
 
-      const storeName = this.data.nama_toko || 'Bremspace';
+      const storeName = this.data.nama_toko || 'UTEParts';
 
       printWindow.document.write(`
         <!DOCTYPE html>
@@ -1722,7 +1722,7 @@ function thermalPrinter(config = {}) {
       const bytes = esc.buildReceipt({
         no_transaksi: 'TEST-' + Date.now().toString().slice(-6),
         nama_toko: 'UJI CETAK',
-        slogan: 'Bremspace ERP',
+        slogan: 'UTEParts ERP',
         tanggal: new Date().toLocaleDateString('id-ID'),
         waktu: new Date().toLocaleTimeString('id-ID'),
         items: [{ nama: width === 80 ? 'TEST 80MM' : 'TEST 58MM', qty: 1, harga: 0, subtotal: 0 }],

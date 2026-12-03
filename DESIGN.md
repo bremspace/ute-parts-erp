@@ -1,5 +1,5 @@
 ---
-name: Bremspace Prism Enterprise
+name: UTEParts Prism Enterprise
 description: Precision high-density operational aesthetic and fluid touch commerce for multi-branch hardware retail & repair lifecycle
 version: 2.0.0
 last_updated: 2026-11-17
@@ -39,15 +39,15 @@ tokens:
     duration-modal: "220ms"
 ---
 
-# Bremspace Prism Enterprise — Design System Standard (PRD)
+# UTEParts Prism Enterprise — Design System Standard (PRD)
 
-Dokumen ini adalah spesifikasi arsitektur desain antarmuka baku (Design System PRD) untuk ekosistem ERP dan Marketplace **Bremspace**. Seluruh perbaikan frontend, pembuatan komponen Blade `<x-ui.*>`, dan refactoring tampilan modul wajib mematuhi standar di bawah ini.
+Dokumen ini adalah spesifikasi arsitektur desain antarmuka baku (Design System PRD) untuk ekosistem ERP dan Marketplace **UTEParts**. Seluruh perbaikan frontend, pembuatan komponen Blade `<x-ui.*>`, dan refactoring tampilan modul wajib mematuhi standar di bawah ini.
 
 ---
 
 ## 1. Filosofi & Karakter Visual
 
-**Bremspace Prism Enterprise** dirancang untuk dua zona pengguna yang berbeda namun harmonis:
+**UTEParts Prism Enterprise** dirancang untuk dua zona pengguna yang berbeda namun harmonis:
 1. **Backoffice Cockpit (`/app/*`):** Lingkungan kerja staf (kasir, teknisi reparasi, staf gudang, akuntan, owner) berdurasi panjang (8–10 jam/hari). Mengutamakan **densitas informasi tinggi**, **ergonomi mata (rasio kontras ~13.5:1)**, navigasi keyboard instan, dan minim dekorasi tidak fungsional.
 2. **Marketplace Storefront (`/*`):** Antarmuka publik belanja suku cadang & booking servis konsumen. Mengutamakan **mobile-first ergonomics**, navigasi jempol (*thumb-zone*), tipografi jernih, dan alur checkout bebas hambatan.
 

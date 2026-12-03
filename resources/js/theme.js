@@ -9,7 +9,7 @@ document.addEventListener('alpine:init', () => {
         media: null,
 
         palettes: [
-            { id: 'default', name: 'Bremspace Prism', desc: 'Ungu Bremspace & Oranye Aksen', primary: '#5B4FE9', accent: '#E8873B', bgDark: '#090D16', bgLight: '#F8FAFC' },
+            { id: 'default', name: 'UTEParts Prism', desc: 'Ungu UTEParts & Oranye Aksen', primary: '#5B4FE9', accent: '#E8873B', bgDark: '#090D16', bgLight: '#F8FAFC' },
             { id: 'linear', name: 'Linear Dark', desc: 'Obsidian & Indigo Violet', primary: '#5E6AD2', accent: '#D97706', bgDark: '#08090A', bgLight: '#FAFBFB' },
             { id: 'apple', name: 'Apple Developer Pro', desc: 'Space Gray & California Blue', primary: '#2997FF', accent: '#FF9F0A', bgDark: '#161617', bgLight: '#F5F5F7' },
             { id: 'raycast', name: 'Raycast / Geist', desc: 'Charcoal & Electric Cyan', primary: '#00E5FF', accent: '#FF6363', bgDark: '#0F0F11', bgLight: '#FAFAFA' },

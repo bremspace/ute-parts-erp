@@ -1,5 +1,5 @@
 /**
- * Bremspace Local Print Agent client.
+ * UTEParts Local Print Agent client.
  * Agent jalan di PC (Windows) pada http://127.0.0.1:19190.
  * Tidak pakai sertifikat / QZ Tray.
  */
@@ -20,7 +20,7 @@
         lastError = e;
       }
     }
-    throw new Error('Print Agent tidak berjalan. Install & jalankan Bremspace Print Agent di PC. '
+    throw new Error('Print Agent tidak berjalan. Install & jalankan UTEParts Print Agent di PC. '
       + (lastError && lastError.message ? '(' + lastError.message + ')' : ''));
   }
 
@@ -66,7 +66,7 @@
         body: JSON.stringify({
           printer: printer,
           data: btoa(binary),
-          jobName: o.jobName || 'Bremspace Struk',
+          jobName: o.jobName || 'UTEParts Struk',
         }),
       });
     },
