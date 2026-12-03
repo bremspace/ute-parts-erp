@@ -131,6 +131,14 @@
                 <span>Metode Pembayaran</span>
             </a>
 
+            <a href="{{ url('/app/pengaturan/web-konsumen/footer') }}" wire:click.prevent="setTab('footer')"
+                    class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-[transform,background-color,color] duration-140 active:scale-[0.97] min-h-[44px] flex items-center gap-2 flex-nowrap shrink-0 whitespace-nowrap cursor-pointer {{ $activeTab === 'footer' ? 'bg-up-primary text-white shadow-md shadow-up-primary/25' : 'bg-white/[0.03] text-ink-400 hover:text-white hover:bg-white/[0.07] border border-white/5' }}">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h10M4 18h7" />
+                </svg>
+                <span>Footer</span>
+            </a>
+
             <a href="{{ url('/app/pengaturan/web-konsumen/preview') }}" wire:click.prevent="setTab('preview')"
                     class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-[transform,background-color,color] duration-140 active:scale-[0.97] min-h-[44px] flex items-center gap-2 flex-nowrap shrink-0 whitespace-nowrap cursor-pointer {{ $activeTab === 'preview' ? 'bg-up-mint text-ink-950 shadow-md shadow-up-mint/25' : 'bg-up-mint/10 text-up-mint hover:bg-up-mint/20 border border-up-mint/20' }}">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1718,6 +1726,79 @@
     @endif
 
     <!-- Tab 7: Live Simulator Preview -->
+    @if ($activeTab === 'footer')
+    <div class="max-w-3xl space-y-5">
+        <x-prism.glass-card class="p-5 sm:p-6 space-y-5">
+            <div>
+                <h2 class="text-sm font-semibold text-white">Tata Letak Footer</h2>
+                <p class="text-[11px] text-ink-400 mt-1">Atur kolom dan bagian yang tampil. Perubahan muncul setelah Simpan Perubahan.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-ink-300 uppercase tracking-wider mb-2">Jumlah Kolom</label>
+                    <select wire:model="footerForm.footer_columns" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs">
+                        <option value="2">2 kolom — ringkas</option>
+                        <option value="3">3 kolom — seimbang</option>
+                        <option value="4">4 kolom — lengkap</option>
+                    </select>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
+                    @foreach([
+                        'footer_show_trust' => 'Trust badge',
+                        'footer_show_links' => 'Navigasi',
+                        'footer_show_suppliers' => 'Mitra & supplier',
+                        'footer_show_contact' => 'Kontak',
+                        'footer_show_social' => 'Sosial media',
+                    ] as $field => $label)
+                        <label class="inline-flex items-center gap-1.5 text-[11px] text-ink-300 cursor-pointer">
+                            <input type="checkbox" wire:model="footerForm.{{ $field }}" class="rounded border-white/20 bg-ink-900 accent-up-primary" />
+                            <span>{{ $label }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-white/[0.06]">
+                <div>
+                    <label class="block text-xs font-semibold text-ink-300 uppercase tracking-wider mb-2">Deskripsi Singkat</label>
+                    <textarea wire:model="footerForm.footer_tagline" rows="2" placeholder="Tentang toko dalam satu kalimat" class="w-full px-3 py-2 rounded-xl glass-input text-xs"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-ink-300 uppercase tracking-wider mb-2">Teks Hak Cipta</label>
+                    <input type="text" wire:model="footerForm.footer_copyright" placeholder="© 2026 Bremspace. All rights reserved." class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
+                </div>
+            </div>
+        </x-prism.glass-card>
+
+        <x-prism.glass-card class="p-5 sm:p-6 space-y-4">
+            <h2 class="text-sm font-semibold text-white">Tautan Navigasi</h2>
+            @forelse($footerLinks as $i => $link)
+                <div class="flex items-center gap-2 p-2.5 rounded-xl bg-white/5 border border-white/10">
+                    <span class="flex-1 min-w-0 text-[11px] font-semibold text-ink-200 truncate">{{ $link['label'] }}</span>
+                    <span class="text-[10px] text-ink-400 truncate max-w-[180px]">{{ $link['url'] }}</span>
+                    <button type="button" wire:click="hapusFooterLink({{ $i }})" wire:confirm="Hapus tautan '{{ $link['label'] }}'?" class="text-up-red text-xs cursor-pointer">✕</button>
+                </div>
+            @empty
+                <p class="text-[11px] text-ink-400">Belum ada tautan.</p>
+            @endforelse
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end pt-2 border-t border-white/[0.06]">
+                <div>
+                    <label class="block text-[10px] font-semibold text-ink-400 mb-1">Label</label>
+                    <input type="text" wire:model="footerLinkLabel" placeholder="Contoh: Panduan Lab" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
+                    @error('footerLinkLabel') <p class="text-[10px] text-up-red">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold text-ink-400 mb-1">URL</label>
+                    <input type="text" wire:model="footerLinkUrl" placeholder="/panduan atau https://..." class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
+                    @error('footerLinkUrl') <p class="text-[10px] text-up-red">{{ $message }}</p> @enderror
+                </div>
+                <button type="button" wire:click="tambahFooterLink" class="px-4 py-2 rounded-xl bg-up-primary text-white text-xs font-bold cursor-pointer min-h-[38px]">+ Tambah</button>
+            </div>
+        </x-prism.glass-card>
+    </div>
+    @endif
+
     @if ($activeTab === 'preview')
     <div class="space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-black/40 border border-white/10">

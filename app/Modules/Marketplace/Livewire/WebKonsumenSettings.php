@@ -24,7 +24,7 @@ class WebKonsumenSettings extends Component
     use WithFileUploads;
     use WithPagination;
 
-    public const VALID_TABS = ['hero', 'branding', 'banner', 'stok', 'panduan', 'review', 'faq', 'kontak', 'pembayaran', 'preview'];
+    public const VALID_TABS = ['hero', 'branding', 'banner', 'stok', 'panduan', 'review', 'faq', 'kontak', 'pembayaran', 'footer', 'preview'];
 
     public string $activeTab = 'hero'; // hero, branding, banner, stok, panduan, review, faq, kontak, pembayaran, preview
 
@@ -135,6 +135,23 @@ class WebKonsumenSettings extends Component
         'payment_mp_duitku_enabled' => true,
         'payment_mp_qris_toko_enabled' => true,
     ];
+
+    public array $footerForm = [
+        'footer_columns' => 4,
+        'footer_show_trust' => true,
+        'footer_show_links' => true,
+        'footer_show_suppliers' => true,
+        'footer_show_contact' => true,
+        'footer_show_social' => true,
+        'footer_tagline' => '',
+        'footer_copyright' => '',
+    ];
+
+    public array $footerLinks = [];
+
+    public string $footerLinkLabel = '';
+
+    public string $footerLinkUrl = '';
 
     // Banner Modal State
     public bool $bannerModalOpen = false;
@@ -256,6 +273,23 @@ class WebKonsumenSettings extends Component
 
             return $default;
         };
+
+        // Populate Footer
+        $this->footerForm['footer_columns'] = (int) ($settings['footer_columns'] ?? 4);
+        $this->footerForm['footer_show_trust'] = (bool) ($settings['footer_show_trust'] ?? true);
+        $this->footerForm['footer_show_links'] = (bool) ($settings['footer_show_links'] ?? true);
+        $this->footerForm['footer_show_suppliers'] = (bool) ($settings['footer_show_suppliers'] ?? true);
+        $this->footerForm['footer_show_contact'] = (bool) ($settings['footer_show_contact'] ?? true);
+        $this->footerForm['footer_show_social'] = (bool) ($settings['footer_show_social'] ?? true);
+        $this->footerForm['footer_tagline'] = (string) ($settings['footer_tagline'] ?? '');
+        $this->footerForm['footer_copyright'] = (string) ($settings['footer_copyright'] ?? '');
+        $this->footerLinks = $asArray($settings['footer_links'] ?? null, [
+            ['label' => 'Katalog Sparepart', 'url' => url('/')],
+            ['label' => 'Panduan Lab', 'url' => route('panduan.index')],
+            ['label' => 'Booking Servis', 'url' => route('servis.booking')],
+            ['label' => 'Lacak Servis', 'url' => url('/tracking')],
+            ['label' => 'Akun & Membership', 'url' => route('customer.account')],
+        ]);
 
         // Populate Hero
         $this->heroForm['hero_active'] = (bool) ($settings['hero_active'] ?? true);
@@ -401,6 +435,29 @@ class WebKonsumenSettings extends Component
         $this->uploadAppFavicon = null;
     }
 
+    public function tambahFooterLink(): void
+    {
+        $this->validate([
+            'footerLinkLabel' => 'required|string|max:60',
+            'footerLinkUrl' => 'required|string|max:255',
+        ]);
+
+        $this->footerLinks[] = [
+            'label' => trim($this->footerLinkLabel),
+            'url' => trim($this->footerLinkUrl),
+        ];
+        $this->footerLinkLabel = '';
+        $this->footerLinkUrl = '';
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Tautan footer ditambahkan. Klik Simpan Perubahan.']);
+    }
+
+    public function hapusFooterLink(int $index): void
+    {
+        unset($this->footerLinks[$index]);
+        $this->footerLinks = array_values($this->footerLinks);
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Tautan footer dihapus. Klik Simpan Perubahan.']);
+    }
+
     public function tambahSupplierLogo(): void
     {
         $this->validate([
@@ -503,6 +560,17 @@ class WebKonsumenSettings extends Component
             'customer_login_bg_image' => $this->brandingForm['customer_login_bg_image'],
             'customer_login_bg_overlay' => $this->brandingForm['customer_login_bg_overlay'],
             'supplier_logos' => $this->supplierLogos,
+
+            // Footer
+            'footer_columns' => (int) $this->footerForm['footer_columns'],
+            'footer_show_trust' => (bool) $this->footerForm['footer_show_trust'],
+            'footer_show_links' => (bool) $this->footerForm['footer_show_links'],
+            'footer_show_suppliers' => (bool) $this->footerForm['footer_show_suppliers'],
+            'footer_show_contact' => (bool) $this->footerForm['footer_show_contact'],
+            'footer_show_social' => (bool) $this->footerForm['footer_show_social'],
+            'footer_tagline' => (string) $this->footerForm['footer_tagline'],
+            'footer_copyright' => (string) $this->footerForm['footer_copyright'],
+            'footer_links' => $this->footerLinks,
 
             // SEO
             'seo_title' => $this->brandingForm['seo_title'],
