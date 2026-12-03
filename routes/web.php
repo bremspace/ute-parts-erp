@@ -1320,6 +1320,10 @@ Route::prefix('app')->middleware(['auth', 'cabang.selected', 'setup.completed'])
         ->whereIn('tab', ['hero', 'branding', 'banner', 'stok', 'panduan', 'review', 'faq', 'kontak', 'pembayaran', 'preview'])
         ->middleware('permission:pengaturan.manage');
 
+    Route::post('/system/clear-cache', [RbacController::class, 'clearCache'])
+        ->name('system.clear-cache')
+        ->middleware('permission:pengaturan.manage');
+
     Route::get('/pengaturan/database/download/{filename}', [RbacController::class, 'downloadDatabaseBackup'])
         ->name('pengaturan.database.download')
         ->middleware('permission:pengaturan.manage|user.view');
