@@ -145,6 +145,7 @@ class PrintThermalJob implements ShouldQueue
             // Paper & font settings
             'paper_width' => str_contains($strukConfig['default_width'] ?? '', '80') ? EscPosWriter::WIDTH_80MM : EscPosWriter::WIDTH_58MM,
             'font_size' => $strukConfig['font_size'] ?? 'small',
+            'design' => $strukConfig['design'] ?? 'klasik',
 
             // Transaction data
             'items' => $items,
