@@ -8,12 +8,14 @@ use App\Modules\Crm\Models\TierMembership;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Crm\Services\TierService;
+use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
 use App\Modules\Pos\Livewire\PosKasir;
 use App\Modules\Rbac\Livewire\SettingsRbac;
 use App\Modules\Rbac\Models\Konfigurasi;
 use App\Modules\Workflow\Models\ApprovalRequest;
 use App\Modules\Workflow\Models\ApprovalRule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -232,9 +234,9 @@ class PelangganDanLoyaltiReconciliationTest extends TestCase
             ]
         );
 
-        $gateway = \Mockery::mock(\App\Modules\Notifikasi\Services\WhatsAppGatewayService::class);
+        $gateway = \Mockery::mock(WhatsAppGatewayService::class);
         $gateway->shouldReceive('kirim')->andReturn(['ok' => true]);
-        $this->app->instance(\App\Modules\Notifikasi\Services\WhatsAppGatewayService::class, $gateway);
+        $this->app->instance(WhatsAppGatewayService::class, $gateway);
 
         // Langkah 1: nomor WA
         $this->post('/daftar-pelanggan', ['telepon' => '081377788899']);
@@ -242,7 +244,7 @@ class PelangganDanLoyaltiReconciliationTest extends TestCase
         $this->withSession(['customer_register_pending' => [
             'telepon' => '6281377788899',
             'verified' => false,
-            'otp_hash' => \Illuminate\Support\Facades\Hash::make('123456'),
+            'otp_hash' => Hash::make('123456'),
             'expires_at' => now()->addMinutes(5)->toDateTimeString(),
             'attempts' => 0,
         ]]);

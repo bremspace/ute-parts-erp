@@ -34,5 +34,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="SYNC_ENABLED" value="false" force="true"/>
+        <env name="SYNC_NODE_ROLE" value="cloud_storefront" force="true"/>
+        <env name="SYNC_REMOTE_URL" value="" force="true"/>
     </php>
 </phpunit>
