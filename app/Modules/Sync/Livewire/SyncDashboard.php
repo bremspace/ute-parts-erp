@@ -394,6 +394,7 @@ class SyncDashboard extends Component
             'order.online_status' => 'Status pesanan online berubah',
             'jurnal.upsert' => 'Jurnal akuntansi diperbarui',
             'user.upsert' => 'Akun pengguna diperbarui',
+            'role.upsert' => 'Role & hak akses diperbarui',
             'cabang.upsert' => 'Data cabang diperbarui',
             'media.upload' => 'Foto produk diunggah',
             'media.delete' => 'Foto produk dihapus',
