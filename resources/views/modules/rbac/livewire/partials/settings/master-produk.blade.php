@@ -1,7 +1,7 @@
 {{-- Partial Tab: Master Produk & Katalog --}}
 <div class="space-y-4">
     @if(!$standaloneMaster)
-        <div class="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800 scrollbar-none flex-nowrap w-full min-w-0">
+        <div class="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800 scrollbar-none touch-pan-x flex-nowrap w-full min-w-0">
             @foreach([
                 'kategori' => ['label' => 'Kategori Hierarkis', 'count' => count($kategoriList)],
                 'brand' => ['label' => 'Brand Part', 'count' => count($brandList)],

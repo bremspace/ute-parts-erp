@@ -242,10 +242,10 @@
                     </button>
 
                     <div x-show="open" x-cloak
-                         x-transition:enter="transition ease-out duration-120"
+                         x-transition:enter="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-140"
                          x-transition:enter-start="opacity-0 scale-95"
                          x-transition:enter-end="opacity-100 scale-100"
-                         x-transition:leave="transition ease-out duration-100"
+                         x-transition:leave="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-110"
                          x-transition:leave-start="opacity-100 scale-100"
                          x-transition:leave-end="opacity-0 scale-95"
                          class="absolute right-0 mt-2 w-48 origin-top-right py-2 rounded-2xl bg-white dark:bg-[#0F172A] border border-ink-200/80 dark:border-white/10 shadow-xl z-50">
@@ -308,10 +308,10 @@
                         <!-- Expandable Floating Card (Logged in) -->
                         <div x-show="profileOpen"
                              x-cloak
-                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-160"
                              x-transition:enter-start="opacity-0 translate-y-2 scale-95"
                              x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                             x-transition:leave="transition ease-out duration-100"
+                             x-transition:leave="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-110"
                              x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                              x-transition:leave-end="opacity-0 translate-y-2 scale-95"
                              class="ui-v2 absolute right-0 mt-2 w-72 sm:w-80 origin-top-right rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-white/10 shadow-2xl p-3.5 z-50">
@@ -418,10 +418,10 @@
                         <!-- Expandable Floating Card (Guest) -->
                         <div x-show="profileOpen"
                              x-cloak
-                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-160"
                              x-transition:enter-start="opacity-0 translate-y-2 scale-95"
                              x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                             x-transition:leave="transition ease-out duration-100"
+                             x-transition:leave="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-110"
                              x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                              x-transition:leave-end="opacity-0 translate-y-2 scale-95"
                              class="ui-v2 absolute right-0 mt-2 w-72 sm:w-80 origin-top-right rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-white/10 shadow-2xl p-3.5 z-50">
@@ -715,7 +715,7 @@
             </a>
             <!-- Tooltip origin-aware -->
             <div x-show="showTooltip" x-cloak
-                 x-transition:enter="transition ease-out duration-150"
+                 x-transition:enter="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-150"
                  x-transition:enter-start="opacity-0 scale-95 translate-y-1"
                  x-transition:enter-end="opacity-100 scale-100 translate-y-0"
                  class="hidden sm:block absolute right-16 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl bg-ink-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-white/10 pointer-events-none">

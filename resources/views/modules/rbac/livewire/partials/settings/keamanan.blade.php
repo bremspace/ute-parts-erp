@@ -1,6 +1,6 @@
 {{-- Tab: Keamanan Akun & 2FA --}}
 <div class="space-y-6">
-    <x-ui.card title="Pusat Keamanan Akun &amp; Sesi Perangkat" subtitle="Kelola proteksi autentikasi dua faktor (2FA) dan kontrol akses perangkat login aktif.">
+    <x-ui.card title="Pusat Keamanan Akun & Sesi Perangkat" subtitle="Kelola proteksi autentikasi dua faktor (2FA) dan kontrol akses perangkat login aktif.">
     </x-ui.card>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">

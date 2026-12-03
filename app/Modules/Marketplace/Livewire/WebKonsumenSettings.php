@@ -413,7 +413,7 @@ class WebKonsumenSettings extends Component
             $this->uploadLogo = null;
         }
 
-        // Logo backoffice (dipakai <x-prism.logo> di sidebar)
+        // Logo backoffice (dipakai <x-ui.logo> di sidebar)
         if ($this->uploadAppLogo) {
             $path = $this->uploadAppLogo->store('web-konsumen', 'public');
             $this->brandingForm['app_logo_url'] = '/storage/'.$path;

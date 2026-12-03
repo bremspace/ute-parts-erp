@@ -31,9 +31,12 @@
         @click="triggerSync()"
         :disabled="isSyncing || !isOnline || !syncEnabled"
         :title="tooltipText"
-        class="ui-v2 group relative inline-flex items-center rounded-xl border font-medium transition-[background-color,border-color,color] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-up-primary/40 disabled:cursor-not-allowed min-h-[38px] sm:min-h-[34px]"
+        :aria-label="tooltipText"
+        class="ui-v2 group relative inline-flex items-center justify-center rounded-xl border font-medium transition-[background-color,border-color,color] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-up-primary/40 disabled:cursor-not-allowed min-h-[36px] sm:min-h-[34px] cursor-pointer"
         :class="[
-            compact ? 'gap-1.5 px-2.5 py-1 text-xs' : 'gap-2 px-3 py-1.5 text-xs',
+            {{ $iconOnly ? 'true' : 'false' }}
+                ? 'gap-1.5 px-2.5 xl:px-3 py-1.5 text-xs'
+                : (compact ? 'gap-1.5 px-2.5 py-1 text-xs' : 'gap-2 px-2.5 sm:px-3 py-1.5 text-xs'),
             badgeClasses
         ]"
     >
@@ -44,14 +47,20 @@
             ></span>
         </span>
 
-        <span x-text="labelText" class="truncate" :class="compact ? 'max-w-[92px]' : 'max-w-[140px]'"></span>
+        <span x-text="labelText"
+              class="truncate {{ $iconOnly ? 'hidden xl:inline max-w-[96px]' : ($compact ? 'max-w-[110px]' : 'hidden sm:inline max-w-[140px]') }}"></span>
+
+        <span x-show="!isSyncing && (failedCount > 0 || pendingCount > 0)"
+              x-text="failedCount > 0 ? failedCount : pendingCount"
+              class="{{ $iconOnly ? 'xl:hidden' : ($compact ? 'hidden' : 'sm:hidden') }} text-xs font-mono font-bold tabular-nums"></span>
 
         <svg
             x-show="isSyncing"
-            class="animate-spin h-3 w-3 shrink-0"
+            class="animate-spin h-3.5 w-3.5 shrink-0"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
+            aria-hidden="true"
         >
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -59,13 +68,14 @@
 
         <svg
             x-show="!isSyncing && isOnline && syncEnabled"
-            class="h-3 w-3 opacity-60 group-hover:opacity-100 transition-opacity shrink-0"
+            class="h-3.5 w-3.5 opacity-70 group-hover:opacity-100 transition-opacity shrink-0"
             :class="{ 'group-hover:rotate-180 transition-transform duration-500': !isSyncing }"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
             stroke-width="2"
+            aria-hidden="true"
         >
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
         </svg>
@@ -74,11 +84,11 @@
     @if($detailUrl !== '')
         <a href="{{ $detailUrl }}"
            title="Buka detail & monitoring sinkronisasi"
-           class="inline-flex items-center justify-center rounded-lg border border-white/10 bg-white/5 p-1 text-ink-400 hover:text-up-primary hover:border-up-primary/30 transition cursor-pointer">
-            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+           aria-label="Detail sinkronisasi"
+           class="ui-v2 inline-flex items-center justify-center rounded-xl border border-up-border bg-up-bg-muted min-h-[36px] min-w-[36px] sm:min-h-[34px] sm:min-w-[34px] text-up-text-secondary hover:text-up-primary hover:border-up-primary/40 transition-colors cursor-pointer shrink-0">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
             </svg>
-            <span class="sr-only">Detail sinkronisasi</span>
         </a>
     @endif
 </div>

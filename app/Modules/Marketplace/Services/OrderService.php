@@ -349,10 +349,10 @@ class OrderService
                 }
 
                 if (Schema::hasColumns('pengiriman', ['latitude_tujuan', 'longitude_tujuan'])) {
-                    $pengirimanData['latitude_tujuan'] = isset($shippingData['latitude']) && $shippingData['latitude'] !== null
+                    $pengirimanData['latitude_tujuan'] = isset($shippingData['latitude'])
                         ? (float) $shippingData['latitude']
                         : ($pelanggan->latitude !== null ? (float) $pelanggan->latitude : null);
-                    $pengirimanData['longitude_tujuan'] = isset($shippingData['longitude']) && $shippingData['longitude'] !== null
+                    $pengirimanData['longitude_tujuan'] = isset($shippingData['longitude'])
                         ? (float) $shippingData['longitude']
                         : ($pelanggan->longitude !== null ? (float) $pelanggan->longitude : null);
                 }

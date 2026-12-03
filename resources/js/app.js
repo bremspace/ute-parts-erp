@@ -366,5 +366,80 @@ window.screenWakeLock = function () {
     };
 };
 
+// Prevent double animation when Cross-Document View Transitions API is active
+if ('onpagereveal' in window) {
+    document.documentElement.classList.add('has-cross-doc-vt');
+}
+
+function getNavProgressBar() {
+    let bar = document.getElementById('nav-progress-bar');
+    if (!bar && document.body) {
+        bar = document.createElement('div');
+        bar.id = 'nav-progress-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(bar);
+    }
+    return bar;
+}
+
+function startNavProgress() {
+    const bar = getNavProgressBar();
+    if (!bar) return;
+    bar.classList.remove('is-done');
+    bar.getBoundingClientRect();
+    bar.classList.add('is-loading');
+}
+
+function finishNavProgress() {
+    const bar = document.getElementById('nav-progress-bar');
+    if (!bar || !bar.classList.contains('is-loading')) return;
+    bar.classList.remove('is-loading');
+    bar.classList.add('is-done');
+}
+
+// Instant feedback on internal page/module link click
+document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    const href = link.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.hasAttribute('download') || link.target === '_blank') return;
+    if (link.origin && link.origin !== window.location.origin) return;
+    if (link.href === window.location.href) return;
+    startNavProgress();
+});
+
+window.addEventListener('pageshow', finishNavProgress);
+document.addEventListener('livewire:navigating', startNavProgress);
+
+// Smooth scroll active sidebar item into view only when outside visible bounds
+function syncNavigationMotion() {
+    const nav = document.querySelector('#sidebar nav');
+    const activeLink = nav?.querySelector('a.bg-up-primary, a.text-up-primary');
+    if (!nav || !activeLink) return;
+
+    const navRect = nav.getBoundingClientRect();
+    const linkRect = activeLink.getBoundingClientRect();
+    if (linkRect.top < navRect.top || linkRect.bottom > navRect.bottom) {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        activeLink.scrollIntoView({
+            block: 'nearest',
+            behavior: reduced ? 'auto' : 'smooth',
+        });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    requestAnimationFrame(syncNavigationMotion);
+});
+document.addEventListener('livewire:navigated', () => {
+    finishNavProgress();
+    const main = document.getElementById('main-content');
+    if (main) {
+        main.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    requestAnimationFrame(syncNavigationMotion);
+});
+
 // Alpine.js components will be registered in their respective blade files
 console.log('[App] Initialized');

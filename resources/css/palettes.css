@@ -514,3 +514,49 @@ html.dark textarea:not(.ui-input-native) {
     border-color: var(--up-border-subtle);
     color: var(--up-text-main);
 }
+
+/* Universal Palette Propagation for Tailwind slate-* surfaces & borders across all modules (including .ui-v2) */
+html.dark .bg-slate-950:not([class*="bg-slate-950/"]),
+html.dark .dark\:bg-slate-950:not([class*="dark:bg-slate-950/"]) {
+    background-color: var(--up-bg-root);
+}
+
+html.dark .bg-slate-900:not([class*="bg-slate-900/"]),
+html.dark .dark\:bg-slate-900:not([class*="dark:bg-slate-900/"]),
+html.dark [class*="dark:bg-slate-900/"] {
+    background-color: var(--up-bg-surface);
+}
+
+html.dark .bg-slate-800:not([class*="bg-slate-800/"]),
+html.dark .dark\:bg-slate-800:not([class*="dark:bg-slate-800/"]),
+html.dark [class*="dark:bg-slate-800/"] {
+    background-color: var(--up-bg-surface-elevated);
+}
+
+html:not(.dark) .bg-slate-50:not([class*="bg-slate-50/"]),
+html:not(.dark) [class*="bg-slate-50/"],
+html:not(.dark) .bg-slate-100:not([class*="bg-slate-100/"]) {
+    background-color: var(--up-bg-surface-elevated);
+}
+
+html.dark [class*="dark:border-slate-800"],
+html.dark [class*="dark:border-slate-700"] {
+    border-color: var(--up-border-subtle);
+}
+
+html:not(.dark) [class*="border-slate-200"],
+html:not(.dark) [class*="border-slate-300"] {
+    border-color: var(--up-border-subtle);
+}
+
+html:not(.dark) .text-slate-950,
+html:not(.dark) .text-slate-900,
+html:not(.dark) .text-slate-800 {
+    color: var(--up-text-main);
+}
+
+html:not(.dark) .text-slate-500,
+html:not(.dark) .text-slate-600,
+html.dark .dark\:text-slate-400 {
+    color: var(--up-text-muted);
+}

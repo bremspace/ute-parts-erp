@@ -51,9 +51,9 @@ class CartCheckout extends Component
     public string $alamatPengiriman = '';
 
     /** Titik lokasi tujuan (opsional; bisa dari peta atau geolocation HP). */
-    public $latitude = null;
+    public float|string|null $latitude = null;
 
-    public $longitude = null;
+    public float|string|null $longitude = null;
 
     /** Pengiriman instan/sameday via Biteship (Gojek/Grab). */
     public string $kodePosTujuan = '';

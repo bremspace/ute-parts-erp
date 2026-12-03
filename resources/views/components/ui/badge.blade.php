@@ -8,7 +8,7 @@
 ])
 
 @php
-    // Optional semantic status normalization (supports forwarded <x-prism.status-pill>)
+    // Optional semantic status normalization
     $statusMap = [
         'draft' => ['variant' => 'neutral', 'label' => 'Draft'],
         'pending' => ['variant' => 'amber', 'label' => 'Pending'],

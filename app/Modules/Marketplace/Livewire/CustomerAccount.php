@@ -57,9 +57,9 @@ class CustomerAccount extends Component
 
     public string $alamat = '';
 
-    public $latitude = null;
+    public float|string|null $latitude = null;
 
-    public $longitude = null;
+    public float|string|null $longitude = null;
 
     // Wajib diisi bila nomor HP / email diubah (re-authentikasi, ISO 27001 A.9.4.2)
     public string $identitasPassword = '';

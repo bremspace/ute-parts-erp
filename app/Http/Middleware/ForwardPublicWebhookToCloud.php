@@ -39,7 +39,7 @@ class ForwardPublicWebhookToCloud
                 ->post(PublicUrl::to(ltrim($request->getRequestUri(), '/')));
 
             return response($response->body(), $response->status())
-                ->header('Content-Type', $response->header('Content-Type', 'text/plain'));
+                ->header('Content-Type', $response->header('Content-Type') ?: 'text/plain');
         } catch (Throwable $e) {
             Log::warning('Gagal meneruskan webhook ke cloud: '.$request->path().' — '.$e->getMessage());
 

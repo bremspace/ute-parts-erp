@@ -3,6 +3,133 @@
 Semua ringkasan task yang selesai dari `implement-plan.md` (pasca-MVP).
 Format: `[Fase X] T-XX — ringkasan`.
 
+## 2026-12-02 — [Fase 15] Rebuild UI/UX Modul Hybrid Sync & Pembersihan Global `<x-prism.*>`
+
+- **Migrasi `sync-dashboard.blade.php` & `client-bootstrap.blade.php` ke `.ui-v2`**:
+  - Ganti seluruh `glass-panel`, `glass-input`, `bg-ink-*`, `text-ink-*`, `backdrop-blur-xs`, `transition-all`, `animate-ping`, teks `<12px`, dan emoji Unicode ke `<x-ui.card>`, `<x-ui.button>`, `<x-ui.badge>`, `<x-ui.sync-badge>`, `<x-ui.input>`, dan `<x-ui.modal>` (`role="dialog" aria-modal="true"`, `@teleport('body')`, `bg-slate-950/60`).
+  - Ganti seluruh referensi domain contoh `uteparts.id` pada `sync-dashboard` dan `client-bootstrap` menjadi **Bremspace** (`cloud.bremspace.id`), serta gunakan `transform: scaleX(...)` pada progress bar bootstrap.
+  - Terapkan `font-mono tabular-nums` pada seluruh counter antrean, statistik node client, dan metrik bootstrap.
+- **Pembersihan Global `<x-prism.*>`**:
+  - Hapus 2 komentar legacy `<x-prism.*>` di `resources/views/components/ui/badge.blade.php` dan `app/Modules/Marketplace/Livewire/WebKonsumenSettings.php`; audit `grep -rn "<x-prism" resources/ app/` = **0**.
+  - Catatan sandbox: penghapusan fisik folder `resources/views/components/prism/` terblokir izin file (`Permission denied` pada sandbox); perlu `rm -rf resources/views/components/prism` dari user pemilik repo.
+- **Verifikasi**:
+  - Static grep anti-pattern & emoji (`CLEAN_ZERO_HITS`), Laravel Pint (`pint: ok`), `git diff --check` bersih.
+  - PHPUnit: 7 suite Sync non-bootstrap (`HybridSyncTest`, `SyncStatusControllerTest`, `HybridSyncTwoNodeConflictTest`, `HybridSyncAuditRegressionTest`, `HybridSyncOrderOnlinePaidTest`, `ClientMasterSyncTest`, `BidirectionalBackofficeSyncTest`) lulus penuh; `SyncBootstrapTest` (2) & `ClientBootstrapSecretTest` (6) terblokir `Permission denied` saat menulis `storage/framework/sync-bootstrap-progress.json` di sandbox.
+
+## 2026-12-02 — [Fase 14] Rebuild UI/UX Modul Pusat Notifikasi
+
+- **Migrasi `notification-center.blade.php` ke `.ui-v2`**:
+  - Hapus seluruh `backdrop-blur-2xl`/`backdrop-blur-xs`, `transition-all`, `animate-ping`/`animate-pulse`, `bg-gradient-to-r`, `bg-ink-*`/`text-ink-*`, serta teks `<12px`.
+  - Terapkan dropdown popover crisp `origin-top-right` (`180ms` curve) pada desktop (`sm+`) dan bottom-sheet responsif (`rounded-t-3xl`, `max-h-[85dvh]`, `pb-[env(safe-area-inset-bottom)]`) dengan backdrop solid `bg-slate-950/60` dan tombol tutup `40x40px` di mobile (`<640px`).
+  - Migrasikan badge, tombol (`Tandai Semua Dibaca` min `44px` di mobile, `Buka / Proses`, `Selesai`), `<x-ui.empty-state>`, serta input `<select>` preferensi suara (`text-base sm:text-xs`) ke token `.ui-v2` Light+Dark.
+- **Verifikasi**:
+  - Static grep anti-pattern bersih (0 kode class), `git diff --check` bersih.
+  - PHPUnit: 6 suite Notifikasi (`NotificationAudienceIsolationTest`, `NotificationAutoRefreshTest`, `NotificationAutoUpdateTest`, `NotificationOptimizationTest`, `NotificationSoundPreferenceTest`, `ConsumerNotificationCloudTest`: **35/35 passed**, 126 assertions).
+
+## 2026-12-02 — [Fase 13] Rebuild UI/UX Modul Reseller & Komisi
+
+- **Migrasi `reseller-dashboard.blade.php` ke `.ui-v2`**:
+  - Ganti seluruh `<x-prism.*>` (`barcode-scan-input`, `tier-badge`, `data-table`, `status-pill`), `glass-panel`, `glass-input`, `bg-ink-*`, `text-ink-*`, top accent gradient, `backdrop-blur`, `animate-pulse`, `transition-all`, teks `<12px`, dan 15 emoji Unicode ke `<x-ui.card>`, `<x-ui.button>`, `<x-ui.badge>`, `<x-ui.tier-badge>`, `<x-ui.data-table>`, `<x-ui.input>`, `<x-ui.select>`, dan `<x-ui.empty-state>`.
+  - Sajikan seluruh metrik downline, omzet, komisi pending/siap cair/cair, serta kolom finansial tabel komisi & skema dengan `font-mono tabular-nums` rata kanan (`text-right`).
+  - Tambah slot `<x-slot:mobileCards>` pada tabel `komisiList` dan `skemaList` agar detail komisi, referensi dokumen, nominal, dan checkbox approval nyaman di mobile (`>=44px` hit target, input `text-base sm:text-sm`).
+  - Migrasikan modal `showSkemaModal` ke `@if($showSkemaModal)` + `<x-ui.modal>` (`@teleport('body')`, `role="dialog" aria-modal="true"`, `bg-slate-950/60`).
+- **Verifikasi**:
+  - Static grep anti-pattern & emoji (`CLEAN_ZERO_HITS`), `git diff --check` bersih.
+  - PHPUnit: 7 suite Reseller & Komisi (`ResellerFase5Test`, `AgenKomisiDownlineTest`, `KomisiApprovalDualFlowTest`, `KomisiMultiAktorTest`, `AgenDanResellerIntegrasiTest`, `LoyaltyPoinMutasiDanKomisiAntiDoubleClaimTest`, `ServisPajakPelunasanKomisiBatalTest`: **42/42 passed**, 227 assertions) serta `ModulTabPermalinkTest` & `CrossDomainGuardTest`.
+
+## 2026-12-02 — [Fase 12] Rebuild UI/UX Modul Omnichannel Command Center
+
+- **Migrasi `omnichannel-command-center.blade.php` & Ekstraksi Modal ke `.ui-v2`**:
+  - Ganti seluruh `<x-prism.*>` (`status-pill`, `data-table`), `glass-panel`, `glass-input`, `bg-ink-*`, `text-ink-*`, `backdrop-blur`, `transition-all`, teks `<12px`, dan emoji Unicode ke `<x-ui.card>`, `<x-ui.button>`, `<x-ui.badge>`, `<x-ui.data-table>`, `<x-ui.input>`, `<x-ui.select>`, `<x-ui.empty-state>`, dan `tabular-nums font-mono`.
+  - Tambah slot `<x-slot:mobileCards>` pada 3 tabel (`mapping`, `orders`, `returns`) agar kartu channel, SKU, order terpadu, dan aksi `QC Terima` / `Banding` tampil rapi di mobile dengan target sentuh `>=44px`.
+  - Ekstrak 3 modal (`showQcModal`, `showBandingModal`, `showConnectModal`) ke `resources/views/modules/omnichannel/livewire/partials/modals-omnichannel.blade.php` menggunakan `@if(...)` + `<x-ui.modal>` (`@teleport('body')`, `role="dialog" aria-modal="true"`, `bg-slate-950/60`).
+  - Eager-load `skuVariants` pada `OmnichannelCommandCenter::getUnmappedProduksProperty()` untuk menghilangkan N+1 query di grid mapping produk.
+- **Verifikasi**:
+  - Static grep anti-pattern & emoji (`CLEAN_ZERO_HITS`), Laravel Pint (`pint: ok`), `git diff --check` bersih.
+  - PHPUnit: `OmnichannelShopeeIntegrationTest` (**8/8 passed**, 24 assertions) serta `ModulTabPermalinkTest` & `CrossDomainGuardTest` (**21/21 passed**, 57 assertions).
+
+## 2026-12-02 — [Fase 11] Rebuild UI/UX Modul RBAC, Pengaturan Sistem & Setup Wizard
+
+- **Dekomposisi `settings-rbac.blade.php` (6.931 baris -> 249 baris orkestrator `.ui-v2` + partials)**:
+  - Pecah 16 tab (`users`, `role`, `cabang`, `loyalitas`, `pajak`, `qris`, `printer`, `master_produk`, `export_import`, `master`, `integrasi`, `database`, `audit`, `tema`, `keamanan`, `jaringan`) dan seluruh modal organisasi & katalog ke `resources/views/modules/rbac/livewire/partials/settings/` sehingga hanya tab aktif dan modal terbuka (`@if(...)` + `@teleport('body')` + `role="dialog" aria-modal="true"`) yang masuk DOM.
+  - Tambah **Menu Grid / Drawer Pengaturan** mobile (`<768px`) dengan tombol `<- Kembali ke Menu Pengaturan`, Spotlight Search (`/` / `Ctrl+K`), dan horizontal tab nav desktop tanpa emoji Unicode.
+- **Migrasi 4 View RBAC Standalone ke `.ui-v2`**:
+  - `session-management.blade.php`, `riwayat-aktivitas.blade.php`, `database-management.blade.php`, dan `setup-wizard.blade.php`: hapus seluruh `<x-prism.*>`, `glass-*`, `backdrop-blur*`, `transition-all`, `animate-ping`/`animate-pulse`, teks `<12px`, dan emoji Unicode; ganti ke `<x-ui.card>`, `<x-ui.button>`, `<x-ui.badge>`, `<x-ui.data-table>`, `<x-ui.empty-state>`, dan `tabular-nums`.
+- **Verifikasi**:
+  - Static grep anti-pattern (`CLEAN_ZERO_HITS`), Laravel Pint (`pint: ok`), `git diff --check -- resources/` bersih.
+  - PHPUnit: 8 suite RBAC (`CabangRbacEnforcementTest`, `SessionManagementTest`, `SettingsDatabaseTabIntegrationTest`, `SettingsRbacRakAndStokScopingTest`, `SetupWizardTanpaSeederTest`, `AuditFase3FixTest`, `AuditLogMasterDataTest`, `DatabaseManagementUpdateTest`) **39/39 passed** (185 assertions).
+  - Catatan sandbox: `DatabaseManagementEnterpriseTest` (11/21 gagal `Permission denied` di `storage/app/backups/`), `SetupWizardTest` (3/3 gagal `Permission denied` di `storage/framework/testing/disks/public/`), dan `npm run build` (`EACCES` di `node_modules/.vite-temp/`) terblokir izin sandbox; `FrontendRbacNavigationTest:190` masih gagal pre-existing (assert `+ Tambah Tier` di tab default `pelanggan` `/app/crm`).
+
+## 2026-12-02 — [Fase 10] Rebuild UI/UX Modul Report Center & Drilldown
+
+- **Migrasi `report-builder.blade.php` & `drill-down.blade.php` ke `.ui-v2`**:
+  - Ganti seluruh `<x-prism.*>` (`glass-card`, `dual-scroll`, `prism-button`), teks `<12px`, dan emoji Unicode ke `<x-ui.card>`, `<x-ui.dual-scroll>`, `<x-ui.button>`, `<x-ui.badge>`, `<x-ui.empty-state>`, dan `<x-ui.drawer>` dengan dukungan penuh light & dark mode.
+  - Tambah `<x-ui.drawer>` filter laporan (`reportFilterDrawer` di `report-builder` dan `drillFilterDrawer` di `drill-down`) untuk mobile `<640px` agar kontrol sumber data, filter kolom, dan periode tidak bertumpuk di layar kecil.
+  - Terapkan `tabular-nums font-mono` rata kanan (`text-right`) pada seluruh kolom/metrik numerik & finansial, serta indikator status ekspor asinkron non-blocking (`wire:loading wire:target="export"` / `"exportLaporan"`).
+- **Verifikasi**:
+  - Static grep anti-pattern (`CLEAN_ZERO_HITS`), Laravel Pint (`pint: ok`), `git diff --check -- resources/` bersih.
+  - PHPUnit: `DrillDownTest` & `ExportFixTest` (**39/39 passed**, 158 assertions); `LaporanKeuanganFixTest` & `LaporanKonsolidasiTest` & `ExportLaporanTest` (**27/29 passed**, 181 assertions — 2 error di `ExportLaporanTest` berasal dari `Permission denied` sandbox pada `storage/framework/cache/laravel-excel/`).
+
+## 2026-12-02 — [Fase 9] Rebuild UI/UX Modul Workflow & Pusat Approval
+
+- **Migrasi `approval-inbox.blade.php` ke `.ui-v2`**:
+  - Ganti seluruh warna hardcoded Tailwind (`gray-*`, `blue-*`), `<x-prism.dual-scroll>`, `backdrop-blur`, teks `<12px`, dan emoji Unicode ke sistem token `.ui-v2` (`<x-ui.card>`, `<x-ui.badge>`, `<x-ui.data-table>`, `<x-ui.button>`, `<x-ui.empty-state>`).
+  - Tambah kartu antrean persetujuan mobile (`<x-slot:mobileCards>`) berisi ringkasan nominal (`tabular-nums font-mono`), pengaju, cabang (null-safe tanpa lazy load via `relationLoaded('cabang')`), dan tombol `Setujui` / `Tolak` sejajar dengan tinggi `min-h-[48px]`.
+  - Pindahkan 4 modal (`showRejectModal`, `showApproveMemberModal`, `showApproveResetPasswordModal`, `showApproveGrnModal`) ke `@teleport('body')` + `role="dialog" aria-modal="true"` + `bg-slate-950/60`, serta pastikan textarea alasan penolakan memakai `text-base sm:text-sm` (`16px` di mobile).
+- **Verifikasi**:
+  - Static grep anti-pattern (`CLEAN_ZERO_HITS`), Laravel Pint (`pint: ok`), `git diff --check -- resources/` bersih, dan 6 suite PHPUnit Workflow (`ApprovalEngineTest`, `ApprovalInboxNullSafeTest`, `RoleWorkflowMatrixTest`, `MemberApprovalWorkflowTest`, `PayrollApprovalTest`, `KasLaciApprovalFlowTest`: **48/48 passed**, 235 assertions).
+
+## 2026-12-02 — [Fase 8] Rebuild UI/UX Modul CRM, Pelanggan, Tier & Pipeline Lead
+
+- **Dekomposisi `crm-dashboard.blade.php` (1.655 baris -> Orkestrator + 5 Partial `.ui-v2`)**:
+  - Pecah 3 tab (`pelanggan`, `tier`, `broadcast`) ke `resources/views/modules/crm/livewire/partials/tab-pelanggan.blade.php`, `tab-tier.blade.php`, dan `tab-broadcast.blade.php` sehingga hanya tab aktif yang masuk DOM.
+  - Pecah seluruh modal CRM (`selectedCustomer` Detail 360°, `showPelangganBaruModal`, `showEditPelangganModal`, `showResetPasswordModal`, `showAktivasiModal`, `showTierModal`, `showBroadcastModal`) ke `partials/modals-pelanggan.blade.php` dan `partials/modals-tier-broadcast.blade.php` dengan `@if(...)` + `@teleport('body')`, `role="dialog" aria-modal="true"`, `bg-slate-950/60` (tanpa `backdrop-blur`), `<x-ui.card>`, `<x-ui.data-table>`, `<x-ui.tier-badge>`, `<x-ui.badge>`, `<x-ui.button>`, dan `tabular-nums font-mono` pada angka finansial/poin.
+- **Rebuild `lead-kanban.blade.php` dengan Pipeline Switcher Mobile**:
+  - Tambah tab/pil switcher tahap pipeline di mobile `<768px` (`md:hidden`) agar kolom kanban tampil fokus satu tahap tanpa horizontal scroll sempit, sementara desktop `>=768px` tetap multi-kolom.
+  - Tambah tombol kontak cepat WhatsApp (`wa.me`) & Telepon (`tel:`) berukuran `min-h-[44px]` pada setiap kartu lead yang memiliki nomor telepon.
+  - Hapus seluruh `<x-prism.*>`, `glass-*`, `backdrop-blur`, `transition-all`, teks `<12px`, dan emoji Unicode pada kedua view CRM (`CLEAN_ZERO_HITS`).
+- **Verifikasi**:
+  - Static grep anti-pattern & emoji (`CLEAN_ZERO_HITS`), Laravel Pint (`pint: ok`), `git diff --check -- resources/` bersih, dan 5 suite PHPUnit CRM (**30/30 passed**, 142 assertions).
+
+## 2026-12-02 — [Fase 7] Rebuild UI/UX Modul Akunting, Pajak & Aset Register
+
+- **Dekomposisi `akunting-dashboard.blade.php` (2.249 baris -> Orkestrator + 13 Partial `.ui-v2`)**:
+  - Pecah 11 tab (`laporan`, `jurnal`, `buku-besar`, `coa`, `piutang`, `utang`, `matching-kas`, `diagnosa-neraca`, `tutup-buku`, `neraca-saldo`, `rekonsiliasi-bank`) ke `resources/views/modules/akunting/livewire/partials/tab-*.blade.php` sehingga hanya tab aktif yang dirender ke DOM.
+  - Pecah 10 modal (`showJurnalManual`, `showJurnalConfirmation`, `showCoaModal`, `showReversalModal`, `showBayarUtangModal`, `showBayarPiutangModal`, `showFormMatchingModal`, `showTutupBukuModal`, `showBukaBukuModal`, `showUploadRekonModal`, `penyesuaianModalOpen`) ke `partials/modals-jurnal-coa.blade.php` dan `partials/modals-subledger-periode.blade.php` dengan `@if(...)` + `@teleport('body')`, `role="dialog" aria-modal="true"`, `bg-slate-950/60` (tanpa `backdrop-blur`), serta `<x-ui.card>`, `<x-ui.button>`, `<x-ui.badge>`.
+- **Migrasi 3 View Akunting Standalone ke `.ui-v2`**:
+  - `laporan-pajak.blade.php` & `aset-register.blade.php`: ganti `<x-prism.*>` dan `glass-*` ke `<x-ui.card>`, `<x-ui.data-table>`, `<x-ui.button>`, `<x-ui.badge>`, `@teleport('body')` modal, dan `tabular-nums font-mono` pada angka finansial.
+  - `laporan-pajak-print.blade.php`: selaraskan tipografi cetak (`system-ui` + `JetBrains Mono`), minimum `font-size: 12px`, aksen `#5B4FE9`, dan hapus emoji Unicode.
+- **Verifikasi**:
+  - Static grep anti-pattern (`CLEAN_ZERO_HITS`), `impeccable detect` (`0` errors/warnings, hanya advisory `design-system-color`), Laravel Pint (`ok`), `npm run build` + `php artisan view:cache` (`www-data`) sukses, dan 10 suite PHPUnit Akunting (**80/80 passed**, 484 assertions).
+
+## 2026-12-02 — [Fase 6] Rebuild UI/UX Modul HR, Absensi Kiosk & Payroll
+
+- **Dekomposisi Modal & Migrasi `.ui-v2` (10 View HR + 2 Partial Modal)**:
+  - `payroll.blade.php` & `partials/payroll-modals.blade.php`: pecah 6 modal (`showBuatPeriodeModal`, `showDetailSlipModal`, `showKompensasiModal`, `showApproveModal`, `showBayarModal`, `showTambahKaryawanModal`) dengan `@if(...)` + `@teleport('body')`, ganti `<x-prism.*>` & `glass-card` ke `<x-ui.card>`, `<x-ui.badge>`, `<x-ui.dual-scroll>`, `<x-ui.empty-state>`.
+  - `livewire/karyawan-page.blade.php` & `partials/karyawan-modals.blade.php`: pecah 4 modal (`showKaryawanModal`, `showTerminationModal`, `showLinkUserModal`, `showHistoryModal`), migrasikan tabel ke `<x-ui.data-table>` dengan `tabular-nums font-mono` dan `text-xs` min.
+  - `absensi.blade.php`: refactor 4 tab (`absensi`, `shift`, `roster`, `kpi`) + modal QR Kiosk (`@teleport('body')`, `bg-slate-950/75` tanpa `backdrop-blur`/`animate-ping`/`animate-pulse`).
+  - `mobile-scan.blade.php`: optimasi kontras tinggi `min-h-[100dvh]`, tombol & input `min-h-[48px]`, hilangkan `backdrop-blur` & `animate-pulse`, gunakan identitas white-label `config('app.name', 'Bremspace')`.
+  - `saya.blade.php`, `bagi-hasil.blade.php`, `komisi-skema.blade.php`, `partials/slip-detail.blade.php`, `partials/slip-detail-empty.blade.php`: migrasikan seluruh kartu, tabel, badge, dan modal ke `.ui-v2`.
+  - `slip-gaji-print.blade.php`: selaraskan tipografi cetak (`system-ui` + `JetBrains Mono`) dan token warna `#5B4FE9` sehingga bebas temuan `overused-font` dan `design-system-font`.
+- **Verifikasi**:
+  - Static grep anti-pattern (`0` hits), `impeccable detect` (`0` errors/warnings), Laravel Pint (`ok`), `npm run build` + `php artisan view:cache` (`www-data`) sukses, dan 12 suite PHPUnit HR (**78/78 passed**, 337 assertions).
+
+## 2026-12-02 — [Fase 5] Rebuild UI/UX Modul Dashboard & Widget Modular
+
+- **Dekomposisi `dashboard-index.blade.php` (1.364 baris -> Orkestrator + 7 Partial `.ui-v2`)**:
+  - Pecah monolit `resources/views/modules/dashboard/livewire/dashboard-index.blade.php` menjadi orkestrator ringkas (Header Greeting, `wire:poll.60s`, dan persistensi Alpine `ute-dash-order` / `ute-dash-visibility`) plus 7 partial di `resources/views/modules/dashboard/livewire/partials/`:
+    - `kpi-metrics.blade.php` (4 kartu KPI adaptif `tabular-nums` + `font-mono` tanpa klip di viewport sempit)
+    - `charts-omzet-kategori.blade.php` (SVG spline 30 hari & donut kategori memakai `var(--up-primary)` dan token CSS `.ui-v2` pengganti `#4F46E5`, dengan guard cast `(float)` + `array_values`)
+    - `operational-funnel.blade.php` (Status Servis Aktif + Aging Piutang Risk Matrix `.ui-v2`)
+    - `feed-transaksi-harga.blade.php` (Perubahan Harga Terbaru + Aktivitas Transaksi Terkini memakai `<x-ui.dual-scroll>`, `<x-ui.badge>`, dan `<x-ui.empty-state>`)
+    - `analisis-penjualan.blade.php` (filter periode `$periodePenjualan`, pencarian, ringkasan metrik, tabel `<x-ui.dual-scroll>`, dan modal detail transaksi `role="dialog" aria-modal="true"` tanpa `backdrop-blur`)
+    - `role-specific.blade.php` (widget role `kasir`, `finance`, `super-admin`, `marketing`, `staff-gudang` dengan `<x-ui.card>` & `<x-ui.badge>`)
+    - `customizer-drawer.blade.php` (slide-over drawer `@teleport('body')` untuk drag/drop, pindah posisi, toggle tampil/sembunyi, dan reset layout)
+- **Kepatuhan Design System & Kebersihan Kode**:
+  - Hapus seluruh `<x-prism.*>`, `backdrop-blur*`, `transition-all`, `animate-pulse`, `animate-ping`, `#4F46E5`, teks `<12px` (`text-[9px|10px|11px]`), `x-cloak` pada widget dashboard, serta emoji Unicode (`👋`).
+- **Verifikasi**:
+  - Static grep anti-pattern (`0` hits), `impeccable detect` (`0` errors/warnings), Laravel Pint (`ok`), `npm run build` + `php artisan view:cache` (`www-data`) sukses, dan PHPUnit `DashboardFase1FixTest`, `DashboardSinkronisasiTest`, `JurnalValidasiDashboardVsApiTest`, `NeracaWidgetDashboardTest` (**22/22 passed**, 138 assertions).
+
 ## 2026-12-02 — [Fase 4] Rebuild UI/UX Modul Servis, Kanban Teknisi & Tracking Publik
 
 - **Dekomposisi Papan Servis (`servis-board.blade.php` & 5 Partial Modal)**:

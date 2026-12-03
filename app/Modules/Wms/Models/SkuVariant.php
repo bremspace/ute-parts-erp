@@ -35,6 +35,9 @@ class SkuVariant extends Model
         'harga_jual_retail' => 'decimal:2',
     ];
 
+    /**
+     * @return BelongsTo<Produk, $this>
+     */
     public function produk(): BelongsTo
     {
         return $this->belongsTo(Produk::class);

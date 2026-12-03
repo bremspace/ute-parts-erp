@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Models\TierMembership;
-use App\Modules\Marketplace\Controllers\ShippingController;
 use App\Modules\Marketplace\Livewire\ShopPage;
 use App\Modules\Marketplace\Services\BiteshipService;
 use App\Modules\Marketplace\Services\WebKonsumenService;
@@ -75,9 +74,13 @@ class MarketplaceNplus1Test extends TestCase
     private function seedFixture(): void
     {
         for ($c = 0; $c < self::CABANGS; $c++) {
+            $kode = 'CBG-B15A-'.$c;
+            $hash = crc32($kode);
             $cabang = Cabang::create([
                 'nama' => 'Cabang B15a-'.$c,
-                'kode' => 'CBG-B15A-'.$c,
+                'kode' => $kode,
+                'latitude' => round(-6.2 + (($hash % 100) - 50) / 1000, 6),
+                'longitude' => round(106.8 + (($hash % 71) - 35) / 1000, 6),
                 'is_active' => true,
             ]);
             $this->cabangIds[$c] = $cabang->id;
@@ -763,9 +766,7 @@ class MarketplaceNplus1Test extends TestCase
 
     private function resolveOrigins(array $items): array
     {
-        $method = new \ReflectionMethod(ShippingController::class, 'resolveOrigins');
-
-        return $method->invoke(app(ShippingController::class), $items);
+        return app(BiteshipService::class)->resolveOrigins($items);
     }
 
     public function test_resolve_origins_query_budget_dan_tanpa_n_plus_one(): void
@@ -847,7 +848,7 @@ class MarketplaceNplus1Test extends TestCase
         $this->seed(RolesAndPermissionsSeeder::class);
         $this->staff();
 
-        $this->mock(BiteshipService::class, function ($mock) {
+        $this->partialMock(BiteshipService::class, function ($mock) {
             $mock->shouldReceive('isConfigured')->andReturnTrue();
             $mock->shouldReceive('getRates')->andReturn([
                 ['kurir' => 'JNE', 'layanan' => 'REG', 'deskripsi' => 'Reguler', 'durasi' => '2-3', 'harga' => 18000.0],

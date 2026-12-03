@@ -138,7 +138,7 @@ class ServisListQueryTest extends TestCase
         $component = Livewire::test(ServisBoard::class)
             ->assertSee('SRV-B07-0001')
             ->assertSee('SRV-B07-0002')
-            ->assertSee('128295', false); // badge sparepart (&#128295;) muncul krn count > 0
+            ->assertSee('1 part');
 
         $grouped = $component->viewData('groupedTikets');
 

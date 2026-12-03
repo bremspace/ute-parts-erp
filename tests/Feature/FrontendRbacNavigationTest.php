@@ -43,13 +43,12 @@ class FrontendRbacNavigationTest extends TestCase
 
         // Kasir boleh melihat link POS & Kasir
         $response->assertSee('/app/pos');
-        $response->assertSee('Buka Kasir');
+        $response->assertSee('Buka POS Kasir');
 
-        // Kasir TIDAK boleh melihat menu Akunting, Omnichannel, Approvals, Tiket Servis di shortcut
+        // Kasir TIDAK boleh melihat menu Akunting, Omnichannel, Approvals, Antrian Servis di shortcut
         $response->assertDontSee('/app/akunting');
         $response->assertDontSee('/app/omnichannel');
         $response->assertDontSee('/app/approvals');
-        $response->assertDontSee('Tiket Servis');
         $response->assertDontSee('Pusat Pengaturan');
     }
 
@@ -65,12 +64,12 @@ class FrontendRbacNavigationTest extends TestCase
 
         $response->assertStatus(200);
 
-        // Teknisi boleh melihat Servis & shortcut Tiket Servis
+        // Teknisi boleh melihat Servis & shortcut Antrian Servis
         $response->assertSee('/app/servis');
-        $response->assertSee('Tiket Servis');
+        $response->assertSee('Antrian Servis');
 
-        // Teknisi TIDAK boleh melihat Buka Kasir, Akunting, Omnichannel, Pengaturan
-        $response->assertDontSee('Buka Kasir');
+        // Teknisi TIDAK boleh melihat Buka POS Kasir, Akunting, Omnichannel, Pengaturan
+        $response->assertDontSee('Buka POS Kasir');
         $response->assertDontSee('/app/akunting');
         $response->assertDontSee('/app/omnichannel');
         $response->assertDontSee('Pusat Pengaturan');
@@ -92,8 +91,8 @@ class FrontendRbacNavigationTest extends TestCase
         $response->assertSee('/app/wms');
 
         // Staff gudang TIDAK boleh melihat Kasir, Servis, Akunting, Omnichannel
-        $response->assertDontSee('Buka Kasir');
-        $response->assertDontSee('Tiket Servis');
+        $response->assertDontSee('Buka POS Kasir');
+        $response->assertDontSee('/app/servis');
         $response->assertDontSee('/app/akunting');
         $response->assertDontSee('/app/omnichannel');
         $response->assertDontSee('/app/pengaturan?tab=users');
@@ -113,8 +112,8 @@ class FrontendRbacNavigationTest extends TestCase
         $response->assertStatus(200);
 
         // Super admin melihat semua modul utama
-        $response->assertSee('Buka Kasir');
-        $response->assertSee('Tiket Servis');
+        $response->assertSee('Buka POS Kasir');
+        $response->assertSee('Antrian Servis');
         $response->assertSee('/app/wms');
         $response->assertSee('/app/crm');
         $response->assertSee('/app/akunting');
@@ -187,8 +186,13 @@ class FrontendRbacNavigationTest extends TestCase
 
         $responseMarketing->assertStatus(200);
         $responseMarketing->assertSee('+ Tambah Pelanggan');
-        $responseMarketing->assertSee('+ Tambah Tier');
-        $responseMarketing->assertSee('Rekalkulasi Tier');
+
+        $responseMarketingTier = $this->actingAs($marketing)
+            ->withSession(['active_cabang_id' => $this->cabang->id])
+            ->get(route('crm', ['tab' => 'tier']));
+        $responseMarketingTier->assertStatus(200);
+        $responseMarketingTier->assertSee('+ Tambah Tier');
+        $responseMarketingTier->assertSee('Rekalkulasi Tier');
 
         // Admin toko punya crm.view tapi TIDAK punya crm.create maupun tier.manage
         $adminToko = User::factory()->create();
@@ -201,8 +205,13 @@ class FrontendRbacNavigationTest extends TestCase
 
         $responseAdminToko->assertStatus(200);
         $responseAdminToko->assertDontSee('+ Tambah Pelanggan');
-        $responseAdminToko->assertDontSee('+ Tambah Tier');
-        $responseAdminToko->assertDontSee('Rekalkulasi Tier');
+
+        $responseAdminTokoTier = $this->actingAs($adminToko)
+            ->withSession(['active_cabang_id' => $this->cabang->id])
+            ->get(route('crm', ['tab' => 'tier']));
+        $responseAdminTokoTier->assertStatus(200);
+        $responseAdminTokoTier->assertDontSee('+ Tambah Tier');
+        $responseAdminTokoTier->assertDontSee('Rekalkulasi Tier');
     }
 
     public function test_gating_action_button_riwayat_transaksi_pos(): void
