@@ -24,6 +24,20 @@ class UserSyncObserver
         $this->enqueue($user);
     }
 
+    public function deleted(User $user): void
+    {
+        // Pakai event user.upsert dengan flag deleted agar node lain menghapus akun.
+        $this->enqueueDeletedSnapshot(
+            $user,
+            'user.upsert',
+            [
+                'email' => (string) $user->email,
+                'name' => (string) $user->name,
+            ],
+            logLabel: 'UserSyncObserver:delete'
+        );
+    }
+
     private function enqueue(User $user): void
     {
         $this->enqueueModelEvent(

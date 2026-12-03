@@ -1619,6 +1619,20 @@ class HybridSyncProcessorService
             return;
         }
 
+        if (! empty($payload['deleted'])) {
+            $user = User::where('email', $email)->first();
+            if ($user) {
+                $id = (int) $user->id;
+                DB::table('model_has_roles')->where('model_type', User::class)->where('model_id', $id)->delete();
+                DB::table('model_has_permissions')->where('model_type', User::class)->where('model_id', $id)->delete();
+                DB::table('personal_access_tokens')->where('tokenable_type', User::class)->where('tokenable_id', $id)->delete();
+                DB::table('sessions')->where('user_id', $id)->delete();
+                $user->delete();
+            }
+
+            return;
+        }
+
         $user = User::where('email', $email)->first();
         $attributes = [
             'name' => (string) ($payload['name'] ?? $email),

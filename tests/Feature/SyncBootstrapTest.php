@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Console\Commands\SyncBootstrapCommand;
 use App\Models\User;
 use App\Modules\Rbac\Models\Cabang;
+use App\Modules\Sync\Services\HybridSyncProcessorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\File;
@@ -163,6 +164,29 @@ class SyncBootstrapTest extends TestCase
         } finally {
             File::delete($path);
         }
+    }
+
+    public function test_event_user_upsert_deleted_menghapus_user_di_client(): void
+    {
+        config(['sync.node_role' => 'primary_store']);
+
+        $user = User::factory()->create(['email' => 'hapus-sync@test.local']);
+
+        $hasil = app(HybridSyncProcessorService::class)->process([
+            'sync_uuid' => 'test-user-delete-'.uniqid(),
+            'event_type' => 'user.upsert',
+            'source_node' => 'CLOUD-TEST',
+            'payload' => [
+                'email' => $user->email,
+                'name' => $user->name,
+                'deleted' => true,
+                'deleted_at' => now()->toIso8601String(),
+                'updated_at' => now()->toIso8601String(),
+            ],
+        ]);
+
+        $this->assertTrue($hasil['success']);
+        $this->assertDatabaseMissing('users', ['email' => 'hapus-sync@test.local']);
     }
 
     public function test_signed_get_memakai_query_terurut_sama_dengan_url_dan_hmac(): void
