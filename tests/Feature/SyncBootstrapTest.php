@@ -6,6 +6,7 @@ use App\Console\Commands\SyncBootstrapCommand;
 use App\Models\User;
 use App\Modules\Rbac\Models\Cabang;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use ReflectionMethod;
@@ -134,6 +135,31 @@ class SyncBootstrapTest extends TestCase
             $this->artisan('sync:pull')
                 ->expectsOutputToContain('Sinkronisasi pull selesai')
                 ->assertExitCode(0);
+        } finally {
+            File::delete($path);
+        }
+    }
+
+    public function test_sync_flush_dilewati_saat_bootstrap_sedang_berjalan(): void
+    {
+        config([
+            'sync.enabled' => true,
+            'sync.remote_url' => 'https://cloud.bremspace.test',
+        ]);
+        Bus::fake();
+
+        $path = storage_path('framework/sync-bootstrap-progress.json');
+        File::put($path, json_encode([
+            'status' => 'running',
+            'updated_at' => now()->toIso8601String(),
+        ], JSON_UNESCAPED_UNICODE));
+
+        try {
+            $this->artisan('sync:flush')
+                ->expectsOutput('Bootstrap cloud sedang berjalan — sync:flush dilewati.')
+                ->assertExitCode(0);
+
+            Bus::assertNothingDispatched();
         } finally {
             File::delete($path);
         }

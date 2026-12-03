@@ -7,9 +7,13 @@ use App\Modules\Sync\Jobs\PushHybridSyncJob;
 use App\Modules\Sync\Models\HybridSyncOutbox;
 use App\Modules\Sync\Providers\SyncServiceProvider;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\File;
 
 class SyncFlushCommand extends Command
 {
+    private const BOOTSTRAP_STALE_SECONDS = 4200;
+
     /**
      * The name and signature of the console command.
      */
@@ -26,6 +30,13 @@ class SyncFlushCommand extends Command
     public function handle(): int
     {
         SyncServiceProvider::refreshRuntimeConfigIfChanged();
+
+        // Bootstrap sedang menulis DB lokal — jangan push outbox lama ke cloud.
+        if ($this->bootstrapSedangJalan()) {
+            $this->info('Bootstrap cloud sedang berjalan — sync:flush dilewati.');
+
+            return Command::SUCCESS;
+        }
 
         if (! config('sync.enabled')) {
             $this->warn('Hybrid sync sedang dinonaktifkan (SYNC_ENABLED=false).');
@@ -85,5 +96,29 @@ class SyncFlushCommand extends Command
         $this->info("Berhasil mendispatch {$items->count()} PushHybridSyncJob ke antrean queue.");
 
         return Command::SUCCESS;
+    }
+
+    private function bootstrapSedangJalan(): bool
+    {
+        $path = storage_path('framework/sync-bootstrap-progress.json');
+        if (! File::exists($path)) {
+            return false;
+        }
+
+        $progress = json_decode((string) File::get($path), true);
+        if (! is_array($progress) || ($progress['status'] ?? null) !== 'running') {
+            return false;
+        }
+
+        $updated = $progress['updated_at'] ?? null;
+        if ($updated === null) {
+            return true;
+        }
+
+        try {
+            return Carbon::parse((string) $updated)->gte(now()->subSeconds(self::BOOTSTRAP_STALE_SECONDS));
+        } catch (\Throwable) {
+            return true;
+        }
     }
 }
