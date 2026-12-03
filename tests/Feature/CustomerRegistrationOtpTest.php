@@ -99,6 +99,10 @@ class CustomerRegistrationOtpTest extends TestCase
             'nama' => 'Budi Santoso',
         ])->assertSessionHasErrors(['password', 'konsent']);
 
+        $this->assertStringContainsString(
+            'Anda harus menyetujui Kebijakan Privasi.',
+            session('errors')->first('konsent')
+        );
         $this->assertDatabaseMissing('pelanggan', ['telepon' => '081234567890']);
     }
 
