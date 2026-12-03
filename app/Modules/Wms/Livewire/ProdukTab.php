@@ -253,7 +253,7 @@ class ProdukTab extends Component
 
     public array $produkForm = [
         'nama' => '', 'ikon' => '', 'barcode' => '', 'kategori' => '', 'kategori_id' => null, 'brand_kompatibel' => '', 'model_kompatibel' => '',
-        'kondisi' => 'baru', 'berat' => 0, 'harga_beli' => 0, 'harga_jual_retail' => 0,
+        'kondisi' => 'baru', 'harga_beli' => 0, 'harga_jual_retail' => 0,
         'sku' => '', 'gudang_id' => null, 'rak_id' => null, 'stok_awal' => 0, 'stok_minimum' => 0,
         'deskripsi' => '',
         // [T-44]
@@ -274,8 +274,6 @@ class ProdukTab extends Component
         'margin_persen' => null,
         'hitung_dari_margin' => false,
         'multi_satuan' => [],
-        // [VARIAN PRODUK]
-        'variants' => [],
         // [MULTI BARCODE & OPSI SKU]
         'barcode_alt_input' => '',
         'barcode_alt_list' => [],
@@ -691,7 +689,7 @@ class ProdukTab extends Component
 
         $this->produkForm = [
             'nama' => '', 'barcode' => '', 'kategori' => '', 'kategori_id' => null, 'brand_kompatibel' => '', 'model_kompatibel' => '',
-            'kondisi' => 'baru', 'berat' => 0, 'harga_beli' => 0, 'harga_jual_retail' => 0,
+            'kondisi' => 'baru', 'harga_beli' => 0, 'harga_jual_retail' => 0,
             'sku' => '', 'gudang_id' => null, 'stok_awal' => 0, 'stok_minimum' => 0,
             'deskripsi' => '',
             // [T-44]
@@ -1382,7 +1380,7 @@ class ProdukTab extends Component
         }
 
         try {
-            $produk = app(ProdukService::class)->buatProduk(
+            app(ProdukService::class)->buatProduk(
                 nama: $this->produkForm['nama'],
                 kategori: $this->produkForm['kategori'] ?: 'Umum',
                 brand: $this->produkForm['brand_kompatibel'] ?: null,
@@ -1419,10 +1417,8 @@ class ProdukTab extends Component
                 supplierId: ! empty($this->produkForm['supplier_id']) ? (int) $this->produkForm['supplier_id'] : null,
                 barcodeAlt: $altList,
                 opsiSku: $this->produkForm['opsi_sku'] ?? 'otomatis',
-                ikon: $this->produkForm['ikon'] ?? null,
-                berat: ! empty($this->produkForm['berat']) ? (float) $this->produkForm['berat'] : 0
+                ikon: $this->produkForm['ikon'] ?? null
             );
-            $this->simpanVariants($produk, $this->produkForm['variants'] ?? []);
 
             $this->showProdukModal = false;
             $this->fotoUploads = [];
@@ -1589,23 +1585,8 @@ class ProdukTab extends Component
             'model_kompatibel' => $formModel,
             'kondisi' => $p->kondisi,
             'satuan_kode' => $p->satuan ?: 'pcs',
-            'berat' => (float) ($p->berat ?? 0),
             'harga_beli' => (float) $p->harga_beli,
             'harga_jual_retail' => (float) $p->harga_jual_retail,
-            'variants' => $p->skuVariants->map(function ($v) {
-                return [
-                    'id' => $v->id,
-                    'nama_varian' => $v->nama_varian ?? '',
-                    'sku' => $v->sku ?? '',
-                    'barcode' => $v->barcode ?? '',
-                    'atribut' => is_array($v->atribut)
-                        ? collect($v->atribut)->map(fn ($val, $key) => $key.'='.$val)->implode('; ')
-                        : (string) ($v->atribut ?? ''),
-                    'harga_beli' => $v->harga_beli !== null ? (float) $v->harga_beli : 0,
-                    'harga_jual_retail' => $v->harga_jual_retail !== null ? (float) $v->harga_jual_retail : 0,
-                    'is_active' => (bool) $v->is_active,
-                ];
-            })->all(),
             'brand_id' => $p->brand_id,
             'kualitas_id' => $p->kualitas_id,
             'supplier_id' => $p->supplier_id,
@@ -1971,7 +1952,7 @@ class ProdukTab extends Component
         }
 
         try {
-            $produk = app(ProdukService::class)->updateProduk(
+            app(ProdukService::class)->updateProduk(
                 produkId: $this->editProdukId,
                 nama: $this->editProdukForm['nama'],
                 kategori: $this->editProdukForm['kategori'] ?? null,
@@ -2004,10 +1985,8 @@ class ProdukTab extends Component
                 sku: isset($this->editProdukForm['sku']) ? trim((string) $this->editProdukForm['sku']) : null,
                 barcodeAlt: $altList,
                 opsiSku: $this->editProdukForm['opsi_sku'] ?? 'manual',
-                ikon: $this->editProdukForm['ikon'] ?? null,
-                berat: ! empty($this->editProdukForm['berat']) ? (float) $this->editProdukForm['berat'] : 0
+                ikon: $this->editProdukForm['ikon'] ?? null
             );
-            $this->simpanVariants($produk, $this->editProdukForm['variants'] ?? []);
 
             // Simpan perubahan lokasi rak stok per gudang
             if (! empty($this->editStokRaks)) {
@@ -2025,85 +2004,6 @@ class ProdukTab extends Component
         } catch (\Throwable $e) {
             $this->dispatch('alert', ['type' => 'error', 'message' => $e->getMessage()]);
         }
-    }
-
-    public function addVariant(string $target = 'create'): void
-    {
-        $formKey = $target === 'edit' ? 'editProdukForm' : 'produkForm';
-        $this->{$formKey}['variants'][] = [
-            'id' => null,
-            'nama_varian' => '',
-            'sku' => '',
-            'barcode' => '',
-            'atribut' => '',
-            'harga_beli' => 0,
-            'harga_jual_retail' => 0,
-            'is_active' => true,
-        ];
-    }
-
-    public function removeVariant(int $index, string $target = 'create'): void
-    {
-        $formKey = $target === 'edit' ? 'editProdukForm' : 'produkForm';
-        unset($this->{$formKey}['variants'][$index]);
-        $this->{$formKey}['variants'] = array_values($this->{$formKey}['variants']);
-    }
-
-    /** Simpan varian produk: upsert menurut id, hapus baris yang dihapus dari form. */
-    private function simpanVariants(Produk $produk, array $rows): void
-    {
-        $ids = [];
-
-        foreach ($rows as $row) {
-            $sku = trim((string) ($row['sku'] ?? ''));
-            if ($sku === '') {
-                continue;
-            }
-
-            $id = ! empty($row['id']) ? (int) $row['id'] : null;
-            $cek = SkuVariant::where('sku', $sku);
-            if ($id) {
-                $cek->where('id', '!=', $id);
-            }
-            if ($cek->exists()) {
-                throw new \Exception("SKU varian '{$sku}' sudah dipakai produk lain.");
-            }
-
-            $atribut = [];
-            foreach (preg_split('/[;,\n]+/', (string) ($row['atribut'] ?? '')) ?: [] as $potongan) {
-                $potongan = trim($potongan);
-                if ($potongan === '') {
-                    continue;
-                }
-                $bagian = explode('=', $potongan, 2);
-                $atribut[trim($bagian[0])] = isset($bagian[1]) ? trim($bagian[1]) : '';
-            }
-
-            $data = [
-                'produk_id' => $produk->id,
-                'sku' => $sku,
-                'nama_varian' => trim((string) ($row['nama_varian'] ?? '')) ?: null,
-                'barcode' => trim((string) ($row['barcode'] ?? '')) ?: null,
-                'atribut' => $atribut ?: null,
-                'harga_beli' => $this->parseNominal($row['harga_beli'] ?? 0),
-                'harga_jual_retail' => $this->parseNominal($row['harga_jual_retail'] ?? 0),
-                'is_active' => (bool) ($row['is_active'] ?? true),
-            ];
-
-            $varian = $id ? SkuVariant::find($id) : null;
-            if ($varian && $varian->produk_id === $produk->id) {
-                $varian->update($data);
-            } else {
-                $varian = SkuVariant::create($data);
-            }
-            $ids[] = $varian->id;
-        }
-
-        $query = SkuVariant::where('produk_id', $produk->id);
-        if ($ids !== []) {
-            $query->whereNotIn('id', $ids);
-        }
-        $query->delete();
     }
 
     public function addMultiSatuan(string $target = 'create'): void
