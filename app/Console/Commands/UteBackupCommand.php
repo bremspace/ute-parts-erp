@@ -128,11 +128,13 @@ class UteBackupCommand extends Command
      */
     protected function dump(array $conn, string $targetGz): void
     {
-        $mysqldump = (new ExecutableFinder)->find('mysqldump') ?? 'mysqldump';
+        $finder = new ExecutableFinder;
+        // MariaDB client pakai mariadb-dump; mysqldump tidak selalu terpasang.
+        $dumpCommand = $finder->find('mariadb-dump') ?? $finder->find('mysqldump') ?? 'mysqldump';
         $tmp = str_ends_with($targetGz, '.gz') ? substr($targetGz, 0, -3) : $targetGz.'.sql';
 
         $args = [
-            $mysqldump,
+            $dumpCommand,
             '--host='.($conn['host'] ?? '127.0.0.1'),
             '--user='.($conn['username'] ?? ''),
             '--single-transaction',
@@ -160,7 +162,7 @@ class UteBackupCommand extends Command
         } catch (Throwable $e) {
             @unlink($tmp);
 
-            throw new RuntimeException('Gagal menjalankan mysqldump: '.$e->getMessage(), 0, $e);
+            throw new RuntimeException('Gagal menjalankan database dump: '.$e->getMessage(), 0, $e);
         }
 
         if (! $process->isSuccessful()) {
@@ -168,7 +170,7 @@ class UteBackupCommand extends Command
             @unlink($tmp);
 
             throw new RuntimeException(sprintf(
-                'mysqldump gagal (exit %d): %s',
+                'Database dump gagal (exit %d): %s',
                 $process->getExitCode() ?? -1,
                 $stderr !== '' ? mb_substr($stderr, 0, 500) : 'tidak ada detail error',
             ));
@@ -177,7 +179,7 @@ class UteBackupCommand extends Command
         if (! is_file($tmp) || filesize($tmp) === 0) {
             @unlink($tmp);
 
-            throw new RuntimeException('File dump kosong — mysqldump tidak menghasilkan data.');
+            throw new RuntimeException('File dump kosong — perintah dump tidak menghasilkan data.');
         }
 
         $this->gzip($tmp, $targetGz);
