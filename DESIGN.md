@@ -5,12 +5,12 @@ version: 2.0.0
 last_updated: 2026-11-17
 tokens:
   brand:
-    primary: "#4F46E5"
-    primary-hover: "#4338CA"
-    primary-active: "#3730A3"
-    accent: "#D97706"
-    mint: "#10B981"
-    amber: "#F59E0B"
+    primary: "#5B4FE9"
+    primary-hover: "#6C5FF0"
+    primary-active: "#4338CA"
+    accent: "#E8873B"
+    mint: "#1FBF8F"
+    amber: "#F5A623"
     red: "#EF4444"
   neutral-dark:
     ink-950: "#090D16"

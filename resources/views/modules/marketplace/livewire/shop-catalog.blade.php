@@ -162,6 +162,7 @@
                        @focus="suggestionsOpen = true"
                        @input="suggestionsOpen = true"
                        placeholder="Cari LCD, baterai, model HP, SKU..."
+                       aria-label="Cari produk"
                        class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-white dark:bg-ink-900 border border-ink-200/80 dark:border-white/10 text-ink-900 dark:text-white placeholder-ink-400 text-[15px] font-medium focus:outline-none focus:border-up-primary focus:ring-4 focus:ring-up-primary/10">
                 @if(!empty($search))
                     <button type="button" wire:click="$set('search', '')" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-ink-400 hover:text-up-red cursor-pointer" aria-label="Hapus pencarian">✕</button>
@@ -205,7 +206,7 @@
     @endphp
 
     <!-- Mode 1: Carousel Menggantikan Posisi Hero (carousel_replace) -->
-    @if(($webConfig['hero_active'] ?? true) && $heroDisplayMode === 'carousel_replace' && $hasHeroBanners)
+    @if($heroDisplayMode === 'carousel_replace' && $hasHeroBanners)
     <section class="relative overflow-hidden rounded-3xl border border-white/10 shadow-2xl bg-[#0F172A]"
              x-data="{
                 active: 0,
@@ -939,7 +940,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-ink-100/80 dark:border-white/[0.08]">
             <div>
                 <h2 class="text-lg sm:text-xl font-bold tracking-tight text-ink-900 dark:text-white">Koleksi Suku Cadang</h2>
-                <p class="text-xs text-ink-600 dark:text-ink-300">Menampilkan {{ $products->count() }} dari {{ $products->total() }} komponen siap kirim</p>
+                <p class="text-xs text-ink-600 dark:text-ink-300">Menampilkan {{ $products->count() }} dari {{ $products->total() }} komponen dalam katalog</p>
             </div>
 
             <div class="flex items-center gap-3">
@@ -1001,7 +1002,7 @@
                                      alt="{{ $p->nama }}"
                                      loading="{{ $lazyLoad ? 'lazy' : 'eager' }}"
                                      class="w-full h-full object-contain transition-transform duration-200 ease-out group-hover/img:scale-105"
-                                     data-fallback="{{ $p->gambar }}" data-fallback2="/images/default-product.svg" onerror="const fb=this.dataset.fallback, fb2=this.dataset.fallback2; if(fb && this.src!==fb){this.src=fb;} else if(fb2 && this.src!==fb2){this.src=fb2;} else {this.style.display='none'; const ph=this.closest('a')?.querySelector('[data-img-placeholder]'); if(ph) ph.classList.remove('hidden');}">
+                                     data-fallback="{{ $p->gambar }}" data-fallback2="/images/default-product.svg" onerror="if(this.dataset.fbUsed==='1'){this.style.display='none'; const ph=this.closest('a')?.querySelector('[data-img-placeholder]'); if(ph) ph.classList.remove('hidden'); return;} this.dataset.fbUsed='1'; const fb=this.dataset.fallback, fb2=this.dataset.fallback2||'/images/default-product.svg'; this.src = fb && new URL(fb, location.href).href !== this.src ? fb : fb2;">
                                  {{-- Mobile: badge zoom kecil, selalu terlihat --}}
                                  <button type="button" @click.prevent="openPreview('{{ $p->gambar ?: $thumbImg }}', '{{ addslashes($p->nama) }}')" class="lg:hidden absolute top-2 right-2 z-20 inline-flex items-center justify-center w-7 h-7 rounded-full bg-black/55 text-white backdrop-blur-sm cursor-zoom-in" title="Lihat gambar {{ $p->nama }}">
                                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m-3-3h6"/></svg>

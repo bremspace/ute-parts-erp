@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Modules\Marketplace\Models\WebBanner;
 use App\Modules\Marketplace\Models\WebKonsumenSetting;
 use Illuminate\Database\Seeder;
 
@@ -270,17 +269,7 @@ class WebKonsumenSeeder extends Seeder
             );
         }
 
-        // Contoh default banner promo
-        if (WebBanner::count() === 0) {
-            WebBanner::create([
-                'judul' => 'Promo Spesial Teknisi & Mitra Toko',
-                'badge_label' => 'PROMO SPESIAL',
-                'gambar_desktop' => '/images/banner-hero-sample.jpg',
-                'target_url' => '/shop',
-                'posisi' => 'hero_slider',
-                'urutan' => 1,
-                'is_active' => true,
-            ]);
-        }
+        // Banner promo tidak dibuat otomatis: aset contoh tidak disertakan
+        // dan akan menampilkan gambar rusak bila diaktifkan. Admin mengunggah sendiri.
     }
 }

@@ -11,8 +11,8 @@
   </defs>
   <rect width="240" height="240" rx="36" fill="url(#bg)"/>
   <circle cx="120" cy="105" r="62" fill="#c7d2fe" opacity="0.55"/>
-  <path d="M120 58 70 84v72l50 26 50-26V84l-50-26Z" fill="url(#box)" stroke="#6366f1" stroke-width="5" stroke-linejoin="round"/>
-  <path d="m70 84 50 27 50-27M120 111v71" fill="none" stroke="#6366f1" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M95 72v72m50-72v72" stroke="#818cf8" stroke-width="3" opacity="0.55"/>
-  <text x="120" y="212" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="17" font-weight="700" fill="#4338ca">UTEParts</text>
+  <path d="M120 58 70 84v72l50 26 50-26V84l-50-26Z" fill="url(#box)" stroke="#5B4FE9" stroke-width="5" stroke-linejoin="round"/>
+  <path d="m70 84 50 27 50-27M120 111v71" fill="none" stroke="#5B4FE9" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M95 72v72m50-72v72" stroke="#E8873B" stroke-width="3" opacity="0.55"/>
+  <text x="120" y="212" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="17" font-weight="700" fill="#5B4FE9">Bremspace</text>
 </svg>

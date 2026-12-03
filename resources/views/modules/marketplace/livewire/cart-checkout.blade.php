@@ -139,25 +139,28 @@
                                         <textarea wire:model="alamatPengiriman" rows="2" placeholder="Jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota, kode pos" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-ink-950 border border-ink-200 dark:border-white/10 text-base sm:text-xs text-ink-900 dark:text-white outline-none focus:border-up-primary"></textarea>
                                         @error('alamatPengiriman') <span class="text-[10px] text-up-red font-semibold mt-1 block">{{ $message }}</span> @enderror
                                     </div>
-                                    @if($metodeAmbil === 'sameday')
+                                    @if(in_array($metodeAmbil, ['pengiriman', 'sameday'], true))
                                         <div>
                                             <label class="block text-[11px] font-bold text-ink-600 dark:text-ink-400 mb-1">Kode Pos Tujuan <span class="text-up-red">*</span></label>
                                             <div class="flex gap-2">
                                                 <input type="text" wire:model="kodePosTujuan" inputmode="numeric" maxlength="5" placeholder="12345"
                                                        class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-ink-950 border border-ink-200 dark:border-white/10 text-base sm:text-xs font-mono text-ink-900 dark:text-white outline-none focus:border-up-primary" />
-                                                <button type="button" wire:click="cariSameday" wire:loading.attr="disabled"
+                                                <button type="button"
+                                                        wire:click="{{ $metodeAmbil === 'sameday' ? 'cariSameday' : 'cariReguler' }}"
+                                                        wire:loading.attr="disabled"
                                                         class="px-3 py-2 rounded-xl bg-up-primary text-white text-[11px] font-bold cursor-pointer disabled:opacity-50 min-h-[38px]">
                                                     Cek Tarif
                                                 </button>
                                             </div>
                                             @error('kodePosTujuan') <span class="text-[10px] text-up-red font-semibold mt-1 block">{{ $message }}</span> @enderror
                                         </div>
-                                        @if($samedayDicari)
+
+                                        @if($metodeAmbil === 'sameday' && $samedayDicari)
                                             <div class="space-y-1.5">
                                                 @forelse($samedayRates as $rate)
                                                     <label class="flex items-center gap-2 p-2 rounded-xl border border-ink-200 dark:border-white/10 cursor-pointer">
                                                         <input type="radio" name="sameday" wire:model="samedayPilihan" value="{{ $rate['kunci'] }}" class="accent-up-primary" />
-                                                        <span class="flex-1 min-w-0 text-[11px] font-semibold text-ink-800 dark:text-ink-200 truncate">{{ $rate['kurir'] }} — {{ $rate['layanan'] }}</span>
+                                                        <span class="flex-1 min-w-0 text-[11px] font-semibold text-ink-800 dark:text-ink-200 truncate">{{ $rate['kurir'] }} - {{ $rate['layanan'] }}</span>
                                                         <span class="text-[11px] font-bold text-up-primary tabular-nums">Rp {{ number_format($rate['harga'], 0, ',', '.') }}</span>
                                                     </label>
                                                 @empty
@@ -165,6 +168,21 @@
                                                 @endforelse
                                             </div>
                                             @error('samedayPilihan') <span class="text-[10px] text-up-red font-semibold mt-1 block">{{ $message }}</span> @enderror
+                                        @endif
+
+                                        @if($metodeAmbil === 'pengiriman' && $regulerDicari)
+                                            <div class="space-y-1.5">
+                                                @forelse($regulerRates as $rate)
+                                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-ink-200 dark:border-white/10 cursor-pointer">
+                                                        <input type="radio" name="reguler" wire:model="regulerPilihan" value="{{ $rate['kunci'] }}" class="accent-up-primary" />
+                                                        <span class="flex-1 min-w-0 text-[11px] font-semibold text-ink-800 dark:text-ink-200 truncate">{{ $rate['kurir'] }} - {{ $rate['layanan'] }}</span>
+                                                        <span class="text-[11px] font-bold text-up-primary tabular-nums">Rp {{ number_format($rate['harga'], 0, ',', '.') }}</span>
+                                                    </label>
+                                                @empty
+                                                    <p class="text-[11px] text-ink-400">Tidak ada layanan kurir untuk kode pos ini.</p>
+                                                @endforelse
+                                            </div>
+                                            @error('regulerPilihan') <span class="text-[10px] text-up-red font-semibold mt-1 block">{{ $message }}</span> @enderror
                                         @endif
                                     @endif
                                     @include('partials.location-picker', [
