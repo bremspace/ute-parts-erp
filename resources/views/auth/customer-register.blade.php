@@ -101,7 +101,12 @@
                     </div>
                     <div>
                         <label for="password" class="block text-xs font-semibold text-ink-700 mb-1.5">Kata Sandi</label>
-                        <input type="password" id="password" name="password" required minlength="6" placeholder="Minimal 6 karakter"
+                        <input type="password" id="password" name="password" required minlength="8" placeholder="Minimal 8 karakter"
+                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-medium" />
+                    </div>
+                    <div>
+                        <label for="password_confirmation" class="block text-xs font-semibold text-ink-700 mb-1.5">Ulangi Kata Sandi</label>
+                        <input type="password" id="password_confirmation" name="password_confirmation" required minlength="8" placeholder="Sama seperti kata sandi di atas"
                             class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-medium" />
                     </div>
                     <div>
@@ -113,6 +118,12 @@
                             class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-mono uppercase tracking-wider" />
                         <p class="text-[11px] text-ink-400 mt-1">Masukkan kode agen pengundang untuk terhubung ke jaringan mitra.</p>
                     </div>
+
+                    <label class="flex items-start gap-2 text-[11px] text-ink-600 leading-relaxed cursor-pointer">
+                        <input type="checkbox" name="konsent" value="1" required class="mt-0.5 rounded border-ink-200 accent-up-primary" />
+                        <span>Saya menyetujui <a href="{{ url('/kebijakan-privasi') }}" target="_blank" rel="noopener noreferrer" class="text-up-primary font-semibold hover:underline">Kebijakan Privasi</a> dan pengolahan data yang saya berikan untuk keperluan akun, loyalitas, dan layanan toko.</span>
+                    </label>
+                    @error('konsent') <p class="text-[11px] font-semibold text-up-red">{{ $message }}</p> @enderror
 
                     <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 hover:from-up-primary-dark text-white font-bold text-sm shadow-lg shadow-up-primary/20 transition-[transform,background-color] duration-150 cursor-pointer active:scale-[0.97] min-h-[44px]">
                         Selesaikan Pendaftaran

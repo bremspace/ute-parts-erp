@@ -123,13 +123,13 @@ class PelangganService
             ->whereNull('dipakai_at')
             ->delete();
 
-        do {
-            $kode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        } while (PelangganKodeAktivasi::where('kode', $kode)->exists());
-
+        $kode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $record = PelangganKodeAktivasi::create([
             'pelanggan_id' => $pelanggan->id,
-            'kode' => $kode,
+            'kode' => '',
+            'kode_hash' => Hash::make($kode),
+            'attempts' => 0,
+            'locked_until' => null,
             'kedaluwarsa_at' => now()->addDay(),
             'dibuat_oleh' => auth()->id(),
         ]);
@@ -181,10 +181,18 @@ class PelangganService
             ]);
         }
 
+        $status = (string) ($pelanggan->status ?? 'aktif');
+        $status = $status === 'approved' ? 'aktif' : $status;
+        if ($status !== 'aktif') {
+            throw ValidationException::withMessages([
+                'telepon' => 'Akun belum aktif. Selesaikan persetujuan owner terlebih dahulu.',
+            ]);
+        }
+
         $record = PelangganKodeAktivasi::where('pelanggan_id', $pelanggan->id)
-            ->where('kode', $kode)
             ->whereNull('dipakai_at')
             ->where('kedaluwarsa_at', '>', now())
+            ->latest()
             ->first();
 
         if (! $record) {
@@ -193,8 +201,32 @@ class PelangganService
             ]);
         }
 
+        if ($record->locked_until && now()->lt($record->locked_until)) {
+            throw ValidationException::withMessages([
+                'kode' => 'Terlalu banyak percobaan. Minta kode baru ke CS toko.',
+            ]);
+        }
+
+        $cocok = ! empty($record->kode_hash)
+            ? Hash::check($kode, (string) $record->kode_hash)
+            : hash_equals((string) $record->kode, $kode);
+
+        if (! $cocok) {
+            $attempts = (int) $record->attempts + 1;
+            $record->update([
+                'attempts' => $attempts,
+                'locked_until' => $attempts >= 5 ? now()->addMinutes(15) : null,
+            ]);
+
+            throw ValidationException::withMessages([
+                'kode' => $attempts >= 5
+                    ? 'Terlalu banyak percobaan. Minta kode baru ke CS toko.'
+                    : 'Kode aktivasi tidak valid. Sisa percobaan: '.(5 - $attempts).'.',
+            ]);
+        }
+
         $pelanggan->update(['password' => Hash::make($password)]);
-        $record->update(['dipakai_at' => now()]);
+        $record->update(['dipakai_at' => now(), 'attempts' => 0, 'locked_until' => null]);
 
         if (! empty($pelanggan->telepon)) {
             app(NotificationService::class)->kirim(
@@ -228,7 +260,7 @@ class PelangganService
             'telepon.unique' => 'Nomor HP / WhatsApp sudah terdaftar. Silakan login ke akun Anda.',
             'email.unique' => 'Email sudah terdaftar.',
             'password.required' => 'Kata sandi wajib diisi.',
-            'password.min' => 'Kata sandi minimal 6 karakter.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
             'kode_agen.unique' => 'Kode unik agen sudah terdaftar.',
         ];
     }
@@ -325,7 +357,10 @@ class PelangganService
 
         $referralKode = ! empty($validated['referral_kode']) ? strtoupper(trim($validated['referral_kode'])) : null;
 
+        $effectiveCabang = $cabangId ?? session('cabang_id');
+
         $pelanggan = Pelanggan::create([
+            'cabang_id' => $effectiveCabang,
             'nama' => trim($validated['nama']),
             'telepon' => $validated['telepon'],
             'email' => $validated['email'] ?? null,
@@ -361,8 +396,6 @@ class PelangganService
 
             return $pelanggan->load('tierMembership');
         }
-
-        $effectiveCabang = $cabangId ?? session('cabang_id');
 
         $approvalRequest = $approvalService->ajukan(
             'member',

@@ -58,12 +58,12 @@
                 </div>
                 <div>
                     <label for="password" class="block text-xs font-semibold text-ink-700 mb-1.5">Kata Sandi Baru</label>
-                    <input type="password" id="password" name="password" required minlength="6" placeholder="Minimal 6 karakter"
+                    <input type="password" id="password" name="password" required minlength="8" placeholder="Minimal 8 karakter"
                         class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-sm font-medium" />
                 </div>
                 <div>
                     <label for="password_confirmation" class="block text-xs font-semibold text-ink-700 mb-1.5">Ulangi Kata Sandi Baru</label>
-                    <input type="password" id="password_confirmation" name="password_confirmation" required minlength="6" placeholder="Minimal 6 karakter"
+                    <input type="password" id="password_confirmation" name="password_confirmation" required minlength="8" placeholder="Minimal 8 karakter"
                         class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-sm font-medium" />
                 </div>
 

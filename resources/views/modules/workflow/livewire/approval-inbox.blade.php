@@ -70,7 +70,7 @@
                                             </div>
                                             <div class="text-xs text-gray-500 dark:text-gray-400">
                                                 @if($request->entity_type === 'member')
-                                                    HP: {{ $request->payload_json['telepon'] ?? '-' }} • Rule: {{ $request->rule?->approver_role }} (Lv{{ $request->rule?->level }})
+                                                    HP: {{ $request->payload_json['telepon'] ?? '-' }} • Cabang: {{ $request->cabang?->nama ?? '-' }} • Rule: {{ $request->rule?->approver_role }} (Lv{{ $request->rule?->level }})
                                                 @elseif($request->entity_type === 'reset_password_pelanggan')
                                                     HP: {{ $request->payload_json['telepon'] ?? '-' }} • CS/Staf: {{ $request->requestedBy?->name ?? '-' }}
                                                 @else

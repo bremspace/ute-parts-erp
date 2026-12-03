@@ -69,6 +69,8 @@ class MemberApprovalWorkflowTest extends TestCase
             'stage' => 'data',
             'nama' => $nama,
             'password' => $password,
+            'password_confirmation' => $password,
+            'konsent' => '1',
         ]);
     }
 

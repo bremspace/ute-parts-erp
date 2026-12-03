@@ -386,6 +386,7 @@ class ApprovalService
 
                     $pelanggan->update([
                         'status' => 'aktif',
+                        'cabang_id' => $pelanggan->cabang_id ?? $request->cabang_id,
                         'tipe_konsumen' => $tipeKonsumen,
                         'is_reseller' => $isReseller,
                         'tier_membership_id' => $tierId,

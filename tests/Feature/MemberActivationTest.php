@@ -75,7 +75,7 @@ class MemberActivationTest extends TestCase
         $response->assertRedirect('/login-pelanggan');
         $response->assertSessionHasErrors('telepon');
         $this->assertGuest('customer');
-        $this->assertStringContainsString('belum memiliki kata sandi', session('errors')->first('telepon'));
+        $this->assertStringContainsString('belum punya kata sandi', session('errors')->first('telepon'));
     }
 
     public function test_member_aktivasi_akun_dengan_kode_lalu_bisa_login(): void
@@ -125,6 +125,64 @@ class MemberActivationTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('kode');
+        $pelanggan->refresh();
+        $this->assertNull($pelanggan->password);
+    }
+
+    public function test_kode_aktivasi_disimpan_hash_dan_dikunci_setelah_lima_percobaan(): void
+    {
+        $pelanggan = Pelanggan::create([
+            'nama' => 'Siti Aisyah',
+            'telepon' => '081987654321',
+            'status' => 'aktif',
+        ]);
+
+        $kode = app(PelangganService::class)->buatKodeAktivasi($pelanggan);
+        $record = PelangganKodeAktivasi::firstOrFail();
+
+        $this->assertNotSame($kode, $record->kode);
+        $this->assertTrue(Hash::check($kode, (string) $record->kode_hash));
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->from('/aktivasi-akun')->post('/aktivasi-akun', [
+                'telepon' => '081987654321',
+                'kode' => '111111',
+                'password' => 'sandiBaru123',
+                'password_confirmation' => 'sandiBaru123',
+            ])->assertSessionHasErrors('kode');
+        }
+
+        $record->refresh();
+        $this->assertSame(5, $record->attempts);
+        $this->assertNotNull($record->locked_until);
+
+        $this->from('/aktivasi-akun')->post('/aktivasi-akun', [
+            'telepon' => '081987654321',
+            'kode' => $kode,
+            'password' => 'sandiBaru123',
+            'password_confirmation' => 'sandiBaru123',
+        ])->assertSessionHasErrors('kode');
+
+        $pelanggan->refresh();
+        $this->assertNull($pelanggan->password);
+    }
+
+    public function test_aktivasi_ditolak_untuk_member_pending(): void
+    {
+        $pelanggan = Pelanggan::create([
+            'nama' => 'Siti Aisyah',
+            'telepon' => '081987654321',
+            'status' => 'pending',
+        ]);
+        $kode = app(PelangganService::class)->buatKodeAktivasi($pelanggan);
+
+        $this->from('/aktivasi-akun')->post('/aktivasi-akun', [
+            'telepon' => '081987654321',
+            'kode' => $kode,
+            'password' => 'sandiBaru123',
+            'password_confirmation' => 'sandiBaru123',
+        ])->assertSessionHasErrors('telepon');
+
         $pelanggan->refresh();
         $this->assertNull($pelanggan->password);
     }
@@ -190,7 +248,7 @@ class MemberActivationTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('telepon');
-        $this->assertStringContainsString('belum memiliki kata sandi', session('errors')->first('telepon'));
+        $this->assertStringContainsString('belum punya kata sandi', session('errors')->first('telepon'));
     }
 
     public function test_profil_member_bisa_mengubah_telepon(): void
@@ -204,9 +262,17 @@ class MemberActivationTest extends TestCase
 
         $this->actingAs($pelanggan, 'customer');
 
+        session(['customer_phone_change_otp' => [
+            'telepon' => '6281999888777',
+            'hash' => Hash::make('123456'),
+            'expires_at' => now()->addMinutes(5)->timestamp,
+            'attempts' => 0,
+        ]]);
+
         Livewire::test(CustomerAccount::class)
             ->set('telepon', '81999888777')
             ->set('identitasPassword', 'secret123')
+            ->set('otpPerubahan', '123456')
             ->call('simpanProfil')
             ->assertHasNoErrors();
 
