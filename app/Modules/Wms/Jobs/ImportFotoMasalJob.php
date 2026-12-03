@@ -22,6 +22,7 @@ class ImportFotoMasalJob implements ShouldQueue
     public int $timeout = 1800; // 30 menit untuk pemrosesan gambar besar
 
     private bool $cancelled = false;
+
     private string $cancelReason = 'Import dibatalkan oleh pengguna.';
 
     /**
@@ -87,7 +88,6 @@ class ImportFotoMasalJob implements ShouldQueue
                     $this->cancelReason = 'Import dibatalkan oleh pengguna.';
                     break;
                 }
-
 
                 $nomor = $idx + 1;
                 $filename = $item['filename'] ?? basename((string) ($item['temp_path'] ?? ''));
@@ -399,16 +399,26 @@ class ImportFotoMasalJob implements ShouldQueue
 
     protected function cleanTempDir(): void
     {
-        if ($this->tempDir && is_dir($this->tempDir)) {
-            $files = glob($this->tempDir.'/*');
-            if (is_array($files)) {
-                foreach ($files as $f) {
-                    if (is_file($f)) {
-                        @unlink($f);
-                    }
-                }
-            }
-            @rmdir($this->tempDir);
+        if (! $this->tempDir || ! is_dir($this->tempDir)) {
+            return;
         }
+
+        // Import per-SKU membuat subfolder di dalam tempDir. Hapus dari daun
+        // ke atas, kalau tidak rmdir() gagal dan folder besar tertinggal
+        // (penyebab disk VPS penuh saat job import foto gagal).
+        $items = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($this->tempDir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+
+        foreach ($items as $item) {
+            if ($item->isDir()) {
+                @rmdir($item->getPathname());
+            } else {
+                @unlink($item->getPathname());
+            }
+        }
+
+        @rmdir($this->tempDir);
     }
 }

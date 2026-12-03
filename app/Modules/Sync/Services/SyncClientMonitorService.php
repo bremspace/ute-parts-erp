@@ -76,10 +76,15 @@ class SyncClientMonitorService
             ->get()
             ->keyBy('source_node');
 
+        $dismissed = $this->dismissed();
         $nodeIds = array_values(array_unique(array_merge(
             array_keys($presence),
             $totals->keys()->all()
         )));
+        $nodeIds = array_values(array_filter(
+            $nodeIds,
+            fn ($id) => ! in_array((string) $id, $dismissed, true)
+        ));
 
         $latest = [];
         if ($nodeIds !== []) {
@@ -152,6 +157,58 @@ class SyncClientMonitorService
                 'created_at' => (string) $row->created_at,
             ])
             ->all();
+    }
+
+    /**
+     * Sembunyikan node dari daftar pantauan. Riwayat event di hybrid_sync_inbox
+     * sengaja TIDAK dihapus — itu arsip penting untuk audit.
+     */
+    public function forget(string $nodeId): void
+    {
+        $nodeId = trim($nodeId);
+        if ($nodeId === '') {
+            return;
+        }
+
+        $data = $this->read();
+        unset($data[$nodeId]);
+        $this->write($data);
+
+        $dismissed = $this->dismissed();
+        if (! in_array($nodeId, $dismissed, true)) {
+            $dismissed[] = $nodeId;
+            $this->writeDismissed($dismissed);
+        }
+    }
+
+    /** @return array<int, string> */
+    public function dismissed(): array
+    {
+        $raw = @file_get_contents($this->dismissedPath());
+        if ($raw === false || $raw === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) ? array_values(array_filter(array_map('strval', $decoded))) : [];
+    }
+
+    private function dismissedPath(): string
+    {
+        return storage_path('framework/sync-clients-dismissed.json');
+    }
+
+    /** @param array<int, string> $list */
+    private function writeDismissed(array $list): void
+    {
+        $path = $this->dismissedPath();
+        $dir = dirname($path);
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+
+        @file_put_contents($path, json_encode(array_values($list), JSON_UNESCAPED_UNICODE), LOCK_EX);
     }
 
     private function path(): string

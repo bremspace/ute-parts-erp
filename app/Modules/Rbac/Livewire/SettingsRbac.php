@@ -183,12 +183,86 @@ class SettingsRbac extends Component
 
     public bool $printerDetecting = false;
 
-    /** Preset cepat template struk: turunan dari lebar kertas + kepadatan. */
+    /** Preset lengkap template struk: lebar, kepadatan, dan isi yang tampil. */
     public array $strukPresets = [
-        'rpp02_58' => ['label' => 'RPP02 / 58mm', 'ket' => '32 kolom — huruf normal (paling aman)', 'width' => '58mm', 'font' => 'normal'],
-        'eppos_58' => ['label' => 'EPPOS / 58mm', 'ket' => '42 kolom — huruf kecil', 'width' => '58mm', 'font' => 'small'],
-        'standar_80' => ['label' => 'Standar / 80mm', 'ket' => '48 kolom — huruf normal', 'width' => '80mm', 'font' => 'normal'],
-        'padat_80' => ['label' => 'Padat / 80mm', 'ket' => '64 kolom — huruf kecil', 'width' => '80mm', 'font' => 'small'],
+        'rpp02_58' => [
+            'label' => 'RPP02 / 58mm', 'ket' => 'Paling aman untuk printer murah. 32 kolom, huruf normal, info lengkap.',
+            'width' => '58mm', 'font' => 'normal',
+            'fields' => [
+                'design' => 'klasik',
+                'show_cabang' => true, 'show_kasir' => true, 'show_pelanggan' => true, 'show_waktu' => true,
+                'show_subtotal_breakdown' => false, 'show_qr_retur' => true, 'qr_size' => 3,
+                'qr_caption' => 'SCAN UNTUK RETUR & GARANSI',
+                'footer_text' => 'Terima kasih atas kunjungan Anda!',
+                'kebijakan_retur' => 'Klaim retur/garansi maks. 3 hari dengan membawa struk ber-QR ini.',
+                'catatan_kaki' => 'Segel toko wajib utuh & barang tidak cacat.',
+            ],
+        ],
+        'eppos_58' => [
+            'label' => 'EPPOS / 58mm', 'ket' => '42 kolom, huruf kecil. Hemat kertas, tetap lengkap.',
+            'width' => '58mm', 'font' => 'small',
+            'fields' => [
+                'design' => 'ringkas',
+                'show_cabang' => false, 'show_kasir' => true, 'show_pelanggan' => false, 'show_waktu' => true,
+                'show_subtotal_breakdown' => false, 'show_qr_retur' => true, 'qr_size' => 3,
+                'qr_caption' => 'SCAN UNTUK RETUR',
+                'footer_text' => 'Terima kasih! Simpan struk sebagai bukti garansi.',
+                'kebijakan_retur' => 'Garansi 3 hari dengan menunjukkan struk ini.',
+                'catatan_kaki' => '',
+            ],
+        ],
+        'standar_80' => [
+            'label' => 'Standar / 80mm', 'ket' => '48 kolom, huruf normal. Cocok untuk struk retail umum.',
+            'width' => '80mm', 'font' => 'normal',
+            'fields' => [
+                'design' => 'standar',
+                'show_cabang' => true, 'show_kasir' => true, 'show_pelanggan' => true, 'show_waktu' => true,
+                'show_subtotal_breakdown' => true, 'show_qr_retur' => true, 'qr_size' => 4,
+                'qr_caption' => 'SCAN UNTUK RETUR & CEK GARANSI',
+                'footer_text' => 'Terima kasih atas kunjungan Anda!',
+                'kebijakan_retur' => 'Maksimal klaim retur/garansi 3 hari sejak pembelian dengan membawa struk ber-QR ini.',
+                'catatan_kaki' => 'Segel toko wajib utuh & fisik barang tidak cacat.',
+            ],
+        ],
+        'padat_80' => [
+            'label' => 'Padat / 80mm', 'ket' => '64 kolom, huruf kecil. Banyak item tetap muat satu struk.',
+            'width' => '80mm', 'font' => 'small',
+            'fields' => [
+                'design' => 'padat',
+                'show_cabang' => false, 'show_kasir' => false, 'show_pelanggan' => false, 'show_waktu' => true,
+                'show_subtotal_breakdown' => false, 'show_qr_retur' => true, 'qr_size' => 3,
+                'qr_caption' => 'RETUR: SCAN QR',
+                'footer_text' => 'Terima kasih!',
+                'kebijakan_retur' => 'Retur/garansi 3 hari dengan struk ini.',
+                'catatan_kaki' => '',
+            ],
+        ],
+        'premium_80' => [
+            'label' => 'Premium / 80mm', 'ket' => 'Tampilan rapi & lengkap: identification, rincian, QR besar, ketentuan.',
+            'width' => '80mm', 'font' => 'normal',
+            'fields' => [
+                'design' => 'premium',
+                'show_cabang' => true, 'show_kasir' => true, 'show_pelanggan' => true, 'show_waktu' => true,
+                'show_subtotal_breakdown' => true, 'show_qr_retur' => true, 'qr_size' => 5,
+                'qr_caption' => 'SCAN UNTUK VERIFIKASI RETUR & GARANSI',
+                'footer_text' => 'Terima kasih telah berbelanja di toko kami.',
+                'kebijakan_retur' => 'Klaim retur/garansi maksimal 3 hari sejak tanggal pembelian. Tunjukkan struk ber-QR ini ke kasir.',
+                'catatan_kaki' => 'Segel garansi wajib utuh, unit tidak cacat fisik, dan kelengkapan bawaan harus dibawa.',
+            ],
+        ],
+        'minimalis_58' => [
+            'label' => 'Minimalis / 58mm', 'ket' => 'Hanya inti transaksi. Cepat, pendek, tetap ada QR retur.',
+            'width' => '58mm', 'font' => 'small',
+            'fields' => [
+                'design' => 'minimalis',
+                'show_cabang' => false, 'show_kasir' => false, 'show_pelanggan' => false, 'show_waktu' => false,
+                'show_subtotal_breakdown' => false, 'show_qr_retur' => true, 'qr_size' => 2,
+                'qr_caption' => 'SCAN: RETUR',
+                'footer_text' => 'Terima kasih!',
+                'kebijakan_retur' => 'Retur 3 hari dengan struk ini.',
+                'catatan_kaki' => '',
+            ],
+        ],
     ];
 
     public array $printerForm = [
@@ -280,6 +354,8 @@ class SettingsRbac extends Component
     ];
 
     public array $strukForm = [
+        'preset' => '',
+        'design' => 'klasik',
         'nama_toko' => 'BREMSPACE',
         'slogan' => 'Pusat Sparepart & Servis HP',
         'alamat' => 'Jl. Veteran No. 12',
@@ -1138,10 +1214,30 @@ class SettingsRbac extends Component
         }
 
         $p = $this->strukPresets[$preset];
-        $this->printerForm['struk_default_width'] = $p['width'];
-        $this->printerForm['struk_font_size'] = $p['font'];
+        foreach ($p['fields'] as $kunci => $nilai) {
+            $this->strukForm[$kunci] = $nilai;
+        }
         $this->strukForm['default_width'] = $p['width'];
         $this->strukForm['font_size'] = $p['font'];
+        $this->strukForm['preset'] = $preset;
+
+        $this->printerForm['struk_default_width'] = $p['width'];
+        $this->printerForm['struk_font_size'] = $p['font'];
+        $this->printerForm['struk_footer'] = (string) $this->strukForm['footer_text'];
+
+        $this->dispatch('alert', [
+            'type' => 'success',
+            'message' => "Preset {$p['label']} diterapkan. Klik Simpan Template Struk untuk menyimpan.",
+        ]);
+    }
+
+    /** Edit manual apa pun mengubah status preset menjadi Adat. */
+    public function updated(string $propertyName, mixed $value): void
+    {
+        if ((str_starts_with($propertyName, 'strukForm.') || str_starts_with($propertyName, 'printerForm.struk_'))
+            && ! empty($this->strukForm['preset'])) {
+            $this->strukForm['preset'] = 'adat';
+        }
     }
 
     public function simpanPengaturanPrinter(): void

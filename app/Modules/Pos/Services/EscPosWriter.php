@@ -110,6 +110,9 @@ class EscPosWriter
     public function receipt(array $data): string
     {
         $paperWidth = $data['paper_width'] ?? self::WIDTH_58MM;
+        $design = (string) ($data['design'] ?? 'klasik');
+        $headerBesar = in_array($design, ['klasik', 'standar', 'premium'], true);
+        $tampilkanKetentuan = in_array($design, ['standar', 'premium'], true);
         $this->compressed = ($data['font_size'] ?? 'small') === 'small';
         $this->columns = $this->compressed
             ? (self::COLUMNS_COMPRESSED[$paperWidth] ?? 42)
@@ -119,11 +122,15 @@ class EscPosWriter
 
         // ========== HEADER — alamat + telepon digabung jadi satu baris ==========
         $this->alignCenter();
-        $this->bold(true)
-            ->sizeDouble(true) // double width + double height (Font A, lalu balik Font B)
-            ->text($data['nama_toko'] ?? 'BREMSPACE')
-            ->normalSize()
-            ->bold(false);
+        $this->bold(true);
+        if ($headerBesar) {
+            $this->sizeDouble(true); // double width + double height (Font A, lalu balik Font B)
+        }
+        $this->text($data['nama_toko'] ?? 'BREMSPACE');
+        if ($headerBesar) {
+            $this->normalSize();
+        }
+        $this->bold(false);
 
         $slogan = $data['slogan'] ?? 'Pusat Sparepart & Servis Gadget';
         if ($slogan) {
@@ -143,7 +150,7 @@ class EscPosWriter
         if (! empty($data['show_cabang']) && ! empty($data['cabang'])) {
             $this->text($data['cabang']);
         }
-        $this->rule();
+        $this->rule($design === 'premium' ? '=' : '-');
 
         // ========== QR + TRANSAKSI — QR tengah, ukuran penuh, ada jarak ke bawah ==========
         $this->alignCenter();
@@ -153,6 +160,9 @@ class EscPosWriter
 
         if ($qrShown) {
             $this->qrcode($noTrx, self::effectiveQrSize($data['qr_size'] ?? 4));
+            if ($headerBesar && ! empty($data['qr_caption'])) {
+                $this->text((string) $data['qr_caption']);
+            }
             // Beri satu baris kosong agar QR tidak menempel pada No. TRX.
             $this->feed(1);
         }
@@ -370,6 +380,23 @@ class EscPosWriter
         $this->alignCenter();
         if (! empty($data['garansi'])) {
             foreach ($this->wrap('Garansi: '.$this->compactGaransi($data['garansi'])) as $ln) {
+                $this->text($ln);
+            }
+        }
+
+        // Ucapan & ketentuan mengikuti desain preset (sesuai pratinjau di pengaturan).
+        if (! empty($data['footer_text'])) {
+            foreach ($this->wrap((string) $data['footer_text']) as $ln) {
+                $this->text($ln);
+            }
+        }
+        if ($tampilkanKetentuan && ! empty($data['kebijakan_retur'])) {
+            foreach ($this->wrap((string) $data['kebijakan_retur']) as $ln) {
+                $this->text($ln);
+            }
+        }
+        if ($design === 'premium' && ! empty($data['catatan_kaki'])) {
+            foreach ($this->wrap((string) $data['catatan_kaki']) as $ln) {
                 $this->text($ln);
             }
         }
@@ -623,9 +650,9 @@ class EscPosWriter
         return $this->size(self::SIZE_DBL_W);
     }
 
-    private function rule(): self
+    private function rule(string $karakter = '-'): self
     {
-        return $this->text(str_repeat('-', $this->columns));
+        return $this->text(str_repeat($karakter, $this->columns));
     }
 
     private function feed(int $n): self

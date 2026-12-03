@@ -38,20 +38,14 @@
         $lebarByte = $lebarKertas === '80mm' ? '80' : '58';
         $fontMode = (string) ($printerForm['struk_font_size'] ?? 'small');
         $fontByte = $fontMode === 'normal' ? 'normal' : 'small';
-        $presetAktif = null;
-        foreach ($strukPresets ?? [] as $presetKey => $presetItem) {
-            if ($presetItem['width'] === $lebarKertas && $presetItem['font'] === $fontMode) {
-                $presetAktif = $presetKey;
-                break;
-            }
-        }
+        $presetAktif = $strukForm['preset'] ?? null;
     @endphp
 
     @if(!empty($strukPresets))
         <div class="mt-4 pt-4 border-t border-up-border-subtle">
             <p class="text-xs font-bold text-up-text mb-0.5">Model Template Struk</p>
-            <p class="text-xs text-up-text-muted mb-2.5">Klik model &rarr; lebar &amp; kepadatan terisi otomatis, lalu simpan.</p>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <p class="text-xs text-up-text-muted mb-2.5">Pilih model &rarr; lebar, kepadatan, dan isi struk terisi otomatis. Bisa diubah lagi menjadi Adat. Simpan lewat <strong class="text-up-text">Simpan Template Struk</strong>.</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 @foreach($strukPresets as $presetKey => $presetItem)
                     <button type="button" wire:click="terapkanPresetStruk('{{ $presetKey }}')"
                             class="p-2.5 rounded-xl border text-left cursor-pointer transition-colors {{ $presetAktif === $presetKey ? 'border-emerald-500 bg-emerald-500/10 text-up-text' : 'border-up-border bg-up-bg-muted hover:bg-up-bg-hover text-up-text' }}">
@@ -60,8 +54,8 @@
                     </button>
                 @endforeach
             </div>
-            @if($presetAktif === null)
-                <p class="text-xs text-amber-600 dark:text-amber-400 mt-2">Model saat ini: <strong>Adat</strong> (lebar/kepadatan diubah manual).</p>
+            @if(in_array($presetAktif, [null, '', 'adat'], true))
+                <p class="text-xs text-amber-600 dark:text-amber-400 mt-2">Model saat ini: <strong>Adat</strong> &mdash; pengaturan diubah manual.</p>
             @endif
         </div>
     @endif

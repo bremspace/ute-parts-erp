@@ -601,8 +601,11 @@
                                     <span>Dijual di POS</span>
                                 </label>
                                 <label class="inline-flex items-center gap-1.5 text-[11px] text-up-text-secondary cursor-pointer">
-                                    <input type="checkbox" wire:model="{{ $formPrefix }}.multi_satuan.{{ $idx }}.is_satuan_beli" wire:click="toggleSatuanBeli('{{ $actionScope }}', {{ $idx }})" class="rounded text-up-mint">
-                                    <span>Default Beli PO</span>
+                                    <input type="checkbox"
+                                           wire:click="toggleSatuanBeli('{{ $actionScope }}', {{ $idx }})"
+                                           {{ !empty($sk['is_satuan_beli']) ? 'checked' : '' }}
+                                           class="rounded text-up-mint">
+                                    <span class="{{ !empty($sk['is_satuan_beli']) ? 'text-up-mint font-bold' : '' }}">Default Beli PO</span>
                                 </label>
                                 <button type="button" wire:click="removeMultiSatuan({{ $idx }}, '{{ $actionScope }}')" class="text-xs text-up-red hover:underline font-semibold cursor-pointer">
                                     Hapus

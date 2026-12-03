@@ -1174,6 +1174,29 @@
                     <div class="lg:col-span-7 space-y-6">
                         <x-prism.glass-card title="Pengaturan Template Struk & Faktur" subtitle="Kustomisasi identitas toko, rincian faktur, QR code retur garansi, dan ketentuan">
                             <form wire:submit.prevent="simpanTemplateStruk" class="space-y-5">
+                                <!-- Preset desain -->
+                                <div class="p-3.5 rounded-2xl bg-up-primary/[0.06] border border-up-primary/25 space-y-2.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <p class="text-xs font-bold text-white">Preset Desain Struk</p>
+                                            <p class="text-[10px] text-ink-400">Pilih model → semua pengaturan terisi otomatis. Setelah itu boleh diedit lagi (mode <strong class="text-white">Adat</strong>).</p>
+                                        </div>
+                                        @if(($strukForm['preset'] ?? '') === 'adat')
+                                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-up-amber/15 text-up-amber border border-up-amber/25">ADAT / KUSTOM</span>
+                                        @endif
+                                    </div>
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                        @foreach($strukPresets as $presetKey => $presetItem)
+                                            <button type="button" wire:click="terapkanPresetStruk('{{ $presetKey }}')"
+                                                    class="p-2.5 rounded-xl border text-left cursor-pointer transition {{ ($strukForm['preset'] ?? '') === $presetKey ? 'border-up-mint bg-up-mint/10' : 'border-white/10 hover:border-white/25' }}">
+                                                <span class="block text-[11px] font-bold text-white">{{ $presetItem['label'] }}</span>
+                                                <span class="block text-[10px] text-ink-400 mt-0.5 leading-snug">{{ $presetItem['ket'] }}</span>
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                    <p class="text-[10px] text-ink-400 mt-1">Desain cetak aktif: <strong class="text-white">{{ ucfirst($strukForm['design'] ?? 'klasik') }}</strong> — pratinjau di samping menyesuaikan.</p>
+                                </div>
+
                                 <!-- Bagian 1: Header Toko -->
                                 <div class="space-y-3">
                                     <h4 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
@@ -1313,23 +1336,19 @@
                                 <!-- Bagian 5: Format Kertas Default -->
                                 <div class="pt-4 border-t border-white/5 space-y-3">
                                     <label class="block text-xs font-semibold text-ink-300 mb-1">Format Kertas Default Transaksi</label>
-                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <div class="grid grid-cols-2 gap-2">
                                         <label class="p-3 rounded-xl border cursor-pointer transition-colors {{ ($strukForm['default_width'] ?? '') === '80mm' ? 'border-up-primary bg-up-primary/10' : 'border-white/5 bg-white/[0.02] hover:bg-white/5' }}">
                                             <input type="radio" wire:model.live="strukForm.default_width" value="80mm" class="sr-only">
                                             <p class="text-xs font-bold text-white">🖨️ Struk 80mm</p>
-                                            <p class="text-[10px] text-ink-400 mt-0.5">Default Rekomendasi (Lebar & Lengkap)</p>
+                                            <p class="text-[10px] text-ink-400 mt-0.5">Lebar & lengkap</p>
                                         </label>
                                         <label class="p-3 rounded-xl border cursor-pointer transition-colors {{ ($strukForm['default_width'] ?? '') === '58mm' ? 'border-up-primary bg-up-primary/10' : 'border-white/5 bg-white/[0.02] hover:bg-white/5' }}">
                                             <input type="radio" wire:model.live="strukForm.default_width" value="58mm" class="sr-only">
                                             <p class="text-xs font-bold text-white">🧾 Struk 58mm</p>
-                                            <p class="text-[10px] text-ink-400 mt-0.5">Printer Mini / Bluetooth BLE</p>
-                                        </label>
-                                        <label class="p-3 rounded-xl border cursor-pointer transition-colors {{ ($strukForm['default_width'] ?? '') === 'a4' ? 'border-up-primary bg-up-primary/10' : 'border-white/5 bg-white/[0.02] hover:bg-white/5' }}">
-                                            <input type="radio" wire:model.live="strukForm.default_width" value="a4" class="sr-only">
-                                            <p class="text-xs font-bold text-white">📄 Faktur A4</p>
-                                            <p class="text-[10px] text-ink-400 mt-0.5">Printer Kantor / Laserjet</p>
+                                            <p class="text-[10px] text-ink-400 mt-0.5">Printer mini / Bluetooth</p>
                                         </label>
                                     </div>
+                                    <p class="text-[10px] text-ink-400">Lebar kertas sudah ikut preset di atas — ubah di sini hanya kalau perlu. Faktur A4 bukan format printer termal.</p>
                                 </div>
 
                                 @include('partials.printer-hardware-section', ['form' => 'strukForm', 'label' => 'Struk & Faktur POS'])
@@ -1355,7 +1374,7 @@
                                 >
                                     <!-- Header Toko (Centered) -->
                                     <div class="text-center pb-0.5 space-y-0.5">
-                                        <h3 class="text-sm font-black tracking-wider text-gray-900 uppercase">{{ $strukForm['nama_toko'] ?: 'UTEParts' }}</h3>
+                                        <h3 class="{{ in_array(($strukForm['design'] ?? 'klasik'), ['ringkas', 'padat', 'minimalis'], true) ? 'text-xs' : 'text-sm' }} font-black tracking-wider text-gray-900 uppercase">{{ $strukForm['nama_toko'] ?: 'UTEParts' }}</h3>
                                         <p class="text-[9px] text-gray-700 font-semibold uppercase">{{ $strukForm['slogan'] ?: 'SPAREPARTS/ACCESORIES/SERVICE' }}</p>
                                         @if(!empty($strukForm['alamat']))
                                             <p class="text-[8px] text-gray-600 leading-tight">{{ $strukForm['alamat'] }}</p>
@@ -1463,8 +1482,10 @@
                                     <div class="text-center text-[8.5px] text-gray-600 space-y-0.5 pt-0.5 leading-tight">
                                         <p class="font-bold text-gray-900">Garansi: 3 Hari Toko (s/d 16/11/2026)</p>
                                         <p class="font-medium text-gray-700">{{ $strukForm['footer_text'] ?: 'Terima kasih atas kunjungan Anda!' }}</p>
-                                        <p class="text-[8px] text-gray-500">{{ $strukForm['kebijakan_retur'] ?: 'Segel toko wajib utuh & fisik barang tidak cacat.' }}</p>
-                                        @if(!empty($strukForm['catatan_kaki']))
+                                        @if(in_array(($strukForm['design'] ?? 'klasik'), ['standar', 'premium'], true))
+                                            <p class="text-[8px] text-gray-500">{{ $strukForm['kebijakan_retur'] ?: 'Segel toko wajib utuh & fisik barang tidak cacat.' }}</p>
+                                        @endif
+                                        @if(($strukForm['design'] ?? 'klasik') === 'premium' && !empty($strukForm['catatan_kaki']))
                                             <p class="text-[8px] text-gray-400">{{ $strukForm['catatan_kaki'] }}</p>
                                         @endif
                                     </div>
