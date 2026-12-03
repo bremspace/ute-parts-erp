@@ -2990,8 +2990,8 @@
                                             </label>
                                             <label class="inline-flex items-center gap-1.5 text-[10px] text-ink-300 hover:text-white cursor-pointer select-none">
                                                 <input type="checkbox"
-                                                       wire:model="produkForm.multi_satuan.{{ $idx }}.is_satuan_beli"
                                                        wire:click="toggleSatuanBeli('create', {{ $idx }})"
+                                                       {{ !empty($sk['is_satuan_beli']) ? 'checked' : '' }}
                                                        class="rounded border-white/20 bg-ink-900 text-up-primary focus:ring-0">
                                                 <span class="{{ !empty($sk['is_satuan_beli']) ? 'text-up-mint font-bold' : '' }}">Default Beli (PO)</span>
                                             </label>
@@ -4064,8 +4064,8 @@
                                             </label>
                                             <label class="inline-flex items-center gap-1.5 text-[10px] text-ink-300 hover:text-white cursor-pointer select-none">
                                                 <input type="checkbox"
-                                                       wire:model="editProdukForm.multi_satuan.{{ $idx }}.is_satuan_beli"
                                                        wire:click="toggleSatuanBeli('edit', {{ $idx }})"
+                                                       {{ !empty($sk['is_satuan_beli']) ? 'checked' : '' }}
                                                        class="rounded border-white/20 bg-ink-900 text-up-primary focus:ring-0">
                                                 <span class="{{ !empty($sk['is_satuan_beli']) ? 'text-up-mint font-bold' : '' }}">Default Beli (PO)</span>
                                             </label>
