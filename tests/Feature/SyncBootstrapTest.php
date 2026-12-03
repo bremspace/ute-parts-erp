@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use ReflectionMethod;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class SyncBootstrapTest extends TestCase
@@ -164,6 +165,46 @@ class SyncBootstrapTest extends TestCase
         } finally {
             File::delete($path);
         }
+    }
+
+    public function test_event_role_upsert_menyinkronkan_role_dan_permission(): void
+    {
+        config(['sync.node_role' => 'primary_store']);
+
+        $processor = app(HybridSyncProcessorService::class);
+
+        $hasil = $processor->process([
+            'sync_uuid' => 'test-role-upsert-'.uniqid(),
+            'event_type' => 'role.upsert',
+            'source_node' => 'CLOUD-TEST',
+            'payload' => [
+                'name' => 'koordinator-test',
+                'guard_name' => 'web',
+                'permissions' => ['crm.view', 'pos.view'],
+                'updated_at' => now()->toIso8601String(),
+            ],
+        ]);
+
+        $this->assertTrue($hasil['success']);
+        $role = Role::where('name', 'koordinator-test')->first();
+        $this->assertNotNull($role);
+        $this->assertEqualsCanonicalizing(['crm.view', 'pos.view'], $role->permissions()->pluck('name')->all());
+
+        $hasilHapus = $processor->process([
+            'sync_uuid' => 'test-role-delete-'.uniqid(),
+            'event_type' => 'role.upsert',
+            'source_node' => 'CLOUD-TEST',
+            'payload' => [
+                'name' => 'koordinator-test',
+                'guard_name' => 'web',
+                'deleted' => true,
+                'deleted_at' => now()->toIso8601String(),
+                'updated_at' => now()->toIso8601String(),
+            ],
+        ]);
+
+        $this->assertTrue($hasilHapus['success']);
+        $this->assertDatabaseMissing('roles', ['name' => 'koordinator-test']);
     }
 
     public function test_event_user_upsert_deleted_menghapus_user_di_client(): void
