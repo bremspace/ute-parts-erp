@@ -113,89 +113,63 @@
                         @endif
                     </td>
                     <td class="py-3.5 px-4">
-                        <div class="flex items-center gap-1.5">
-                            @if($c->status === 'pending' && (isSuperAdminOrOwner() || auth()->user()?->can('crm.edit')))
-                                <button type="button"
-                                        wire:click="prosesApprovalPelanggan({{ $c->id }}, 'aktif')"
-                                        wire:confirm="Setujui pelanggan '{{ $c->nama }}'? Akun akan aktif dan bisa dipakai di POS/Servis."
-                                        class="px-2.5 py-1.5 rounded-lg bg-up-mint/15 hover:bg-up-mint/25 border border-up-mint/30 text-up-mint font-bold text-[10px] cursor-pointer whitespace-nowrap"
-                                        title="Setujui pendaftaran pelanggan">✓ Setujui</button>
-                                <button type="button"
-                                        wire:click="prosesApprovalPelanggan({{ $c->id }}, 'ditolak')"
-                                        wire:confirm="Tolak pendaftaran pelanggan '{{ $c->nama }}'?"
-                                        class="px-2.5 py-1.5 rounded-lg bg-up-red/10 hover:bg-up-red/20 border border-up-red/25 text-up-red font-bold text-[10px] cursor-pointer whitespace-nowrap"
-                                        title="Tolak pendaftaran pelanggan">✕ Tolak</button>
-                            @endif
-                            <button
-                                type="button"
-                                wire:click="$set('selectedCustomerId', {{ $c->id }})"
-                                class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-up-primary/20 hover:text-white text-ink-300 font-semibold text-[11px] transition duration-140 cursor-pointer active:scale-95 whitespace-nowrap"
-                            >
-                                Detail 360°
+                        <div x-data="{ open: false, top: 0, left: 0 }" class="relative inline-block">
+                            <button type="button"
+                                    @click="const r=$el.getBoundingClientRect(); top=Math.min(r.bottom+6, window.innerHeight-320); left=Math.max(8, Math.min(r.left, window.innerWidth-260)); open=!open"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-up-primary/15 border border-white/10 text-ink-200 hover:text-white font-bold text-[11px] cursor-pointer whitespace-nowrap">
+                                <span>Aksi</span>
+                                <svg class="w-3 h-3 shrink-0" :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
                             </button>
 
-                            @can('lihat-audit-log')
-                            <button
-                                type="button"
-                                wire:click="bukaRiwayat('pelanggan', {{ $c->id }})"
-                                class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-ink-300 font-bold text-[10px] cursor-pointer whitespace-nowrap active:scale-95"
-                                title="Lihat Audit Trail Pelanggan"
-                            >
-                                Riwayat
-                            </button>
-                            @endcan
+                            <div x-show="open" x-cloak x-transition.opacity
+                                 @click.outside="open=false"
+                                 :style="`top:${top}px;left:${left}px`"
+                                 class="fixed z-[80] w-64 rounded-2xl border border-white/10 bg-[var(--up-bg-surface-elevated)] shadow-2xl p-2 space-y-0.5">
+                                <div class="px-2.5 py-2 border-b border-white/5 mb-1">
+                                    <p class="text-[11px] font-bold text-white truncate">{{ $c->nama }}</p>
+                                    <p class="text-[10px] text-ink-400 mt-0.5">{{ $c->telepon ?: 'Tanpa telepon' }} · {{ ucfirst((string) $c->status) }}</p>
+                                    <p class="text-[10px] text-ink-400 mt-0.5">{{ empty($c->password) ? 'Belum punya password' : 'Password aktif' }} · {{ number_format($c->poin_loyalty) }} pts</p>
+                                </div>
 
-                            @if(!empty($c->telepon))
-                            <button
-                                type="button"
-                                wire:click="kirimDataWa({{ $c->id }})"
-                                wire:loading.attr="disabled"
-                                class="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition text-xs cursor-pointer active:scale-95"
-                                title="Kirim data member via WA (gateway cloud)"
-                            >
-                                ??
-                            </button>
-                            @endif
-                            @can('crm.edit')
-                            @if(empty($c->password))
-                            <button
-                                type="button"
-                                wire:click="openAktivasiModal({{ $c->id }})"
-                                class="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 transition text-xs cursor-pointer active:scale-95"
-                                title="Akun belum punya kata sandi — buat kode aktivasi untuk member"
-                            >
-                                🔐
-                            </button>
-                            @endif
-                            <button
-                                type="button"
-                                wire:click="openResetPasswordModal({{ $c->id }})"
-                                class="p-1.5 rounded-lg bg-up-primary/10 hover:bg-up-primary/20 text-up-primary border border-up-primary/30 transition text-xs cursor-pointer active:scale-95"
-                                title="Ajukan Reset Password Pelanggan"
-                            >
-                                🔑
-                            </button>
-                            <button
-                                type="button"
-                                wire:click="openEditPelangganModal({{ $c->id }})"
-                                class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-up-mint hover:text-white transition text-xs cursor-pointer active:scale-95"
-                                title="Edit Data Pelanggan"
-                            >
-                                ✏️
-                            </button>
-                            @endcan
+                                @if($c->status === 'pending' && (isSuperAdminOrOwner() || auth()->user()?->can('crm.edit')))
+                                    <button type="button" @click="open=false" wire:click="prosesApprovalPelanggan({{ $c->id }}, 'aktif')"
+                                            wire:confirm="Setujui pelanggan '{{ $c->nama }}'? Akun akan aktif dan bisa dipakai di POS/Servis."
+                                            class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-up-mint/15 text-up-mint font-bold text-[11px] cursor-pointer">Setujui pendaftaran</button>
+                                    <button type="button" @click="open=false" wire:click="prosesApprovalPelanggan({{ $c->id }}, 'ditolak')"
+                                            wire:confirm="Tolak pendaftaran pelanggan '{{ $c->nama }}'?"
+                                            class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-up-red/15 text-up-red font-bold text-[11px] cursor-pointer">Tolak pendaftaran</button>
+                                @endif
 
-                            @if(isSuperAdminOrOwner() || auth()->user()?->can('crm.delete'))
-                            <button
-                                type="button"
-                                wire:click="hapusPelanggan({{ $c->id }})"
-                                wire:confirm="Yakin ingin menghapus pelanggan '{{ $c->nama }}'?"
-                                class="p-1.5 rounded-lg bg-up-red/10 hover:bg-up-red/20 text-up-red border border-up-red/30 transition text-xs cursor-pointer active:scale-95"
-                                title="Hapus Pelanggan"
-                            >
-                                🗑️
-                            </button>
-                            @endif
+                                <button type="button" @click="open=false" wire:click="$set('selectedCustomerId', {{ $c->id }})"
+                                        class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-white/5 text-ink-200 font-semibold text-[11px] cursor-pointer">Detail 360°</button>
+
+                                @can('lihat-audit-log')
+                                    <button type="button" @click="open=false" wire:click="bukaRiwayat('pelanggan', {{ $c->id }})"
+                                            class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-white/5 text-ink-200 font-semibold text-[11px] cursor-pointer">Riwayat audit</button>
+                                @endcan
+
+                                @if(!empty($c->telepon))
+                                    <button type="button" @click="open=false" wire:click="kirimDataWa({{ $c->id }})" wire:loading.attr="disabled"
+                                            class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-emerald-500/15 text-emerald-300 font-semibold text-[11px] cursor-pointer">Kirim data via WA</button>
+                                @endif
+
+                                @can('crm.edit')
+                                    @if(empty($c->password))
+                                        <button type="button" @click="open=false" wire:click="openAktivasiModal({{ $c->id }})"
+                                                class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-amber-500/15 text-amber-300 font-semibold text-[11px] cursor-pointer">Buat kode aktivasi</button>
+                                    @endif
+                                    <button type="button" @click="open=false" wire:click="openResetPasswordModal({{ $c->id }})"
+                                            class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-up-primary/15 text-up-primary font-semibold text-[11px] cursor-pointer">Reset password</button>
+                                    <button type="button" @click="open=false" wire:click="openEditPelangganModal({{ $c->id }})"
+                                            class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-white/5 text-up-mint font-semibold text-[11px] cursor-pointer">Edit data</button>
+                                @endcan
+
+                                @if(isSuperAdminOrOwner() || auth()->user()?->can('crm.delete'))
+                                    <button type="button" @click="open=false" wire:click="hapusPelanggan({{ $c->id }})"
+                                            wire:confirm="Yakin ingin menghapus pelanggan '{{ $c->nama }}'?"
+                                            class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-up-red/15 text-up-red font-semibold text-[11px] cursor-pointer">Hapus pelanggan</button>
+                                @endif
+                            </div>
                         </div>
                     </td>
                 </tr>
@@ -281,7 +255,7 @@
                                 class="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition text-xs cursor-pointer active:scale-95"
                                 title="Kirim data member via WA (gateway cloud)"
                             >
-                                ??
+                                WA
                             </button>
                             @endif
                             @can('crm.edit')
