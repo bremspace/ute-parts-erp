@@ -814,15 +814,17 @@
                         <span class="hidden sm:inline text-[11px] font-semibold">DB Online</span>
                     </div>
 
-                    {{-- Atur Rak dipindah ke baris atas supaya selalu reachable --}}
-                    @canany(['pengaturan.manage', 'user.view'])
-                        <a href="/app/pengaturan?tab=cabang" wire:navigate
-                           class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] text-[var(--up-text-main)] text-[11px] font-bold hover:border-[var(--up-primary)] transition cursor-pointer whitespace-nowrap"
-                           title="Kelola Lokasi Rak di Pengaturan">
-                            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M7 6v12M17 6v12"/></svg>
-                            <span>Atur Rak</span>
-                        </a>
-                    @endcanany
+                    {{-- Atur Rak hanya relevan di halaman master produk --}}
+                    @if(request()->is('app/wms/produk*'))
+                        @canany(['pengaturan.manage', 'user.view'])
+                            <a href="/app/pengaturan?tab=cabang" wire:navigate
+                               class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--up-glass-border)] bg-[var(--up-glass-bg)] text-[var(--up-text-main)] text-[11px] font-bold hover:border-[var(--up-primary)] transition cursor-pointer whitespace-nowrap"
+                               title="Kelola Lokasi Rak di Pengaturan">
+                                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M7 6v12M17 6v12"/></svg>
+                                <span>Atur Rak</span>
+                            </a>
+                        @endcanany
+                    @endif
 
                     @can('wms.create')
                         @if(request()->is('app/wms/produk*'))
