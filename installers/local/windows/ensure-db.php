@@ -1,4 +1,5 @@
 <?php
+
 // Dipanggil installer Windows: php ensure-db.php host port nama user password
 [$host, $port, $name, $user, $pass] = array_slice($argv, 1);
 $name = preg_replace('/[^A-Za-z0-9_]/', '', (string) $name);

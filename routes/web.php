@@ -1013,10 +1013,11 @@ Route::get('/pengaturan/{tab?}', function (?string $tab = null) {
     return redirect('/app/pengaturan'.($tab ? '/'.$tab : ''));
 })->where('tab', '.*');
 
-// Inisialisasi client baru: hanya butuh auth (cabang belum ada, setup belum selesai).
-Route::prefix('app')->middleware(['auth'])->group(function () {
-    Route::get('/client-bootstrap', ClientBootstrap::class)->name('client.bootstrap');
+// Inisialisasi client baru: HARUS bisa dibuka sebelum ada user lokal,
+// karena semua user berasal dari cloud lewat bootstrap ini.
+Route::get('/app/client-bootstrap', ClientBootstrap::class)->name('client.bootstrap');
 
+Route::prefix('app')->middleware(['auth'])->group(function () {
     // [AUDIT] HTML struk untuk QZ / browser — dipakai printer non-thermal
     Route::get('/print/struk-html/{noTransaksi}', function (string $noTransaksi) {
         $trx = Transaksi::where('no_transaksi', $noTransaksi)

@@ -51,7 +51,7 @@ fi
 
 php artisan migrate --force
 
-if [ ! -f storage/.installed ]; then
+if [ ! -f storage/.installed ] && [ "${SYNC_CLIENT_MODE:-false}" != "true" ]; then
     php artisan db:seed --force --no-interaction || true
     touch storage/.installed
 fi
