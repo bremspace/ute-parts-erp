@@ -994,6 +994,7 @@
                     $firstModel = ($p->relationLoaded('tipeHps') && $p->tipeHps->isNotEmpty()) ? $p->tipeHps->first()?->model : null;
                     $badgeCfg = is_array($webConfig['catalog_badges'] ?? null) ? $webConfig['catalog_badges'] : [];
                     $badges = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)->productBadges($p, $price, $stok);
+                    $boxInfo = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)->boxPriceInfo($p, $price);
                 @endphp
                 <div class="group bg-white dark:bg-ink-900 rounded-2xl border border-ink-200/80 dark:border-white/[0.08] hover:border-up-primary/40 dark:hover:border-up-primary/50 shadow-sm hover:shadow-md transition-[border-color,box-shadow,transform] duration-140 overflow-hidden flex flex-col h-full min-w-0 w-full relative">
                     <div class="flex-1 min-w-0">
@@ -1098,6 +1099,12 @@
                                     @endif
                                 </div>
 
+                                @if($boxInfo)
+                                    <div class="mt-1 text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-300 tabular-nums truncate" title="{{ $boxInfo['label'] }}">
+                                        {{ $boxInfo['label'] }}
+                                    </div>
+                                @endif
+
                                 <div class="flex items-center justify-between gap-1 mt-1 sm:mt-1.5 text-[9px] sm:text-[10px] min-w-0">
                                     <span class="inline-flex items-center gap-1.5 font-medium truncate {{ $stockInfo['is_available'] ? ($stockInfo['is_low'] ? 'text-amber-500 font-semibold' : 'text-up-mint') : 'text-up-red' }}">
                                         <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 {{ $stockInfo['is_available'] ? ($stockInfo['is_low'] ? 'bg-amber-500 animate-pulse' : 'bg-up-mint') : 'bg-up-red' }}"></span>
@@ -1137,6 +1144,7 @@
                     $firstModel = ($p->relationLoaded('tipeHps') && $p->tipeHps->isNotEmpty()) ? $p->tipeHps->first()?->model : null;
                     $badgeCfg = is_array($webConfig['catalog_badges'] ?? null) ? $webConfig['catalog_badges'] : [];
                     $badges = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)->productBadges($p, $price, $stok);
+                    $boxInfo = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)->boxPriceInfo($p, $price);
                 @endphp
                 <div class="group bg-white dark:bg-ink-900 rounded-2xl border border-ink-200/80 dark:border-white/[0.08] hover:border-up-primary/40 dark:hover:border-up-primary/50 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-[border-color,box-shadow,transform] duration-140">
                     <div class="flex items-center gap-3.5 min-w-0 flex-1">
@@ -1194,6 +1202,11 @@
                             <div class="text-sm sm:text-base font-bold text-ink-900 dark:text-white tabular-nums">
                                 Rp {{ number_format($price['harga'], 0, ',', '.') }}
                             </div>
+                            @if($boxInfo)
+                                <div class="text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-300 tabular-nums truncate" title="{{ $boxInfo['label'] }}">
+                                    {{ $boxInfo['label'] }}
+                                </div>
+                            @endif
                             <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold {{ $stockInfo['is_available'] ? ($stockInfo['is_low'] ? 'text-amber-500' : 'text-up-mint') : 'text-up-red' }}">
                                 <span class="w-1.5 h-1.5 rounded-full {{ $stockInfo['is_available'] ? ($stockInfo['is_low'] ? 'bg-amber-500 animate-pulse' : 'bg-up-mint') : 'bg-up-red' }}"></span>
                                 <span>{{ $stockInfo['label'] }}</span>
@@ -1247,6 +1260,7 @@
                         $stockInfo = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)->formatStockDisplay($stok);
                         $thumbImg = $p->thumbnail_url ?: $p->gambar;
                         $badges = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)->productBadges($p, $price, $stok);
+                        $boxInfo = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)->boxPriceInfo($p, $price);
                     @endphp
                     <div class="px-2 py-1.5 sm:px-3 sm:py-2 lg:px-3.5 lg:py-2.5 flex flex-col lg:flex-row lg:items-center justify-start lg:justify-between gap-1 sm:gap-2 lg:gap-3 hover:bg-ink-50 dark:hover:bg-white/[0.03] transition-colors group">
                         <!-- Nama produk memakai penuh lebar sampai kanan -->
@@ -1279,6 +1293,11 @@
                                 @endif
                             </div>
 
+                            @if($boxInfo)
+                                <div class="text-[9px] sm:text-[10px] font-bold text-emerald-600 dark:text-emerald-300 tabular-nums text-right truncate" title="{{ $boxInfo['label'] }}">
+                                    {{ $boxInfo['label'] }}
+                                </div>
+                            @endif
                             <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
                                 <span class="text-[11px] sm:text-sm font-bold text-ink-900 dark:text-white tabular-nums whitespace-nowrap">
                                     Rp {{ number_format($price['harga'], 0, ',', '.') }}

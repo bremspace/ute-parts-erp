@@ -303,9 +303,12 @@
                             'kualitas' => false,
                             'kondisi' => false,
                             'kompatibilitas' => false,
+                            'box_price' => false,
                         ]);
                         $detailBadges = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)
                             ->productBadges($produk, $hargaInfo, (int) $stokTotal, $detailBadgeCfgForCard);
+                        $detailBoxInfo = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)
+                            ->boxPriceInfo($produk, $hargaInfo, $detailBadgeCfg);
                     @endphp
                     <x-marketplace.product-badges :badges="$detailBadges" />
 
@@ -492,6 +495,15 @@
                             </span>
                         @endif
                     </div>
+
+                    @if($detailBoxInfo)
+                        <div class="pt-0.5">
+                            <span class="inline-flex max-w-full px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] sm:text-xs font-bold text-emerald-600 dark:text-emerald-300 tabular-nums"
+                                  title="Harga grosir per box, dihitung otomatis dari data produk">
+                                {{ $detailBoxInfo['label'] }}
+                            </span>
+                        </div>
+                    @endif
 
                     <p class="text-xs text-ink-500 dark:text-ink-400 pt-1 flex items-center gap-1.5">
                         <svg class="w-3.5 h-3.5 text-up-mint" fill="none" stroke="currentColor" viewBox="0 0 24 24">
