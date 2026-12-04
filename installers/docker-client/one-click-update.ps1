@@ -74,7 +74,7 @@ try {
                 if ($LASTEXITCODE -ge 8) { throw "Gagal menyalin folder $dir (robocopy exit $LASTEXITCODE)." }
             }
 
-            $files = @('artisan', 'composer.json', 'composer.lock', 'package.json', 'package-lock.json', 'vite.config.js', 'version.json', '.npmrc')
+            $files = @('.dockerignore', 'artisan', 'composer.json', 'composer.lock', 'package.json', 'package-lock.json', 'vite.config.js', 'version.json', '.npmrc')
             foreach ($file in $files) {
                 $src = Join-Path $sourceRoot $file
                 if (Test-Path $src) { Copy-Item $src (Join-Path $ProjectDir $file) -Force }
