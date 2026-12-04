@@ -539,6 +539,19 @@
                         searchPlaceholder="Cari urutan..."
                     />
                 </div>
+
+                <div class="relative min-w-0 w-full hidden lg:block">
+                    <select
+                        x-model="viewMode"
+                        @change="setViewMode($event.target.value)"
+                        aria-label="Pilih tampilan katalog"
+                        class="w-full min-h-[38px] sm:min-h-[40px] px-3 py-2 rounded-xl glass-input text-xs font-medium text-up-text bg-up-bg-surface border border-up-border cursor-pointer"
+                    >
+                        <option value="grid">Tampilan: Grid</option>
+                        <option value="list">Tampilan: List</option>
+                        <option value="compact">Tampilan: Rapat</option>
+                    </select>
+                </div>
             </div>
         @endif
     </section>
@@ -547,11 +560,10 @@
     <section id="katalog-produk" class="space-y-4 sm:space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-up-border">
             <div>
-                <h2 class="text-lg sm:text-xl font-bold tracking-tight text-up-text">Koleksi Suku Cadang</h2>
                 <p class="text-xs text-up-text-secondary">Menampilkan {{ $products->count() }} dari {{ $products->total() }} komponen siap kirim</p>
             </div>
 
-            <div class="inline-flex items-center p-1 rounded-xl bg-up-bg-muted border border-up-border w-fit" role="group" aria-label="Pilih mode tampilan katalog">
+            <div class="inline-flex items-center p-1 rounded-xl bg-up-bg-muted border border-up-border w-fit lg:hidden" role="group" aria-label="Pilih mode tampilan katalog">
                 <button
                     type="button"
                     @click="setViewMode('grid')"
