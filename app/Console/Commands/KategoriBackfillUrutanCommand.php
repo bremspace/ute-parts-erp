@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class KategoriBackfillUrutanCommand extends Command
@@ -59,6 +60,8 @@ class KategoriBackfillUrutanCommand extends Command
                 DB::table('kategori_produk')->where('id', $id)->update(['urutan' => $urutan]);
             }
         });
+
+        Cache::forget('shop.categories.tree.v1');
 
         $this->info('Selesai: '.count($updates).' kategori diberi urutan.');
 

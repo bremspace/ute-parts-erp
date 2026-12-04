@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Modules\Wms\Models\KategoriProduk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -46,8 +47,11 @@ class KategoriUrutanTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        Cache::put('shop.categories.tree.v1', ['stale' => true], 3600);
+
         Artisan::call('kategori:backfill-urutan', ['--force' => true]);
 
+        $this->assertFalse(Cache::has('shop.categories.tree.v1'));
         $this->assertSame(1, (int) DB::table('kategori_produk')->where('id', $idA)->value('urutan'));
         $this->assertSame(2, (int) DB::table('kategori_produk')->where('id', $idB)->value('urutan'));
     }
