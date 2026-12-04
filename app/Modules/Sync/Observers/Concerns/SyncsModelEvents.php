@@ -5,7 +5,9 @@ namespace App\Modules\Sync\Observers\Concerns;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Pos\Models\TransaksiItem;
+use App\Modules\Sync\BackofficeSyncRegistry;
 use App\Modules\Sync\Services\HybridSyncOutboxService;
+use App\Modules\Sync\Services\SyncBootstrapService;
 use App\Modules\Sync\Services\SyncExecutionGuard;
 use App\Support\NomorTeleponIndonesia;
 use Carbon\CarbonInterface;
@@ -122,6 +124,12 @@ trait SyncsModelEvents
         bool $refreshBeforeBuild = true
     ): void {
         if (SyncExecutionGuard::isSuppressed() || ! config('sync.enabled')) {
+            return;
+        }
+
+        // Client sync: master (kategori, brand, satuan, produk, cabang, user,
+        // dll.) adalah milik cloud. Perubahan lokal tidak boleh di-push balik.
+        if (self::isClientMasterTable($model->getTable())) {
             return;
         }
 
@@ -308,5 +316,19 @@ trait SyncsModelEvents
             'paid_at' => $transaksi->paid_at?->toIso8601String(),
             'items' => $items,
         ];
+    }
+
+    private static function isClientMasterTable(string $table): bool
+    {
+        if (config('sync.node_role') !== 'primary_store' || ! config('sync.client_mode')) {
+            return false;
+        }
+
+        $master = array_merge(
+            array_keys(SyncBootstrapService::MODEL_MAP),
+            array_keys(BackofficeSyncRegistry::tables())
+        );
+
+        return in_array($table, $master, true);
     }
 }

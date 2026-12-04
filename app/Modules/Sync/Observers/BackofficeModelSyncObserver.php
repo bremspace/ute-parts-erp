@@ -43,11 +43,17 @@ class BackofficeModelSyncObserver
 
     public function created(Model $model): void
     {
+        if (self::isClientMasterTable($model->getTable())) {
+            return;
+        }
         $this->enqueueGenericUpsert($model);
     }
 
     public function updated(Model $model): void
     {
+        if (self::isClientMasterTable($model->getTable())) {
+            return;
+        }
         $this->enqueueGenericUpsert($model);
     }
 
@@ -62,6 +68,10 @@ class BackofficeModelSyncObserver
 
     public function deleted(Model $model): void
     {
+        if (self::isClientMasterTable($model->getTable())) {
+            return;
+        }
+
         $table = $model->getTable();
         $snapshot = $this->pendingDeleteSnapshots[$model] ?? $this->buildDeleteSnapshot($model);
         unset($this->pendingDeleteSnapshots[$model]);

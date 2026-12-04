@@ -14,6 +14,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Client sync: master (brand/kategori/tipe HP) berasal dari cloud.
+        if (config('sync.client_mode') && config('sync.node_role') === 'primary_store') {
+            return;
+        }
+
         // 1. Sinkronisasi master Brands dengan data brand_kompatibel produk
         $brandsInProduk = DB::table('produk')
             ->whereNotNull('brand_kompatibel')
