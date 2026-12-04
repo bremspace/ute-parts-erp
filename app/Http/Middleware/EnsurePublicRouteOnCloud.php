@@ -19,7 +19,7 @@ class EnsurePublicRouteOnCloud
         if (SyncInternalClient::isClientNode()) {
             // Client belum tersinkron harus masuk ke form bootstrap, bukan ke cloud.
             // Setelah marker sync ada, rute publik tetap dialihkan ke domain cloud.
-            if (! file_exists(storage_path('.synced_from_cloud'))) {
+            if ((bool) config('sync.client_mode') && ! file_exists(storage_path('.synced_from_cloud'))) {
                 return redirect()->route('client.bootstrap');
             }
 
