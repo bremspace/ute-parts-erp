@@ -800,7 +800,7 @@
         @endphp
 
         @if(!empty($featuredCategories) && ($allowedFilters['kategori'] ?? true))
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 mb-2 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+            <div class="hidden lg:flex items-center gap-1.5 overflow-x-auto pb-1 mb-2 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-ink-400 shrink-0 pr-0.5">Unggulan:</span>
                 @foreach($featuredCategories as $fc)
                     <button type="button"
