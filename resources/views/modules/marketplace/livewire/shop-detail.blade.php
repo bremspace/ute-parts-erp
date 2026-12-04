@@ -750,6 +750,7 @@
             </div>
         </div>
 
+        <div wire:init="loadRelatedProducts">
         @if($relatedProducts->isNotEmpty())
             <section class="mt-8 pt-6 border-t border-up-border" aria-label="Produk terkait">
                 <div class="flex items-center justify-between gap-3 mb-3">
@@ -782,6 +783,7 @@
                 </div>
             </section>
         @endif
+        </div>
 
         {{-- Mobile Sticky Purchase Bar (Opaque surface, clears bottom dock + safe-area) --}}
         <div

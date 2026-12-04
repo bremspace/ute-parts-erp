@@ -66,6 +66,8 @@ class ShopPage extends Component
 
     public ?string $slug = null; // bila ada → halaman detail
 
+    public bool $relatedLoaded = false;
+
     // Catalog filters with URL binding for clean permalink architecture & SEO
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -965,6 +967,11 @@ class ShopPage extends Component
         ]);
     }
 
+    public function loadRelatedProducts(): void
+    {
+        $this->relatedLoaded = true;
+    }
+
     /**
      * Produk terkait untuk halaman detail: tipe HP kompatibel yang sama lebih dulu,
      * lalu dilengkapi kategori dari CMS (atau kategori default).
@@ -1118,44 +1125,15 @@ class ShopPage extends Component
                 'webConfig' => $webService->getAll(),
                 'reviews' => $reviews,
                 'fotoDefault' => $this->fotoDefault,
-                'relatedProducts' => $this->relatedProducts,
-                'relatedTitle' => trim((string) (app(WebKonsumenService::class)->get('related_products', [])['judul'] ?? '')) ?: 'Produk Terkait',
+                'relatedProducts' => $this->relatedLoaded ? $this->relatedProducts : collect(),
+                'relatedTitle' => trim((string) ($webService->get('related_products', [])['judul'] ?? '')) ?: 'Produk Terkait',
             ])->layout('layouts.marketplace', ['title' => $this->productDetail?->nama ?? 'Produk']);
         }
 
         $webService = app(WebKonsumenService::class);
         $webConfig = $webService->getAll();
 
-        $featuredIds = array_values(array_filter(array_map('strval', (array) ($webConfig['featured_categories'] ?? []))));
-        if (! array_key_exists('featured_categories', $webConfig)) {
-            // Belum pernah diatur dari CMS: pakai kategori utama yang paling sering dicari.
-            $featuredNames = [
-                'LCD TOUCHSREEN',
-                'TOUCHSCREEN (hanya touchscreen)',
-                'PCB CHARGER / BOARD CHARGER / PAPAN CAS',
-                'PCB CHARGER',
-                'BATTERY',
-                'FLEXIBLE',
-                'CAMERA',
-                'IC & Chipset',
-            ];
-            $featuredIds = KategoriProduk::query()
-                ->where('is_active', true)
-                ->whereIn('nama', $featuredNames)
-                ->get(['id', 'nama'])
-                ->sortBy(fn ($k) => array_search($k->nama, $featuredNames, true))
-                ->pluck('id')
-                ->map(fn ($id): string => (string) $id)
-                ->all();
-        }
-        $featuredOptions = $featuredIds === []
-            ? []
-            : KategoriProduk::whereIn('id', $featuredIds)
-                ->get(['id', 'nama'])
-                ->sortBy(fn ($k) => array_search((string) $k->id, $featuredIds, true))
-                ->map(fn ($k): array => ['value' => (string) $k->id, 'label' => (string) $k->nama])
-                ->values()
-                ->all();
+        $featuredOptions = [];
 
         $metaTitle = 'Katalog Sparepart — '.($webConfig['store_name'] ?? 'Bremspace');
         if ($this->activeCategoryName && $this->filterHpModel) {
