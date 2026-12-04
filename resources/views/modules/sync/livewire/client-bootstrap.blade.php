@@ -163,7 +163,7 @@
         @endphp
         <x-ui.card class="space-y-4">
             <div class="flex items-center justify-between gap-3">
-                <div class="min-w-0">
+                <div class="min-w-0 flex-1">
                     <h2 class="text-sm sm:text-base font-bold text-up-text">
                         {{ $syncDone ? 'Tarik data selesai' : 'Sedang menarik data dari cloud…' }}
                     </h2>
@@ -176,7 +176,17 @@
                         </p>
                     @endif
                 </div>
-                <span class="text-lg font-bold text-up-primary font-mono tabular-nums shrink-0">{{ $percent }}%</span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-lg font-bold text-up-primary font-mono tabular-nums">{{ $percent }}%</span>
+                    <button type="button"
+                            wire:click="refreshProgress"
+                            wire:loading.attr="disabled"
+                            class="p-2 rounded-lg border border-up-border-subtle text-up-text-secondary hover:text-up-primary hover:border-up-primary/50 transition cursor-pointer disabled:opacity-50"
+                            title="Refresh progres"
+                            aria-label="Refresh progres">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    </button>
+                </div>
             </div>
 
             <div class="w-full h-2.5 rounded-full bg-up-bg-elevated border border-up-border-subtle overflow-hidden" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100">
@@ -241,4 +251,16 @@
             @endif
         </x-ui.card>
     @endif
+
+    <script>
+        // Browser mobile sering men-throttle poll saat halaman tidak fokus.
+        // Segera sinkronkan progres begitu halaman dibuka kembali.
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden || typeof window.Livewire === 'undefined') return;
+            var el = document.querySelector('[wire\\:id]');
+            if (!el) return;
+            var cmp = window.Livewire.find(el.getAttribute('wire:id'));
+            if (cmp) cmp.call('refreshProgress');
+        });
+    </script>
 </div>
