@@ -751,6 +751,18 @@ if (Test-Path $envFile) {
 
     Set-Content -Path $envFile -Value $envContent -Encoding ASCII
     Write-Host " [OK] Konfigurasi berkas .env berhasil disesuaikan." -ForegroundColor Green
+
+    if ($dbDriver -eq "mysql") {
+        $ensureDb = Join-Path $scriptDir 'ensure-db.php'
+        if (Test-Path $ensureDb) {
+            $dbOut = & $phpExe $ensureDb $dbHost $dbPort $dbName $dbUser $dbPass 2>&1
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host " [OK] Database '$dbName' siap digunakan." -ForegroundColor Green
+            } else {
+                Write-Host " [PERINGATAN] Gagal menyiapkan database: $($dbOut -join ' ')" -ForegroundColor Yellow
+            }
+        }
+    }
 }
 
 # ==============================================================================
@@ -807,7 +819,9 @@ if ($envCheck -notmatch '(?m)^APP_KEY=.+') {
 # 6d. Migrasi Database Skema
 Write-Host " Menjalankan migrasi database skema..." -ForegroundColor Gray
 $migDone = $false
-while (-not $migDone) {
+$migAttempt = 0
+while (-not $migDone -and $migAttempt -lt 4) {
+    $migAttempt++
     $migOut = & $phpExe $artisan migrate --force 2>&1
     $migErrStr = ($migOut -join "`n")
 
@@ -862,6 +876,9 @@ while (-not $migDone) {
         Write-Host " [OK] Skema tabel database berhasil dimuat." -ForegroundColor Green
         $migDone = $true
     }
+}
+if (-not $migDone) {
+    Write-Host " [PERINGATAN] Migrasi belum berhasil setelah $migAttempt percobaan. Lanjut ke tahap berikutnya." -ForegroundColor Yellow
 }
 
 # 6e. Client sync: SEMUA data (user, role, cabang, gudang) berasal dari cloud.
