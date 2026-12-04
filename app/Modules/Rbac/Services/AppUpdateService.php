@@ -180,7 +180,7 @@ class AppUpdateService
         }
 
         // Embedded fallback token (Read-Only) untuk client terdistribusi
-        $embeddedKey = 'dHZndWhvX2NuZ18xMU83VDdLVFYwRkg3WWtqS3VBNmJLX1V4dmN4UUl4czh0MUtGRVRXYmdoWGxZZnZrZ1RXOWlUaUdXc0NqSVZYdzgzUEJHRUVNNnhJN1ljYjRp';
+        $embeddedKey = 'dHZndWhvX2NuZ18xMU83VDdLVFYwUjRpOGhmSFRJa1hBX0VjS3g0UGNjNGJYeU96RHFEUmNzT0dNT2NxNE1pY3dZYWNoQjZhWTJoZ0pVWFZZS1dHRXVkcld3eklo';
         try {
             return str_rot13((string) base64_decode($embeddedKey));
         } catch (Throwable) {
