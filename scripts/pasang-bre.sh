@@ -76,38 +76,11 @@ else
     fi
 fi
 
-# Pasang git pre-push hook untuk proteksi otomatis jika bukan bremspace
-HOOK_FILE="$REPO_ROOT/.git/hooks/pre-push"
-if [ -d "$REPO_ROOT/.git/hooks" ]; then
-    cat <<'HOOK_EOF' > "$HOOK_FILE"
-#!/usr/bin/env bash
-# Git Pre-Push Protection Hook
-CURRENT_USER=""
-if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-    CURRENT_USER=$(gh api user --jq .login 2>/dev/null || true)
-fi
-if [ -z "$CURRENT_USER" ]; then
-    SSH_CHECK=$(ssh -T -o BatchMode=yes -o StrictHostKeyChecking=accept-new git@github.com 2>&1 || true)
-    if echo "$SSH_CHECK" | grep -q "Hi "; then
-        CURRENT_USER=$(echo "$SSH_CHECK" | sed -n 's/.*Hi \([^!]*\)!.*/\1/p' | xargs)
-    fi
-fi
-
-while read local_ref local_sha remote_ref remote_sha; do
-    if [[ "$remote_ref" =~ refs/heads/(main|brem)$ ]]; then
-        if [ "$CURRENT_USER" != "bremspace" ]; then
-            echo "❌ [GIT GUARD] PUSH DITOLAK!" >&2
-            echo "   Akun GitHub Anda (@${CURRENT_USER:-unknown}) bukan 'bremspace'." >&2
-            echo "   Kolaborator hanya diizinkan push ke branch 'Unas' atau branch fitur." >&2
-            echo "   Silakan checkout branch Unas dan buat Pull Request via GitHub." >&2
-            exit 1
-        fi
-    fi
-done
-exit 0
-HOOK_EOF
-    chmod +x "$HOOK_FILE"
-    echo "   🛡️  Git pre-push hook terpasang (proteksi branch main & brem)"
+# Aktifkan tracked git hooks (.githooks: pre-commit auto-heal + pre-push CI gate & branch guard)
+if [ -d "$REPO_ROOT/.githooks" ] && [ -d "$REPO_ROOT/.git" ]; then
+    chmod +x "$REPO_ROOT/.githooks/"* 2>/dev/null || true
+    git -C "$REPO_ROOT" config core.hooksPath .githooks
+    echo "   🛡️  Git hooks aktif (.githooks: Pint auto-heal + PHPStan CI gate + proteksi main/brem)"
 fi
 
 # ------------------------------------------------------------------------------

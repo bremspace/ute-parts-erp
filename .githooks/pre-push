@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Git Pre-Push Guard & CI Auto-Heal Hook (Bremspace ERP)
+set -e
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+# 1. Deteksi akun GitHub & proteksi branch main/brem untuk kolaborator
+CURRENT_USER=""
+if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+    CURRENT_USER=$(gh api user --jq .login 2>/dev/null || true)
+fi
+if [ -z "$CURRENT_USER" ]; then
+    SSH_CHECK=$(ssh -T -o BatchMode=yes -o StrictHostKeyChecking=accept-new git@github.com 2>&1 || true)
+    if echo "$SSH_CHECK" | grep -q "Hi "; then
+        CURRENT_USER=$(echo "$SSH_CHECK" | sed -n 's/.*Hi \([^!]*\)!.*/\1/p' | xargs)
+    fi
+fi
+
+while read local_ref local_sha remote_ref remote_sha; do
+    if [[ "$remote_ref" =~ refs/heads/(main|brem)$ ]]; then
+        if [ "$CURRENT_USER" != "bremspace" ]; then
+            echo "❌ [GIT GUARD] PUSH DITOLAK!" >&2
+            echo "   Akun GitHub Anda (@${CURRENT_USER:-unknown}) bukan 'bremspace'." >&2
+            echo "   Kolaborator hanya diizinkan push ke branch 'Unas' atau branch fitur." >&2
+            echo "   Silakan checkout branch Unas dan buat Pull Request via GitHub." >&2
+            exit 1
+        fi
+    fi
+done
+
+if [ "${SKIP_CI_HOOK:-0}" = "1" ]; then
+    echo "⚠️  [PRE-PUSH] SKIP_CI_HOOK=1 aktif, melewati verifikasi CI lokal."
+    exit 0
+fi
+
+# 2. Jalankan Autonomous CI Gate (Pint + PHPStan + Composer + SQLite Migrate)
+if command -v python3 >/dev/null 2>&1 && [ -f "$REPO_ROOT/scripts/ci_auto_heal.py" ]; then
+    python3 "$REPO_ROOT/scripts/ci_auto_heal.py" --pre-push --no-notify
+else
+    COMPOSER_ALLOW_SUPERUSER=1 composer validate --strict --no-interaction
+    if [ -f "$REPO_ROOT/vendor/bin/pint" ]; then
+        php "$REPO_ROOT/vendor/bin/pint" --test
+    fi
+    if [ -f "$REPO_ROOT/phpstan.neon" ] && [ -f "$REPO_ROOT/vendor/bin/phpstan" ]; then
+        php -d memory_limit=1G "$REPO_ROOT/vendor/bin/phpstan" analyse --configuration=phpstan.neon --no-progress
+    fi
+fi
+
+exit 0
