@@ -102,8 +102,6 @@
     </script>
 @endpush
 
-<h1 class="sr-only">{{ $seoTitle }}</h1>
-
 <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-5 lg:py-10 space-y-4 sm:space-y-6 lg:space-y-12"
      x-data="{
         viewMode: ['grid', 'list', 'compact'].includes(localStorage.getItem('ute-shop-view-mode'))
@@ -152,6 +150,7 @@
      }"
      @open-preview.window="setPreview($event.detail)"
      @keydown.escape.window="closePreview()">
+    <h1 class="sr-only">{{ $seoTitle }}</h1>
     <!-- MOBILE/TABLET: search-first bar + quick HP chips -->
     <div class="lg:hidden sticky top-16 z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 py-2 bg-white/95 dark:bg-[#090D16]/95 backdrop-blur-xl border-b border-ink-100 dark:border-white/10">
         <div class="flex items-center gap-2">
