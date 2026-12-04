@@ -332,6 +332,8 @@
             $allowedFilters = (array) ($webConfig['allowed_filters'] ?? []);
             $filtersEnabled = $allowedFilters['enabled'] ?? true;
 
+            // Opsi Kategori: kategori utama jadi header grup (sticky, collapse default).
+            // Baris "Semua di <utama>" memfilter induk + seluruh turunan (via kategori_id).
             $shopKategoriOptions = [];
             foreach ($categories as $cat) {
                 $catId = is_array($cat) ? ($cat['id'] ?? '') : ($cat->id ?? (is_scalar($cat) ? (string) $cat : ''));
@@ -339,15 +341,19 @@
                 $catCount = is_array($cat) ? ($cat['count'] ?? null) : ($cat->count ?? null);
                 $children = is_array($cat) ? ($cat['children'] ?? []) : ($cat->children ?? []);
                 $hasChildren = !empty($children) && (is_countable($children) ? count($children) : 0) > 0;
+                if (trim((string) $catNama) === '') {
+                    continue;
+                }
 
+                // Semua kategori utama jadi grup — termasuk yang tanpa turunan.
+                $shopKategoriOptions[] = [
+                    'value' => (string) $catId,
+                    'label' => 'Semua di '.$catNama.($catCount !== null ? ' ('.$catCount.')' : ''),
+                    'display_label' => 'Semua di '.$catNama,
+                    'group' => (string) $catNama,
+                    'level' => 0,
+                ];
                 if ($hasChildren) {
-                    $shopKategoriOptions[] = [
-                        'value' => (string) $catId,
-                        'label' => $catNama . ($catCount !== null ? ' (' . $catCount . ')' : ''),
-                        'display_label' => $catNama,
-                        'level' => 0,
-                        'is_parent' => true,
-                    ];
                     foreach ($children as $child) {
                         $childId = is_array($child) ? ($child['id'] ?? '') : ($child->id ?? (is_scalar($child) ? (string) $child : ''));
                         $childNama = is_array($child) ? ($child['nama'] ?? '') : ($child->nama ?? (is_scalar($child) ? (string) $child : ''));
@@ -357,11 +363,11 @@
 
                         $shopKategoriOptions[] = [
                             'value' => (string) $childId,
-                            'label' => $childNama . ($childCount !== null ? ' (' . $childCount . ')' : ''),
-                            'display_label' => $catNama . ' → ' . $childNama,
+                            'label' => '› '.$childNama.($childCount !== null ? ' ('.$childCount.')' : ''),
+                            'display_label' => $catNama.' → '.$childNama,
+                            'group' => (string) $catNama,
                             'level' => 1,
                             'is_child' => true,
-                            'is_parent' => $hasGrandChildren,
                         ];
 
                         if ($hasGrandChildren) {
@@ -371,21 +377,15 @@
                                 $gCount = is_array($g) ? ($g['count'] ?? null) : ($g->count ?? null);
                                 $shopKategoriOptions[] = [
                                     'value' => (string) $gId,
-                                    'label' => $gNama . ($gCount !== null ? ' (' . $gCount . ')' : ''),
-                                    'display_label' => $catNama . ' → ' . $childNama . ' → ' . $gNama,
+                                    'label' => '›› '.$gNama.($gCount !== null ? ' ('.$gCount.')' : ''),
+                                    'display_label' => $catNama.' → '.$childNama.' → '.$gNama,
+                                    'group' => (string) $catNama,
                                     'level' => 2,
                                     'is_child' => true,
                                 ];
                             }
                         }
                     }
-                } elseif (!empty($catNama)) {
-                    $shopKategoriOptions[] = [
-                        'value' => (string) $catId,
-                        'label' => $catNama . ($catCount !== null ? ' (' . $catCount . ')' : ''),
-                        'display_label' => $catNama,
-                        'level' => 0,
-                    ];
                 }
             }
 
@@ -437,6 +437,21 @@
                 }
             }
         @endphp
+
+        @if(!empty($featuredCategories) && ($allowedFilters['kategori'] ?? true))
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 mb-2 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-ink-400 shrink-0 pr-0.5">Unggulan:</span>
+                @foreach($featuredCategories as $fc)
+                    <button type="button"
+                            wire:click="setFilterKategori('{{ $fc['value'] }}')"
+                            class="shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer {{ (string) $filterKategori === $fc['value'] ? 'border-up-primary bg-up-primary/10 text-up-primary' : 'border-ink-200/80 dark:border-white/10 bg-white dark:bg-white/5 text-ink-700 dark:text-ink-200 hover:border-up-primary/50' }}"
+                            title="Filter kategori {{ $fc['label'] }}">
+                        {{ $fc['label'] }}
+                    </button>
+                @endforeach
+            </div>
+        @endif
+
 
         @if($filtersEnabled)
             {{-- Opaque Mobile Filter Backdrop (Zero backdrop-blur) --}}

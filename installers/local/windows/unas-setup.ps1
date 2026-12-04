@@ -751,6 +751,18 @@ if (Test-Path $envFile) {
 
     Set-Content -Path $envFile -Value $envContent -Encoding ASCII
     Write-Host " [OK] Konfigurasi berkas .env berhasil disesuaikan." -ForegroundColor Green
+
+    if ($dbDriver -eq "mysql") {
+        $ensureDb = Join-Path $scriptDir 'ensure-db.php'
+        if (Test-Path $ensureDb) {
+            $dbOut = & $phpExe $ensureDb $dbHost $dbPort $dbName $dbUser $dbPass 2>&1
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host " [OK] Database '$dbName' siap digunakan." -ForegroundColor Green
+            } else {
+                Write-Host " [PERINGATAN] Gagal menyiapkan database: $($dbOut -join ' ')" -ForegroundColor Yellow
+            }
+        }
+    }
 }
 
 # ==============================================================================
@@ -807,7 +819,9 @@ if ($envCheck -notmatch '(?m)^APP_KEY=.+') {
 # 6d. Migrasi Database Skema
 Write-Host " Menjalankan migrasi database skema..." -ForegroundColor Gray
 $migDone = $false
-while (-not $migDone) {
+$migAttempt = 0
+while (-not $migDone -and $migAttempt -lt 4) {
+    $migAttempt++
     $migOut = & $phpExe $artisan migrate --force 2>&1
     $migErrStr = ($migOut -join "`n")
 
@@ -863,25 +877,38 @@ while (-not $migDone) {
         $migDone = $true
     }
 }
+if (-not $migDone) {
+    Write-Host " [PERINGATAN] Migrasi belum berhasil setelah $migAttempt percobaan. Lanjut ke tahap berikutnya." -ForegroundColor Yellow
+}
 
-# 6e. Data Seeder Awal (RBAC, Akun Super Admin, COA)
-Write-Host " Menjalankan data seeder bawaan (RBAC, Akun Admin, COA)..." -ForegroundColor Gray
-$seedOut = & $phpExe $artisan db:seed --force --no-interaction 2>&1
-if ($LASTEXITCODE -ne 0) {
-    Write-Host " [PERINGATAN] Seeder database menghasilkan catatan:" -ForegroundColor Yellow
-    $seedOut | ForEach-Object { Write-Host "   $_" -ForegroundColor DarkYellow }
+# 6e. Client sync: SEMUA data (user, role, cabang, gudang) berasal dari cloud.
+# Seeder/admin lokal DILARANG karena akan bertabrakan dengan data cloud.
+$envRawSetup = if (Test-Path $envFile) { Get-Content $envFile -Raw } else { '' }
+$syncAktif = $envRawSetup -match '(?m)^\s*SYNC_ENABLED\s*=\s*true'
+    -and $envRawSetup -match '(?m)^\s*SYNC_REMOTE_URL\s*=\s*\S+'
+    -and $envRawSetup -match '(?m)^\s*SYNC_API_SECRET\s*=\s*\S+'
+
+if ($syncAktif) {
+    Write-Host " [INFO] Mode client-sync terdeteksi. Seeder dan admin lokal dilewati." -ForegroundColor Cyan
+    $envRawSetup = [regex]::Replace($envRawSetup, '(?m)^#?\s*SYNC_NODE_ROLE\s*=.*$', 'SYNC_NODE_ROLE=primary_store')
+    $envRawSetup = [regex]::Replace($envRawSetup, '(?m)^#?\s*SYNC_CLIENT_MODE\s*=.*$', 'SYNC_CLIENT_MODE=true')
+    if ($envRawSetup -notmatch '(?m)^SYNC_NODE_ROLE\s*=') { $envRawSetup += "`r`nSYNC_NODE_ROLE=primary_store" }
+    if ($envRawSetup -notmatch '(?m)^SYNC_CLIENT_MODE\s*=') { $envRawSetup += "`r`nSYNC_CLIENT_MODE=true" }
+    Set-Content -Path $envFile -Value $envRawSetup -Encoding ASCII
+    & $phpExe $artisan optimize:clear 2>$null | Out-Null
+
+    Write-Host " Menjalankan bootstrap data dari cloud di background..." -ForegroundColor Cyan
+    $bootLog = Join-Path $projectRoot 'storage\logs\bootstrap-client.log'
+    if (-not (Test-Path (Split-Path $bootLog -Parent))) { New-Item -ItemType Directory -Force -Path (Split-Path $bootLog -Parent) | Out-Null }
+    Start-Process -FilePath $phpExe -ArgumentList @("`"$artisan`"", 'sync:bootstrap', '--force') `
+        -WorkingDirectory $projectRoot -WindowStyle Hidden `
+        -RedirectStandardOutput $bootLog -RedirectStandardError $bootLog -PassThru | Out-Null
+    Write-Host " [OK] Bootstrap berjalan. Buka /app/client-bootstrap untuk melihat progres." -ForegroundColor Green
 } else {
-    Write-Host " [OK] Data seeder awal berhasil dimuat." -ForegroundColor Green
+    # Tidak ada seeder sama sekali. Untuk instalasi mandiri, wizard yang akan
+    # membuat data awal secara eksplisit — bukan seeder otomatis.
+    Write-Host " [INFO] Seeder bawaan tidak dijalankan. Wizard setup menunggu di /app/setup-wizard." -ForegroundColor Cyan
 }
-
-# 6f. Bypass Setup Wizard Operasional Toko
-$finishSetupScript = Join-Path $scriptDir 'finish-setup.php'
-if (Test-Path $finishSetupScript) {
-    & $phpExe $finishSetupScript 2>$null | Out-Null
-}
-$installedLock = Join-Path $projectRoot 'storage\installed.lock'
-Set-Content -Path $installedLock -Value (Get-Date).ToString("yyyy-MM-dd HH:mm:ss") -Encoding ASCII
-Write-Host " [OK] Setup wizard operasional toko ditandai selesai (storage/installed.lock siap)." -ForegroundColor Green
 
 # 6g. Symlink Berkas Publik
 $pubStorage = Join-Path $projectRoot 'public\storage'

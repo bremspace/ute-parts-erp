@@ -4,6 +4,7 @@ namespace App\Modules\Wms\Services;
 
 use App\Modules\Akunting\Models\JurnalAkuntansi;
 use App\Modules\Akunting\Services\JurnalService;
+use App\Modules\Notifikasi\Services\BroadcastMasukBarangService;
 use App\Modules\Pos\Models\HargaTier;
 use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Wms\Models\Brand;
@@ -3147,6 +3148,16 @@ class ImportProdukService
         ImportLog::where('id', $importLogId)->update([
             'detail' => $detail,
         ]);
+
+        // Satu ringkasan per batch — jangan satu WA per SKU (bisa ratusan).
+        if ($sukses > 0) {
+            app(BroadcastMasukBarangService::class)->kirimRingkasan(
+                'barang_baru',
+                $sukses,
+                0,
+                $cabangId
+            );
+        }
 
         $statusKeseluruhan = $gagal === 0 ? 'sukses_penuh' : ($sukses > 0 ? 'sukses_sebagian' : 'gagal_total');
         $labelStatus = match ($statusKeseluruhan) {

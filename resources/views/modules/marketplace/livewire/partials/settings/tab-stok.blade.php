@@ -231,6 +231,56 @@
                         </div>
                     </div>
                 @endif
+
+                <div class="pt-4 border-t border-up-border space-y-3">
+                    <div>
+                        <div class="text-xs font-semibold text-up-text">Badge Kartu Produk</div>
+                        <div class="text-[11px] text-up-text-secondary">Atur badge yang tampil di kartu katalog. Harga box &amp; hemat dihitung otomatis dari data produk.</div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2">
+                        @foreach([
+                            'kualitas' => 'Grade Kualitas',
+                            'kondisi' => 'Kondisi',
+                            'stok' => 'Ketersediaan Stok',
+                            'tier' => 'Harga Tier Member',
+                            'garansi' => 'Garansi',
+                            'kompatibilitas' => 'Kompatibilitas HP',
+                            'diskon' => 'Diskon (%)',
+                            'box_price' => 'Harga per Box',
+                            'box_saving' => 'Nominal Hemat Box',
+                        ] as $badgeKey => $badgeLabel)
+                            <label class="flex items-center gap-2 min-h-[36px] text-xs text-up-text-secondary cursor-pointer">
+                                <input type="checkbox" wire:model.live="badgeForm.{{ $badgeKey }}" class="rounded border-up-border text-up-primary focus:ring-0">
+                                <span>{{ $badgeLabel }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <label class="flex items-center gap-3 p-3 rounded-xl bg-up-bg-muted border border-up-border">
+                        <span class="text-xs text-up-text-secondary flex-1">Teks badge garansi</span>
+                        <input type="text" wire:model.live="badgeForm.garansi_text" maxlength="28" placeholder="Garansi Toko"
+                               class="w-48 px-3 py-2 rounded-lg bg-up-bg-input border border-up-border text-up-text text-xs focus:outline-none focus:border-up-primary">
+                    </label>
+                </div>
+
+                <div class="pt-4 border-t border-up-border space-y-3">
+                    <div>
+                        <div class="text-xs font-semibold text-up-text">Kategori Unggulan</div>
+                        <div class="text-[11px] text-up-text-secondary">Pilih kategori utama yang tampil sebagai pill cepat di atas filter katalog.</div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 max-h-56 overflow-y-auto pr-1">
+                        @foreach($kategoriPilihan as $kp)
+                            <label class="flex items-center gap-2 min-h-[36px] text-xs text-up-text-secondary cursor-pointer">
+                                <input type="checkbox" value="{{ $kp['value'] }}" wire:model.live="featuredCategories" class="rounded border-up-border text-up-primary focus:ring-0">
+                                <span class="truncate">{{ $kp['label'] }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <label class="flex items-center gap-3 p-3 rounded-xl bg-up-bg-muted border border-up-border">
+                        <span class="text-xs text-up-text-secondary flex-1">Urutan tampil (opsional, ID dipisah koma)</span>
+                        <input type="text" wire:model.live="featuredOrder" placeholder="12,4,8"
+                               class="w-56 px-3 py-2 rounded-lg bg-up-bg-input border border-up-border text-up-text text-xs font-mono focus:outline-none focus:border-up-primary">
+                    </label>
+                </div>
             </div>
         </x-ui.card>
     </div>

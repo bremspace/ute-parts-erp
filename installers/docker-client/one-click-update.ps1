@@ -61,7 +61,36 @@ try {
             Expand-Archive -Path $zipFile -DestinationPath $tmpDir -Force
             $extracted = Get-ChildItem -Path $tmpDir -Directory | Select-Object -First 1
             if (-not $extracted) { throw 'ZIP kosong.' }
-            Copy-Item (Join-Path $extracted.FullName '*') $ProjectDir -Recurse -Force
+            # Salin HANYA path runtime. Menyalin seluruh ZIP bisa gagal pada
+            # folder .agents/skills (path terlalu panjang) dan berisiko menimpa
+            # storage/.env.client milik client.
+            $sourceRoot = $extracted.FullName
+            $dirs = @('app', 'bootstrap', 'config', 'database', 'lang', 'public', 'resources', 'routes')
+            foreach ($dir in $dirs) {
+                $src = Join-Path $sourceRoot $dir
+                $dst = Join-Path $ProjectDir $dir
+                if (-not (Test-Path $src)) { continue }
+                robocopy $src $dst /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+                if ($LASTEXITCODE -ge 8) { throw "Gagal menyalin folder $dir (robocopy exit $LASTEXITCODE)." }
+            }
+
+            $files = @('.dockerignore', 'artisan', 'composer.json', 'composer.lock', 'package.json', 'package-lock.json', 'vite.config.js', 'version.json', '.npmrc')
+            foreach ($file in $files) {
+                $src = Join-Path $sourceRoot $file
+                if (Test-Path $src) { Copy-Item $src (Join-Path $ProjectDir $file) -Force }
+            }
+
+            $installerSrc = Join-Path $sourceRoot 'installers/docker-client'
+            foreach ($file in @('Dockerfile', 'entrypoint.sh', '.env.client.example', 'bootstrap-client-admin.php', 'helpers/functions.php')) {
+                $src = Join-Path $installerSrc $file
+                if (-not (Test-Path $src)) { continue }
+                $dst = Join-Path (Join-Path $ProjectDir 'installers/docker-client') $file
+                $dstDir = Split-Path $dst -Parent
+                if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Force -Path $dstDir | Out-Null }
+                Copy-Item $src $dst -Force
+            }
+
+            if (-not (Test-Path (Join-Path $ProjectDir 'artisan'))) { throw 'Salinan source tidak lengkap (artisan tidak ditemukan).' }
             $commit = 'zip'
             try {
                 $api = Invoke-RestMethod -Uri 'https://api.github.com/repos/bremspace/ute-parts-erp/commits/main' -Headers @{ 'User-Agent' = 'ute-client-updater' } -TimeoutSec 20

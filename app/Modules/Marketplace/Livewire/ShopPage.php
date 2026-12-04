@@ -507,7 +507,7 @@ class ShopPage extends Component
         // Diurutkan dari ketersediaan stok (tersedia > habis) dan produk terlaris.
         $query = Produk::where('is_active', true)
             ->withSum('stokItems', 'jumlah')
-            ->with(['hargaTier', 'skuVariants', 'satuanKonversi']);
+            ->with(['hargaTier', 'skuVariants', 'satuanKonversi', 'kualitas', 'tipeHps']);
 
         $filters = [
             // Pencarian teks memakai logika suggestion yang ketat (model + merek spesifik),
@@ -637,7 +637,7 @@ class ShopPage extends Component
 
         return Produk::where('slug', $this->slug)
             ->where('is_active', true)
-            ->with(['hargaTier', 'skuVariants' => fn ($q) => $q->where('is_active', true), 'tipeHps', 'satuanKonversi'])
+            ->with(['hargaTier', 'skuVariants' => fn ($q) => $q->where('is_active', true), 'tipeHps', 'satuanKonversi', 'kualitas'])
             ->first();
     }
 
@@ -990,6 +990,37 @@ class ShopPage extends Component
         $webService = app(WebKonsumenService::class);
         $webConfig = $webService->getAll();
 
+        $featuredIds = array_values(array_filter(array_map('strval', (array) ($webConfig['featured_categories'] ?? []))));
+        if (! array_key_exists('featured_categories', $webConfig)) {
+            // Belum pernah diatur dari CMS: pakai kategori utama yang paling sering dicari.
+            $featuredNames = [
+                'LCD TOUCHSREEN',
+                'TOUCHSCREEN (hanya touchscreen)',
+                'PCB CHARGER / BOARD CHARGER / PAPAN CAS',
+                'PCB CHARGER',
+                'BATTERY',
+                'FLEXIBLE',
+                'CAMERA',
+                'IC & Chipset',
+            ];
+            $featuredIds = KategoriProduk::query()
+                ->where('is_active', true)
+                ->whereIn('nama', $featuredNames)
+                ->get(['id', 'nama'])
+                ->sortBy(fn ($k) => array_search($k->nama, $featuredNames, true))
+                ->pluck('id')
+                ->map(fn ($id): string => (string) $id)
+                ->all();
+        }
+        $featuredOptions = $featuredIds === []
+            ? []
+            : KategoriProduk::whereIn('id', $featuredIds)
+                ->get(['id', 'nama'])
+                ->sortBy(fn ($k) => array_search((string) $k->id, $featuredIds, true))
+                ->map(fn ($k): array => ['value' => (string) $k->id, 'label' => (string) $k->nama])
+                ->values()
+                ->all();
+
         $metaTitle = 'Katalog Sparepart — '.($webConfig['store_name'] ?? 'Bremspace');
         if ($this->activeCategoryName && $this->filterHpModel) {
             $modelLabel = TipeHp::resolveLabelForModel($this->filterHpModel, $this->filterHpMerk ?: null);
@@ -1045,6 +1076,7 @@ class ShopPage extends Component
             'kualitasList' => $this->kualitasList,
             'products' => $this->products,
             'webConfig' => $webConfig,
+            'featuredCategories' => $featuredOptions,
             'webBanners' => $webService->getActiveBanners(),
             'tokoLocations' => $this->getTokoLocations(),
             'activeCategoryName' => $this->activeCategoryName,

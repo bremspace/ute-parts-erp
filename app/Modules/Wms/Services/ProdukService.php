@@ -5,7 +5,9 @@ namespace App\Modules\Wms\Services;
 use App\Modules\Akunting\Models\AkunCOA;
 use App\Modules\Akunting\Models\JurnalAkuntansi;
 use App\Modules\Akunting\Services\JurnalService;
+use App\Modules\Notifikasi\Services\BroadcastMasukBarangService;
 use App\Modules\Pos\Models\HargaTier;
+use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Sync\Services\HybridSyncOutboxService;
 use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\KategoriProduk;
@@ -92,7 +94,7 @@ class ProdukService
         string $opsiSku = 'otomatis',
         ?string $ikon = null
     ): Produk {
-        return DB::transaction(function () use ($nama, $kategori, $brand, $model, $kondisi, $hargaBeli, $hargaJual, $sku, $gudangId, $stokAwal, $stokMinimum, $userId, $brandId, $kualitasId, $satuanKode, $tipeHpIds, $hargaTier, $hargaFleksibel, $sn, $kategoriId, $foto, $deskripsi, $produkKompatibelIds, $abcClass, $reorderPoint, $minStock, $maxStock, $isOndemand, $barcode, $metodeHargaBeli, $marginPersen, $rakId, $multiSatuan, $supplierId, $barcodeAlt, $opsiSku, $ikon) {
+        $produk = DB::transaction(function () use ($nama, $kategori, $brand, $model, $kondisi, $hargaBeli, $hargaJual, $sku, $gudangId, $stokAwal, $stokMinimum, $userId, $brandId, $kualitasId, $satuanKode, $tipeHpIds, $hargaTier, $hargaFleksibel, $sn, $kategoriId, $foto, $deskripsi, $produkKompatibelIds, $abcClass, $reorderPoint, $minStock, $maxStock, $isOndemand, $barcode, $metodeHargaBeli, $marginPersen, $rakId, $multiSatuan, $supplierId, $barcodeAlt, $opsiSku, $ikon) {
             $satuan = $satuanKode ?: 'pcs';
             $satuanRef = $satuanKode ? SatuanUnit::where('kode', $satuanKode)->first() : null;
             if ($satuanKode && ! $satuanRef) {
@@ -287,6 +289,17 @@ class ProdukService
 
             return $produk;
         });
+
+        app(BroadcastMasukBarangService::class)->kirim('barang_baru', [
+            'nama_produk' => $produk->nama,
+            'sku' => $produk->sku ?: $produk->barcode,
+            'kategori' => $kategori ?: 'Umum',
+            'stok_awal' => $stokAwal > 0 ? $stokAwal.' pcs' : '0 pcs',
+            'sumber' => 'Produk baru',
+            'nama_cabang' => $gudangId ? (Gudang::find($gudangId)?->cabang?->nama ?: '-') : '-',
+        ], $gudangId ? (int) (Gudang::find($gudangId)?->cabang_id ?? 0) ?: null : null);
+
+        return $produk;
     }
 
     /**
@@ -765,8 +778,13 @@ class ProdukService
             throw new \Exception('Kuantitas harus > 0');
         }
 
-        return DB::transaction(function () use ($produkId, $variantId, $gudangId, $qty, $hargaBeli, $keterangan, $userId, $rakId, $postJurnal, $smlSumber, $smlReferensiTipe, $smlReferensiId, $snList) {
+        $sebelumBroadcast = 0;
+        $setelahBroadcast = 0;
+        $cabangBroadcast = null;
+
+        $stok = DB::transaction(function () use ($produkId, $variantId, $gudangId, $qty, $hargaBeli, $keterangan, $userId, $rakId, $postJurnal, $smlSumber, $smlReferensiTipe, $smlReferensiId, $snList, &$sebelumBroadcast, &$setelahBroadcast, &$cabangBroadcast) {
             $cabangId = Gudang::find($gudangId)?->cabang_id;
+            $cabangBroadcast = $cabangId;
             if (! $variantId) {
                 $variantId = SkuVariant::where('produk_id', $produkId)->value('id');
             }
@@ -782,7 +800,9 @@ class ProdukService
             );
 
             $sebelum = $stok->jumlah;
+            $sebelumBroadcast = (int) $sebelum;
             $setelah = $sebelum + $qty;
+            $setelahBroadcast = (int) $setelah;
             $update = ['jumlah' => $setelah];
             if ($rakId) {
                 $update['rak_id'] = $rakId; // [T-12] stok masuk ke rak terpilih
@@ -854,6 +874,19 @@ class ProdukService
 
             return $stok;
         });
+
+        $produk = Produk::find($produkId);
+        app(BroadcastMasukBarangService::class)->kirim('stok_masuk', [
+            'nama_produk' => $produk?->nama ?? ('Produk #'.$produkId),
+            'sku' => $produk?->sku ?: ($produk?->barcode ?? '-'),
+            'selisih' => $qty.' pcs',
+            'stok_sebelum' => (string) $sebelumBroadcast,
+            'stok_sesudah' => (string) $setelahBroadcast,
+            'sumber' => $smlSumber ?: ($keterangan ?: 'Pembelian'),
+            'nama_cabang' => $cabangBroadcast ? (Cabang::find($cabangBroadcast)?->nama ?? '-') : '-',
+        ], $cabangBroadcast);
+
+        return $stok;
     }
 
     /**

@@ -62,6 +62,9 @@ class Pelanggan extends Model implements Authenticatable
         return $this->belongsTo(Cabang::class);
     }
 
+    /**
+     * @return BelongsTo<TierMembership, $this>
+     */
     public function tierMembership(): BelongsTo
     {
         return $this->belongsTo(TierMembership::class);

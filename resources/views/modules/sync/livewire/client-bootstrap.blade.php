@@ -170,6 +170,11 @@
                     <p class="text-xs sm:text-sm text-up-text-secondary mt-0.5">
                         {{ $progress['message'] ?? 'Menyiapkan proses…' }}
                     </p>
+                    @if((int) ($progress['failed_events'] ?? 0) > 0)
+                        <p class="text-[11px] font-semibold text-up-red mt-1">
+                            {{ (int) $progress['failed_events'] }} event gagal — sedang dicoba ulang otomatis.
+                        </p>
+                    @endif
                 </div>
                 <span class="text-lg font-bold text-up-primary font-mono tabular-nums shrink-0">{{ $percent }}%</span>
             </div>
@@ -214,8 +219,8 @@
             </div>
 
             @if($syncDone)
-                <x-ui.button :href="route('setup.wizard')" variant="mint" size="lg" class="w-full">
-                    Lanjut ke Setup Wizard &rarr;
+                <x-ui.button :href="route('dashboard')" variant="mint" size="lg" class="w-full">
+                    Masuk Dashboard &rarr;
                 </x-ui.button>
             @elseif($this->isRunning())
                 <p class="text-xs sm:text-sm text-amber-700 dark:text-amber-400">

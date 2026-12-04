@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -53,6 +54,20 @@ class KategoriProduk extends Model
     protected static function booted(): void
     {
         static::creating(function (self $model) {
+            // Semua jalur pembuatan (CMS, import, seeder) ikut aturan yang sama:
+            // urutan kosong/0 otomatis ditempatkan di akhir sibling.
+            if ((int) ($model->urutan ?? 0) <= 0 && ! $model->is_default) {
+                $model->urutan = (int) (static::query()
+                    ->where(function ($q) use ($model) {
+                        if ($model->parent_id === null) {
+                            $q->whereNull('parent_id')->orWhere('parent_id', 0);
+                        } else {
+                            $q->where('parent_id', $model->parent_id);
+                        }
+                    })
+                    ->max('urutan') ?? 0) + 1;
+            }
+
             if (empty($model->slug) && ! empty($model->nama)) {
                 $base = Str::slug($model->nama);
                 $slug = $base;
@@ -64,8 +79,16 @@ class KategoriProduk extends Model
             }
         });
 
+        static::saved(function () {
+            Cache::forget('shop.categories.tree.v1');
+        });
+
+        static::deleted(function () {
+            Cache::forget('shop.categories.tree.v1');
+        });
+
         static::deleting(function (self $model) {
-            if ($model->is_default || $model->slug === 'umum') {
+            if ($model->getAttribute('is_default') || $model->slug === 'umum') {
                 throw new \DomainException("Kategori '{$model->nama}' adalah kategori default sistem dan tidak dapat dihapus.");
             }
 

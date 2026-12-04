@@ -263,6 +263,17 @@ class SyncBootstrapService
             ->offset(max(0, $offset))
             ->get($select);
 
+        // Baris yatim di cloud (induk sudah dihapus) tidak boleh dikirim —
+        // processor pasti menolak FK non-nullable dan bootstrap jadi gagal.
+        if ($table === 'karyawan_riwayat') {
+            $rows = $rows->filter(fn ($r) => $r->karyawan_id !== null
+                && DB::table('karyawan')->where('id', $r->karyawan_id)->exists())->values();
+        }
+        if ($table === 'web_reviews') {
+            $rows = $rows->filter(fn ($r) => $r->pelanggan_id !== null
+                && DB::table('pelanggan')->where('id', $r->pelanggan_id)->exists())->values();
+        }
+
         $def = BackofficeSyncRegistry::tables()[$table];
         $entityType = $def['model'] ?? null;
 

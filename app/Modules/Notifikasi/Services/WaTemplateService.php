@@ -50,6 +50,10 @@ class WaTemplateService
                 'label' => 'Approval & Sistem Internal',
                 'deskripsi' => 'Approval masuk/pengingat, reorder stok, dan kegagalan kritis (backup/depresiasi/database).',
             ],
+            'gudang' => [
+                'label' => 'Gudang & Masuk Barang',
+                'deskripsi' => 'Broadcast barang baru dan penambahan stok dari GRN, opname, import, serta transfer.',
+            ],
         ];
     }
 
@@ -381,6 +385,24 @@ class WaTemplateService
                 'variabel' => ['alasan', 'waktu', 'url', 'nama_toko'],
                 'default' => "DATABASE CRASH — AUTO RESTORE GAGAL\n\nWaktu: {waktu}\nAlasan: {alasan}\n\nTransaksi dapat terganggu. Segera periksa:\n{url}\n\n{nama_toko}",
             ],
+            'barang_baru' => [
+                'label' => 'Barang baru masuk katalog',
+                'group' => 'gudang',
+                'audience' => 'Staf / Owner',
+                'aktif' => false,
+                'variabel' => ['nama_produk', 'sku', 'kategori', 'stok_awal', 'sumber', 'nama_cabang', 'nama_toko'],
+                'opsional' => ['sku', 'kategori', 'stok_awal', 'sumber', 'nama_cabang'],
+                'default' => "BARANG BARU — {nama_toko}\n\nProduk: {nama_produk}\nSKU: {sku}\nKategori: {kategori}\nStok awal: {stok_awal}\nSumber: {sumber}\nCabang: {nama_cabang}\n\nSilakan cek master produk di backoffice.\n{nama_toko}",
+            ],
+            'stok_masuk' => [
+                'label' => 'Penambahan stok',
+                'group' => 'gudang',
+                'audience' => 'Staf / Owner',
+                'aktif' => false,
+                'variabel' => ['nama_produk', 'sku', 'selisih', 'stok_sebelum', 'stok_sesudah', 'sumber', 'nama_cabang', 'nama_toko'],
+                'opsional' => ['sku', 'stok_sebelum', 'sumber', 'nama_cabang'],
+                'default' => "STOK MASUK — {nama_toko}\n\nProduk: {nama_produk}\nSKU: {sku}\nBertambah: {selisih}\nStok: {stok_sebelum} → {stok_sesudah}\nSumber: {sumber}\nCabang: {nama_cabang}\n\n{nama_toko}",
+            ],
         ];
     }
 
@@ -663,6 +685,14 @@ class WaTemplateService
             'sisa_menit' => '30',
             'tier' => 'Gold',
             'pesan' => 'Promo spesial minggu ini: diskon 10% untuk semua suku cadang!',
+            'nama_produk' => 'LCD + Touchscreen iPhone 13 Original',
+            'sku' => 'LCD-IP13-ORG',
+            'kategori' => 'LCD & Touchscreen',
+            'stok_awal' => '12 pcs',
+            'selisih' => '5 pcs',
+            'stok_sebelum' => '7',
+            'stok_sesudah' => '12',
+            'sumber' => 'GRN / Penerimaan barang',
         ];
 
         $event = $this->event($key);

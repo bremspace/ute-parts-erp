@@ -609,6 +609,48 @@
             </div>
         @endif
     </x-ui.card>
+
+    <x-ui.card class="p-5 space-y-4">
+        <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Penerima Broadcast Masuk Barang</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Centang user dan/atau role yang akan menerima notifikasi. Kirim tetap lewat antrean WA + in-app.</p>
+        </div>
+        <div class="space-y-4">
+            @foreach([
+                'barang_baru' => 'Barang Baru',
+                'stok_masuk' => 'Penambahan Stok',
+            ] as $eventKey => $eventLabel)
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 space-y-3">
+                    <div class="text-xs font-bold text-slate-900 dark:text-white">{{ $eventLabel }}</div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Role</p>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1.5">
+                            @foreach($broadcastRoleOptions as $roleOpt)
+                                <label class="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                                    <input type="checkbox" value="{{ $roleOpt['value'] }}" wire:model.live="broadcastPenerimaForm.{{ $eventKey }}.roles" class="rounded border-slate-300 dark:border-slate-600 text-up-primary focus:ring-0">
+                                    <span>{{ $roleOpt['label'] }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">User</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 max-h-40 overflow-y-auto pr-1">
+                            @foreach($broadcastUserOptions as $userOpt)
+                                <label class="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                                    <input type="checkbox" value="{{ $userOpt['value'] }}" wire:model.live="broadcastPenerimaForm.{{ $eventKey }}.user_ids" class="rounded border-slate-300 dark:border-slate-600 text-up-primary focus:ring-0">
+                                    <span class="truncate">{{ $userOpt['label'] }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+            <x-ui.button type="button" variant="primary" size="sm" wire:click="simpanBroadcastMasukBarang" wire:loading.attr="disabled">
+                Simpan Penerima
+            </x-ui.button>
+        </div>
+    </x-ui.card>
 @endif
 
 @if($waShowAll || $waTab === 'log')

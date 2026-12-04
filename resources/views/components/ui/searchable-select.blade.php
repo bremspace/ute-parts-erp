@@ -9,6 +9,7 @@
     'sortable' => false, // tampilkan toggle urutkan di dalam dropdown
     'sortMode' => 'urutan', // 'urutan' | 'nama'
     'sortProperty' => '', // nama property Livewire yang di-toggle
+    'groupLabel' => 'Kelompok / Brand',
 ])
 
 @php
@@ -399,7 +400,7 @@
         get summaryText() {
             if (this.hasGroups) {
                 const groupCount = new Set(this.options.map(o => o.group).filter(Boolean)).size;
-                return groupCount + ' Kelompok / Brand';
+                return groupCount + ' ' + @js($groupLabel);
             }
             if (this.hasHierarchy) {
                 const rootCount = this.options.filter(o => o.level === 0).length;

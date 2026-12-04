@@ -70,7 +70,17 @@ class SyncBootstrapCommand extends Command
         // [CLIENT-FIRST] User/cabang ditarik lebih dulu agar akun bisa login dan
         // UI bisa dipakai selagi bootstrap berjalan di background. Tabel lain
         // mengikuti urutan dari cloud.
-        $prioritas = ['users' => 0, 'cabang' => 1, 'user_cabang' => 2];
+        $prioritas = [
+            'users' => 0,
+            'cabang' => 1,
+            'user_cabang' => 2,
+            'karyawan' => 3,
+            'pelanggan' => 4,
+            'tier_memberships' => 5,
+            'gudang' => 6,
+            'akun_coa' => 7,
+            'supplier' => 8,
+        ];
         $tables = $tables->sortBy(function ($info) use ($prioritas) {
             $nama = (string) ($info['table'] ?? '');
 
@@ -112,7 +122,8 @@ class SyncBootstrapCommand extends Command
         $tablesDone = 0;
         $tablesTotal = $tables->count();
 
-        $writeProgress = function (string $status, string $table, int $tableDone, int $tableCount, string $message = '') use ($progressFile, $startedAt, $startedIso, &$overallProcessed, $overallTotal, &$tablesDone, $tablesTotal): void {
+        $failedEvents = 0;
+        $writeProgress = function (string $status, string $table, int $tableDone, int $tableCount, string $message = '') use ($progressFile, $startedAt, $startedIso, &$overallProcessed, $overallTotal, &$tablesDone, $tablesTotal, &$failedEvents): void {
             $elapsed = max(0.001, microtime(true) - $startedAt);
             $remaining = max(0, $overallTotal - $overallProcessed);
             $rate = $overallProcessed / $elapsed;
@@ -135,6 +146,7 @@ class SyncBootstrapCommand extends Command
                 'elapsed_seconds' => (int) round($elapsed),
                 'eta_seconds' => $eta,
                 'message' => $message,
+                'failed_events' => $failedEvents,
             ], JSON_UNESCAPED_SLASHES));
         };
 
@@ -200,24 +212,35 @@ class SyncBootstrapCommand extends Command
             $writeProgress('running', $table, $tableProcessed, $count, "Selesai {$table}");
         }
 
-        // Pass kedua: setelah semua tabel masuk, FK yang tadinya belum ada kini tersedia.
-        if ($deferred !== []) {
-            $this->info('Retry '.count($deferred).' event yang menunggu referensi...');
+        // Setelah semua tabel masuk, FK yang tadinya belum ada kini tersedia.
+        // Beberapa pass diperlukan bila event induk sendiri ikut tertunda.
+        $pass = 0;
+        while ($deferred !== [] && $pass < 3) {
+            $pass++;
+            $this->info('Retry pass '.$pass.' — '.count($deferred).' event yang menunggu referensi...');
+            $next = [];
             foreach ($deferred as $event) {
                 $result = $processor->process($event);
                 if ($result['success']) {
                     $total++;
                 } else {
+                    $next[] = $event;
                     $this->warn('Masih gagal '.(string) ($event['sync_uuid'] ?? '-').': '.$result['message']);
                 }
             }
+            $deferred = $next;
         }
+        $failedEvents = count($deferred);
 
-        $writeProgress('done', '', $overallProcessed, $overallTotal, 'Tarik data dari cloud selesai');
+        $statusAkhir = $failedEvents > 0 ? 'failed' : 'done';
+        $pesanAkhir = $failedEvents > 0
+            ? "Tarik data selesai dengan {$failedEvents} event gagal."
+            : 'Tarik data dari cloud selesai';
+        $writeProgress($statusAkhir, '', $overallProcessed, $overallTotal, $pesanAkhir);
         Cache::put('hybrid_sync:remote_reachable', true, now()->addMinutes(5));
-        $this->info("Bootstrap selesai: {$total} record tersinkron dari cloud.");
+        $this->info("Bootstrap selesai: {$total} record tersinkron dari cloud. Gagal: {$failedEvents}.");
 
-        if ($fullSeed && $onlyTable === null) {
+        if ($failedEvents === 0 && $fullSeed && $onlyTable === null) {
             File::put(storage_path('.synced_from_cloud'), now()->toIso8601String());
             self::tandaiSetupClientSelesai();
         }
@@ -232,7 +255,10 @@ class SyncBootstrapCommand extends Command
      */
     public static function tandaiSetupClientSelesai(): void
     {
-        if (config('sync.node_role') !== 'primary_store' || ! config('sync.client_mode')) {
+        if (config('sync.node_role') !== 'primary_store') {
+            return;
+        }
+        if (! config('sync.client_mode') && ! File::exists(storage_path('.synced_from_cloud'))) {
             return;
         }
 

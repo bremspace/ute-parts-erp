@@ -272,11 +272,14 @@
             {{-- Right: Product Specifications & Purchase Controls --}}
             <div class="lg:col-span-6 space-y-5">
                 <div class="space-y-3 min-w-0">
+                    @php
+                        $detailBadgeCfg = is_array($webConfig['catalog_badges'] ?? null) ? $webConfig['catalog_badges'] : [];
+                    @endphp
                     <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                         <span class="text-[11px] uppercase tracking-wider font-bold text-up-primary bg-up-primary/12 px-2.5 py-1 rounded-full max-w-full truncate">
                             {{ ($produk->relationLoaded('kategoriRelasi') && $produk->kategoriRelasi) ? $produk->kategoriRelasi->nama_lengkap : (is_array($produk->kategori) ? implode(', ', $produk->kategori) : (string) $produk->kategori) }}
                         </span>
-                        @if($produk->kondisi)
+                        @if(($detailBadgeCfg['kondisi'] ?? true) && $produk->kondisi)
                             <span class="text-[11px] uppercase tracking-wider font-semibold text-up-text-secondary bg-up-bg-muted px-2.5 py-1 rounded-full shrink-0 border border-up-border-subtle">
                                 {{ $produk->kondisi }}
                             </span>
@@ -286,12 +289,28 @@
                                 {{ $produk->brand->nama }}
                             </span>
                         @endif
-                        @if(($produk->relationLoaded('kualitas') ? $produk->kualitas : null) || $produk->kualitas)
+                        @if(($detailBadgeCfg['kualitas'] ?? true) && (($produk->relationLoaded('kualitas') ? $produk->kualitas : null) || $produk->kualitas))
                             <span class="text-[11px] uppercase tracking-wider font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/12 px-2.5 py-1 rounded-full shrink-0">
                                 {{ $produk->kualitas->nama }}
                             </span>
                         @endif
                     </div>
+
+                    @php
+                        // Kualitas & kondisi sudah tampil sebagai tag di atas, dan
+                        // kompatibilitas sudah punya daftar chip khusus di bawah — jangan dobel.
+                        $detailBadgeCfgForCard = array_merge($detailBadgeCfg, [
+                            'kualitas' => false,
+                            'kondisi' => false,
+                            'kompatibilitas' => false,
+                            'box_price' => false,
+                        ]);
+                        $detailBadges = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)
+                            ->productBadges($produk, $hargaInfo, (int) $stokTotal, $detailBadgeCfgForCard);
+                        $detailBoxInfo = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)
+                            ->boxPriceInfo($produk, $hargaInfo, $detailBadgeCfg);
+                    @endphp
+                    <x-marketplace.product-badges :badges="$detailBadges" />
 
                     <h1 class="font-display text-2xl sm:text-3xl font-bold text-up-text tracking-tight leading-snug break-words">
                         {{ $produk->nama }}
@@ -321,7 +340,6 @@
                     @if($compatList->isNotEmpty())
                         @php
                             $totalCompat = $compatList->count();
-                            $catSlugOrId = $catRel ? ($catRel->slug ?: $catRel->id) : (is_array($produk->kategori) ? \Illuminate\Support\Str::slug($produk->kategori[0] ?? '') : \Illuminate\Support\Str::slug((string) $produk->kategori));
                         @endphp
                         <div
                             class="pt-2 pb-1 space-y-2.5"
@@ -370,48 +388,28 @@
                                         $thpNama = $thp->nama_tampilan;
                                         $thpSlug = \Illuminate\Support\Str::slug($thp->model);
                                         $isSelected = ($selectedGadgetModel === $thpNama || $selectedGadgetModel === $thp->model);
-                                        $seoUrl = $catSlugOrId
-                                            ? route('shop.kategori.model', ['kategori' => $catSlugOrId, 'hpModel' => $thpSlug])
-                                            : route('shop.tipe', ['hpModel' => $thpSlug]);
                                     @endphp
-                                    <div
+                                    <a
+                                        href="{{ route('shop.tipe', ['hpModel' => $thpSlug]) }}"
+                                        wire:navigate
                                         x-show="expanded || {{ $idx }} < 8 || searchModel.length > 0"
                                         x-cloak
-                                        class="inline-flex items-stretch rounded-xl border transition-colors shadow-sm overflow-hidden text-xs {{ $isSelected ? 'border-up-primary bg-up-primary text-white ring-2 ring-up-primary/25' : 'bg-up-bg-surface border-up-border text-up-text hover:border-up-primary/50' }}"
+                                        x-transition:enter="transition ease-out duration-150"
+                                        x-transition:enter-start="opacity-0 scale-95"
+                                        x-transition:enter-end="opacity-100 scale-100"
                                         x-bind:class="{ 'hidden': !filterMatches('{{ addslashes($thpNama) }}', '{{ addslashes($thp->model) }}') }"
+                                        class="inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] sm:text-xs font-bold transition duration-150 cursor-pointer active:scale-95 {{ $isSelected ? 'border-up-primary bg-up-primary text-white' : 'bg-up-bg-surface border-up-border text-up-text hover:border-up-primary/50' }}"
+                                        title="Lihat semua produk kompatibel {{ $thpNama }} (semua kategori)"
                                     >
-                                        <button
-                                            type="button"
-                                            wire:click="selectGadgetModel('{{ addslashes($thpNama) }}')"
-                                            class="min-h-[38px] px-2.5 py-1 text-xs font-semibold cursor-pointer active:scale-95 flex items-center gap-1.5 text-left"
-                                            title="Pilih {{ $thpNama }} untuk pesanan ini"
-                                        >
-                                            @if($isSelected)
-                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                                            @else
-                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true"></span>
-                                            @endif
-                                            <a href="{{ $seoUrl }}" wire:navigate class="truncate max-w-[200px] sm:max-w-none hover:underline">{{ $thpNama }}</a>
-                                        </button>
-                                        <a
-                                            href="{{ $seoUrl }}"
-                                            wire:navigate
-                                            class="px-2 flex items-center justify-center border-l transition-colors cursor-pointer {{ $isSelected ? 'border-white/25 hover:bg-white/20 text-white' : 'border-up-border-subtle text-up-text-muted hover:text-up-primary hover:bg-up-bg-muted' }}"
-                                            title="Buka katalog khusus {{ $catNama ?: 'suku cadang' }} {{ $thpNama }}"
-                                            aria-label="Katalog SEO {{ $thpNama }}"
-                                        >
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                                        </a>
-                                    </div>
+                                        <span class="truncate max-w-[200px] sm:max-w-none">{{ $thpNama }}</span>
+                                    </a>
                                 @endforeach
                             </div>
 
                             @if($selectedGadgetModel)
                                 @php
                                     $selectedSlug = \Illuminate\Support\Str::slug($selectedGadgetModel);
-                                    $selectedUrl = $catSlugOrId
-                                        ? route('shop.kategori.model', ['kategori' => $catSlugOrId, 'hpModel' => $selectedSlug])
-                                        : route('shop.tipe', ['hpModel' => $selectedSlug]);
+                                    $selectedUrl = route('shop.tipe', ['hpModel' => $selectedSlug]);
                                 @endphp
                                 <div class="p-3 rounded-2xl bg-up-primary/10 border border-up-primary/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                                     <div class="flex items-center gap-2">
@@ -454,6 +452,15 @@
                             </span>
                         @endif
                     </div>
+
+                    @if($detailBoxInfo)
+                        <div class="pt-0.5">
+                            <span class="inline-flex max-w-full px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] sm:text-xs font-bold text-emerald-600 dark:text-emerald-300 tabular-nums"
+                                  title="Harga grosir per box, dihitung otomatis dari data produk">
+                                {{ $detailBoxInfo['label'] }}
+                            </span>
+                        </div>
+                    @endif
 
                     <p class="text-xs text-up-text-secondary pt-1 flex items-center gap-1.5">
                         <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">

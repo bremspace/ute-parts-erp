@@ -446,6 +446,9 @@ class Produk extends Model
         return $this->hasMany(PurchaseOrderItem::class);
     }
 
+    /**
+     * @return HasMany<ProdukSatuanKonversi, $this>
+     */
     public function satuanKonversi(): HasMany
     {
         return $this->hasMany(ProdukSatuanKonversi::class)->orderBy('urutan')->orderBy('id');

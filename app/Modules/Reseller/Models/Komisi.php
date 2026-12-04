@@ -39,6 +39,9 @@ class Komisi extends Model
         'paid_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<Pelanggan, $this>
+     */
     public function pelanggan(): BelongsTo
     {
         return $this->belongsTo(Pelanggan::class);

@@ -3,6 +3,7 @@
 namespace App\Modules\Wms\Services;
 
 use App\Modules\Akunting\Services\JurnalService;
+use App\Modules\Notifikasi\Services\BroadcastMasukBarangService;
 use App\Modules\Rbac\Services\AuditService;
 use App\Modules\Wms\Models\CycleCountSchedule;
 use App\Modules\Wms\Models\CycleCountTask;
@@ -460,6 +461,8 @@ class CycleCountService
             $gudangIds = Gudang::where('cabang_id', $task->cabang_id)->pluck('id');
             $jurnalLines = [];
             $jumlahDikoreksi = 0;
+            $itemNaik = 0;
+            $qtyNaik = 0;
 
             // [B-15d] 1 query untuk semua baris hasil (sebelumnya 1 query per baris
             // hasil). Guard scoping ke gudang cabang task SAMA persis, dan alur
@@ -483,6 +486,10 @@ class CycleCountService
 
                 $sebelum = (int) $stok->jumlah;
                 $setelah = (int) ($h['stok_fisik'] ?? $sebelum);
+                if ($setelah > $sebelum) {
+                    $itemNaik++;
+                    $qtyNaik += $setelah - $sebelum;
+                }
                 if ($sebelum !== $setelah) {
                     $stok->update(['jumlah' => $setelah]);
                 }
@@ -559,6 +566,15 @@ class CycleCountService
                     ."Koreksi diterapkan ({$jumlahDikoreksi} item): {$catatan}"
                 ),
             ]);
+
+            if ($itemNaik > 0) {
+                app(BroadcastMasukBarangService::class)->kirimRingkasan(
+                    'stok_masuk',
+                    $itemNaik,
+                    $qtyNaik,
+                    $task->cabang_id ? (int) $task->cabang_id : null
+                );
+            }
 
             // Audit stok manual (PRD-Advanced §5.4 / pola WmsController::approveOpname)
             app(AuditService::class)->catat(

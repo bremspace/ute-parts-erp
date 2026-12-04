@@ -4,6 +4,7 @@ namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Marketplace\Models\WebBanner;
 use App\Modules\Marketplace\Models\WebKonsumenSetting;
+use App\Modules\Wms\Models\Produk;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -53,6 +54,95 @@ class WebKonsumenService
         $all = $this->getAll();
 
         return $all[$key] ?? $default;
+    }
+
+    /**
+     * Badge kartu produk untuk katalog konsumen. Semua badge bisa di-on/off
+     * dari CMS lewat kunci `catalog_badges`. Harga box dihitung dari data produk
+     * yang sudah ada (`satuanKonversi`), bukan input manual.
+     *
+     * @param  array{harga: float, harga_dasar: float, diskon_nominal: float, tier: string|null}  $price
+     * @param  array<string, mixed>|null  $cfgOverride
+     * @return array<int, array{label: string, tone: string}>
+     */
+    public function productBadges(Produk $produk, array $price, int $stok, ?array $cfgOverride = null): array
+    {
+        $cfg = $cfgOverride ?? $this->get('catalog_badges', []);
+        $cfg = is_array($cfg) ? $cfg : [];
+        $on = fn (string $key, bool $default = true): bool => (bool) ($cfg[$key] ?? $default);
+
+        $badges = [];
+
+        if ($on('kualitas') && $produk->relationLoaded('kualitas') && $produk->kualitas?->nama) {
+            $badges[] = ['label' => $produk->kualitas->nama, 'tone' => 'mint'];
+        }
+
+        if ($on('kondisi') && $produk->kondisi) {
+            $badges[] = ['label' => ucfirst((string) $produk->kondisi), 'tone' => 'sky'];
+        }
+
+        if ($on('stok') && $stok > 0) {
+            $info = $this->formatStockDisplay($stok);
+            $badges[] = [
+                'label' => $info['label'],
+                'tone' => ! empty($info['is_low']) ? 'amber' : 'mint',
+            ];
+        }
+
+        if ($on('tier') && ! empty($price['tier']) && $price['tier'] !== 'retail') {
+            $badges[] = ['label' => 'Harga '.ucfirst((string) $price['tier']), 'tone' => 'violet'];
+        }
+
+        if ($on('garansi')) {
+            $text = trim((string) ($cfg['garansi_text'] ?? 'Garansi Toko'));
+            if ($text !== '') {
+                $badges[] = ['label' => $text, 'tone' => 'sky'];
+            }
+        }
+
+        if ($on('kompatibilitas') && $produk->relationLoaded('tipeHps')) {
+            foreach ($produk->tipeHps as $tipe) {
+                $model = (string) ($tipe->model ?? '');
+                if ($model !== '') {
+                    $badges[] = ['label' => $model, 'tone' => 'slate'];
+                }
+            }
+        }
+
+        return $badges;
+    }
+
+    /**
+     * Harga kemasan (box) ditempatkan dekat harga satuan, bukan di deretan
+     * badge. Dihitung dari `satuanKonversi` produk yang sudah ada.
+     *
+     * @param  array{harga: float, harga_dasar: float, diskon_nominal: float, tier: string|null}  $price
+     * @param  array<string, mixed>|null  $cfgOverride
+     * @return array{label: string, hemat: float}|null
+     */
+    public function boxPriceInfo(Produk $produk, array $price, ?array $cfgOverride = null): ?array
+    {
+        $cfg = $cfgOverride ?? $this->get('catalog_badges', []);
+        $cfg = is_array($cfg) ? $cfg : [];
+        if (! ($cfg['box_price'] ?? true) || ! $produk->relationLoaded('satuanKonversi')) {
+            return null;
+        }
+
+        $box = $produk->satuanKonversi->firstWhere('satuan_kode', 'box');
+        if (! $box || (float) $box->harga_jual <= 0) {
+            return null;
+        }
+
+        $boxPrice = (float) $box->harga_jual;
+        $faktor = max(1.0, (float) ($box->faktor_konversi ?? 1));
+        $hemat = max(0.0, $price['harga'] * $faktor - $boxPrice);
+
+        $label = 'Rp '.number_format($boxPrice, 0, ',', '.').' / box';
+        if ($hemat > 0 && ($cfg['box_saving'] ?? true)) {
+            $label .= ' · Hemat Rp '.number_format($hemat, 0, ',', '.');
+        }
+
+        return ['label' => $label, 'hemat' => $hemat];
     }
 
     /**

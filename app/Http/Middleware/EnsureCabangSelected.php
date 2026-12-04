@@ -10,6 +10,7 @@ use App\Services\BranchContextManager;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureCabangSelected
@@ -37,8 +38,18 @@ class EnsureCabangSelected
         if (! $cabangId || ! $user->bisaAksesCabang((int) $cabangId)) {
             $defaultCabang = $user->cabangDefault();
 
+            // Client sync: cabang berasal dari cloud. Jangan pernah membuat
+            // CBG-01 lokal karena akan ter-push balik ke cloud.
+            $clientSynced = config('sync.node_role') === 'primary_store'
+                && (bool) config('sync.client_mode')
+                && File::exists(storage_path('.synced_from_cloud'));
+
+            if ($clientSynced && ! $defaultCabang) {
+                $defaultCabang = $user->cabangs()->first() ?? Cabang::where('is_active', true)->first();
+            }
+
             // Self-Healing Anti-Lockout: Jika belum ada cabang di sistem sama sekali (misal pasca reset)
-            if (! $defaultCabang) {
+            if (! $defaultCabang && ! $clientSynced) {
                 try {
                     $defaultCabang = Cabang::firstOrCreate(
                         ['kode' => 'CBG-01'],

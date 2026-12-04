@@ -9,6 +9,7 @@
     'sortable' => false,
     'sortMode' => 'urutan',
     'sortProperty' => '',
+    'groupLabel' => 'Kelompok / Brand',
 ])
 
 <x-ui.searchable-select
@@ -22,5 +23,6 @@
     :sortable="$sortable"
     :sort-mode="$sortMode"
     :sort-property="$sortProperty"
+    :group-label="$groupLabel"
     {{ $attributes }}
 />
