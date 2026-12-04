@@ -991,6 +991,35 @@ class ShopPage extends Component
         $webService = app(WebKonsumenService::class);
         $webConfig = $webService->getAll();
 
+        $featuredIds = array_values(array_filter(array_map('strval', (array) ($webConfig['featured_categories'] ?? []))));
+        if (! array_key_exists('featured_categories', $webConfig)) {
+            // Belum pernah diatur dari CMS: pakai kategori yang paling sering dicari.
+            $featuredIds = KategoriProduk::query()
+                ->where('is_active', true)
+                ->where(function ($q) {
+                    $q->where('nama', 'like', '%LCD%')
+                        ->orWhere('nama', 'like', '%BOARD CHARGER%')
+                        ->orWhere('nama', 'like', '%PCB CHARGER%')
+                        ->orWhere('nama', 'like', '%FLEKSIBEL%')
+                        ->orWhere('nama', 'like', '%BATERAI%')
+                        ->orWhere('nama', 'like', '%BATTERY%')
+                        ->orWhere('nama', 'like', '%TEMPERED%');
+                })
+                ->orderBy('urutan')
+                ->limit(8)
+                ->pluck('id')
+                ->map(fn ($id): string => (string) $id)
+                ->all();
+        }
+        $featuredOptions = $featuredIds === []
+            ? []
+            : KategoriProduk::whereIn('id', $featuredIds)
+                ->get(['id', 'nama'])
+                ->sortBy(fn ($k) => array_search((string) $k->id, $featuredIds, true))
+                ->map(fn ($k): array => ['value' => (string) $k->id, 'label' => (string) $k->nama])
+                ->values()
+                ->all();
+
         $metaTitle = 'Katalog Sparepart — '.($webConfig['store_name'] ?? 'Bremspace');
         if ($this->activeCategoryName && $this->filterHpModel) {
             $modelLabel = TipeHp::resolveLabelForModel($this->filterHpModel, $this->filterHpMerk ?: null);
@@ -1049,6 +1078,7 @@ class ShopPage extends Component
             'kualitasList' => $this->kualitasList,
             'products' => $this->products,
             'webConfig' => $webConfig,
+            'featuredCategories' => $featuredOptions,
             'webBanners' => $webService->getActiveBanners(),
             'tokoLocations' => Cabang::query()
                 ->where('is_active', true)

@@ -844,6 +844,26 @@
                                class="w-48 px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white text-xs focus:outline-none focus:border-up-primary">
                     </label>
                 </div>
+
+                <div class="pt-3 border-t border-white/[0.06] space-y-3">
+                    <div>
+                        <div class="text-xs font-semibold text-white">Kategori Unggulan</div>
+                        <div class="text-[11px] text-ink-400">Pilih kategori utama yang tampil sebagai pill cepat di atas filter katalog.</div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 max-h-56 overflow-y-auto pr-1">
+                        @foreach($kategoriPilihan as $kp)
+                            <label class="flex items-center gap-2 text-xs text-ink-300 cursor-pointer">
+                                <input type="checkbox" value="{{ $kp['value'] }}" wire:model.live="featuredCategories" class="rounded border-white/20 text-up-primary focus:ring-0">
+                                <span class="truncate">{{ $kp['label'] }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/10">
+                        <span class="text-xs text-ink-300 flex-1">Urutan tampil (opsional, ID dipisah koma)</span>
+                        <input type="text" wire:model.live="featuredOrder" placeholder="12,4,8"
+                               class="w-56 px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white text-xs font-mono focus:outline-none focus:border-up-primary">
+                    </label>
+                </div>
             </x-prism.glass-card>
         </div>
 
