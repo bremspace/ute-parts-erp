@@ -91,6 +91,20 @@ class WebKonsumenSettings extends Component
         'hero_stats' => [],
     ];
 
+    /** Badge pada kartu produk katalog. Semarik-marik bisa dimatikan per item dari CMS. */
+    public array $badgeForm = [
+        'kualitas' => true,
+        'kondisi' => true,
+        'stok' => true,
+        'tier' => true,
+        'garansi' => true,
+        'garansi_text' => 'Garansi Toko',
+        'kompatibilitas' => true,
+        'diskon' => true,
+        'box_price' => true,
+        'box_saving' => true,
+    ];
+
     public array $stockForm = [
         'stock_display_mode' => 'threshold_only',
         'stock_threshold_limit' => 5,
@@ -327,6 +341,10 @@ class WebKonsumenSettings extends Component
         if (! empty($allowedFilters)) {
             $this->stockForm['allowed_filters'] = array_merge($this->stockForm['allowed_filters'], $allowedFilters);
         }
+
+        // Populate Product Card Badges
+        $savedBadges = $asArray($settings['catalog_badges'] ?? null, []);
+        $this->badgeForm = array_merge($this->badgeForm, $savedBadges);
 
         // Populate Contact & Popup
         $this->contactForm['wa_floating_active'] = (bool) ($settings['wa_floating_active'] ?? true);
@@ -603,6 +621,9 @@ class WebKonsumenSettings extends Component
             'catalog_lazy_load' => (bool) $this->stockForm['catalog_lazy_load'],
             'catalog_infinite_scroll' => (bool) $this->stockForm['catalog_infinite_scroll'],
             'allowed_filters' => $this->stockForm['allowed_filters'],
+
+            // Product card badges
+            'catalog_badges' => $this->badgeForm,
 
             // Contact & Popup
             'wa_floating_active' => $this->contactForm['wa_floating_active'],

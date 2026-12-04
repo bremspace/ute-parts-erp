@@ -506,7 +506,7 @@ class ShopPage extends Component
         // Diurutkan dari ketersediaan stok (tersedia > habis) dan produk terlaris.
         $query = Produk::where('is_active', true)
             ->withSum('stokItems', 'jumlah')
-            ->with(['hargaTier', 'skuVariants', 'satuanKonversi']);
+            ->with(['hargaTier', 'skuVariants', 'satuanKonversi', 'kualitas', 'tipeHps']);
 
         $filters = [
             // Pencarian teks memakai logika suggestion yang ketat (model + merek spesifik),
@@ -636,7 +636,7 @@ class ShopPage extends Component
 
         return Produk::where('slug', $this->slug)
             ->where('is_active', true)
-            ->with(['hargaTier', 'skuVariants' => fn ($q) => $q->where('is_active', true), 'tipeHps', 'satuanKonversi'])
+            ->with(['hargaTier', 'skuVariants' => fn ($q) => $q->where('is_active', true), 'tipeHps', 'satuanKonversi', 'kualitas'])
             ->first();
     }
 

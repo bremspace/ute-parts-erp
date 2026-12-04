@@ -992,6 +992,8 @@
                     $catDisplay = ($p->relationLoaded('kategoriRelasi') ? $p->kategoriRelasi?->nama : null) ?? (is_array($p->kategori) ? implode(', ', $p->kategori) : (string) $p->kategori);
                     $catVal = $p->kategori_id ?: $catDisplay;
                     $firstModel = ($p->relationLoaded('tipeHps') && $p->tipeHps->isNotEmpty()) ? $p->tipeHps->first()?->model : null;
+                    $badgeCfg = is_array($webConfig['catalog_badges'] ?? null) ? $webConfig['catalog_badges'] : [];
+                    $badges = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)->productBadges($p, $price, $stok);
                 @endphp
                 <div class="group bg-white dark:bg-ink-900 rounded-2xl border border-ink-200/80 dark:border-white/[0.08] hover:border-up-primary/40 dark:hover:border-up-primary/50 shadow-sm hover:shadow-md transition-[border-color,box-shadow,transform] duration-140 overflow-hidden flex flex-col h-full min-w-0 w-full relative">
                     <div class="flex-1 min-w-0">
@@ -1030,11 +1032,11 @@
                             <div class="absolute top-2 inset-x-2 z-30 flex items-center justify-between pointer-events-none overflow-hidden gap-1">
                                 <span></span>
 
-                                @if($stok <= 0)
+                                @if($stok <= 0 && ($badgeCfg['stok'] ?? true))
                                     <span class="text-[9px] font-bold bg-up-red text-white px-2 py-0.5 rounded-full shadow-sm">
                                         Habis
                                     </span>
-                                @elseif($price['diskon_nominal'] > 0)
+                                @elseif($price['diskon_nominal'] > 0 && ($badgeCfg['diskon'] ?? true))
                                     <span class="text-[9px] font-bold bg-up-accent text-white px-2 py-0.5 rounded-full shadow-sm tabular-nums">
                                         -{{ number_format($price['diskon_nominal'] / $price['harga_dasar'] * 100, 0) }}%
                                     </span>
@@ -1068,6 +1070,8 @@
                                     </a>
                                 </h3>
 
+                                <x-marketplace.product-badges :badges="$badges" class="mt-1.5" />
+
                                 @if($firstModel)
                                     <button type="button"
                                             wire:click="setFilterHpModel('{{ $firstModel }}')"
@@ -1087,7 +1091,7 @@
                                 @endif
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="text-xs sm:text-sm lg:text-base font-bold text-ink-900 dark:text-white tracking-tight tabular-nums truncate">
-                                        Rp {{ number_format($price['harga'], 0, ',', '.') }}@if(collect($p->satuanKonversi ?? [])->firstWhere('satuan_kode', 'box')) <span class="text-[9px] text-ink-400 font-normal">/ box Rp {{ number_format((collect($p->satuanKonversi ?? [])->firstWhere('satuan_kode', 'box')->harga_jual) ?: 0, 0, ',', '.') }}</span>@endif
+                                        Rp {{ number_format($price['harga'], 0, ',', '.') }}
                                     </div>
                                     @if($stok > 0)
                                         <button type="button"
@@ -1140,6 +1144,8 @@
                     $catDisplay = ($p->relationLoaded('kategoriRelasi') ? $p->kategoriRelasi?->nama : null) ?? (is_array($p->kategori) ? implode(', ', $p->kategori) : (string) $p->kategori);
                     $catVal = $p->kategori_id ?: $catDisplay;
                     $firstModel = ($p->relationLoaded('tipeHps') && $p->tipeHps->isNotEmpty()) ? $p->tipeHps->first()?->model : null;
+                    $badgeCfg = is_array($webConfig['catalog_badges'] ?? null) ? $webConfig['catalog_badges'] : [];
+                    $badges = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)->productBadges($p, $price, $stok);
                 @endphp
                 <div class="group bg-white dark:bg-ink-900 rounded-2xl border border-ink-200/80 dark:border-white/[0.08] hover:border-up-primary/40 dark:hover:border-up-primary/50 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-[border-color,box-shadow,transform] duration-140">
                     <div class="flex items-center gap-3.5 min-w-0 flex-1">
@@ -1183,6 +1189,7 @@
                                     {{ $p->nama }}
                                 </a>
                             </h3>
+                            <x-marketplace.product-badges :badges="$badges" class="mt-1" />
                             @if($firstModel)
                                 <button type="button"
                                         wire:click="setFilterHpModel('{{ $firstModel }}')"
@@ -1202,7 +1209,7 @@
                                 </span>
                             @endif
                             <div class="text-sm sm:text-base font-bold text-ink-900 dark:text-white tabular-nums">
-                                Rp {{ number_format($price['harga'], 0, ',', '.') }}@if(collect($p->satuanKonversi ?? [])->firstWhere('satuan_kode', 'box')) <span class="text-[9px] text-ink-400 font-normal">/ box Rp {{ number_format((collect($p->satuanKonversi ?? [])->firstWhere('satuan_kode', 'box')->harga_jual) ?: 0, 0, ',', '.') }}</span>@endif
+                                Rp {{ number_format($price['harga'], 0, ',', '.') }}
                             </div>
                             <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold {{ $stockInfo['is_available'] ? ($stockInfo['is_low'] ? 'text-amber-500' : 'text-up-mint') : 'text-up-red' }}">
                                 <span class="w-1.5 h-1.5 rounded-full {{ $stockInfo['is_available'] ? ($stockInfo['is_low'] ? 'bg-amber-500 animate-pulse' : 'bg-up-mint') : 'bg-up-red' }}"></span>
@@ -1256,6 +1263,7 @@
                         $price = app(\App\Modules\Pos\Services\PricingService::class)->resolve($p, $customer);
                         $stockInfo = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)->formatStockDisplay($stok);
                         $thumbImg = $p->thumbnail_url ?: $p->gambar;
+                        $badges = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)->productBadges($p, $price, $stok);
                     @endphp
                     <div class="px-2 py-1.5 sm:px-3 sm:py-2 lg:px-3.5 lg:py-2.5 flex flex-col lg:flex-row lg:items-center justify-start lg:justify-between gap-1 sm:gap-2 lg:gap-3 hover:bg-ink-50 dark:hover:bg-white/[0.03] transition-colors group">
                         <!-- Nama produk memakai penuh lebar sampai kanan -->
@@ -1269,6 +1277,7 @@
                                     <span class="block lg:hidden text-[9px] font-mono text-ink-400 mt-0.5 truncate">{{ $p->sku }}</span>
                                     <span class="hidden lg:inline text-[10px] font-mono text-ink-400 ml-1.5">{{ $p->sku }}</span>
                                 @endif
+                                <x-marketplace.product-badges :badges="$badges" class="mt-1" />
                             </div>
                         </div>
 
@@ -1289,7 +1298,7 @@
 
                             <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
                                 <span class="text-[11px] sm:text-sm font-bold text-ink-900 dark:text-white tabular-nums whitespace-nowrap">
-                                    Rp {{ number_format($price['harga'], 0, ',', '.') }}@if(collect($p->satuanKonversi ?? [])->firstWhere('satuan_kode', 'box')) <span class="text-[8px] sm:text-[9px] text-ink-400 font-normal">/ box Rp {{ number_format((collect($p->satuanKonversi ?? [])->firstWhere('satuan_kode', 'box')->harga_jual) ?: 0, 0, ',', '.') }}</span>@endif
+                                    Rp {{ number_format($price['harga'], 0, ',', '.') }}
                                 </span>
                                 @if($stok > 0)
                                     <button type="button"

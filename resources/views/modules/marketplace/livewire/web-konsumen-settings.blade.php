@@ -814,6 +814,36 @@
                         </div>
                     @endif
                 </div>
+
+                <div class="pt-3 border-t border-white/[0.06] space-y-3">
+                    <div>
+                        <div class="text-xs font-semibold text-white">Badge Kartu Produk</div>
+                        <div class="text-[11px] text-ink-400">Atur badge yang tampil di kartu katalog. Harga box & hemat dihitung otomatis dari data produk.</div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2">
+                        @foreach([
+                            'kualitas' => 'Grade Kualitas',
+                            'kondisi' => 'Kondisi',
+                            'stok' => 'Ketersediaan Stok',
+                            'tier' => 'Harga Tier Member',
+                            'garansi' => 'Garansi',
+                            'kompatibilitas' => 'Kompatibilitas HP',
+                            'diskon' => 'Diskon (%)',
+                            'box_price' => 'Harga per Box',
+                            'box_saving' => 'Nominal Hemat Box',
+                        ] as $badgeKey => $badgeLabel)
+                            <label class="flex items-center gap-2 text-xs text-ink-300 cursor-pointer">
+                                <input type="checkbox" wire:model.live="badgeForm.{{ $badgeKey }}" class="rounded border-white/20 text-up-primary focus:ring-0">
+                                <span>{{ $badgeLabel }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/10">
+                        <span class="text-xs text-ink-300 flex-1">Teks badge garansi</span>
+                        <input type="text" wire:model.live="badgeForm.garansi_text" maxlength="28" placeholder="Garansi Toko"
+                               class="w-48 px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white text-xs focus:outline-none focus:border-up-primary">
+                    </label>
+                </div>
             </x-prism.glass-card>
         </div>
 
