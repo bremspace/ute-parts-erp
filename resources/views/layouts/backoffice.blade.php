@@ -382,7 +382,7 @@
                             $subLinkClass = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors';
                             $subLinkIdle = 'text-ink-400 hover:text-ink-900 hover:bg-black/5 dark:hover:text-white dark:hover:bg-white/5';
                             $subLinkActive = 'bg-up-primary text-white font-semibold';
-                            $isCrmPelanggan = request()->is('app/crm') || request()->is('app/crm/pelanggan') || request()->is('app/crm/tier') || request()->is('app/crm/broadcast');
+                            $isCrmPelanggan = request()->is('app/crm') || request()->is('app/crm/pelanggan') || request()->is('app/crm/tier') || request()->is('app/crm/broadcast') || request()->is('app/crm/voucher');
                             $isCrmLeads = request()->is('app/crm/leads*') || request()->is('app/reseller*') || request()->is('app/crm/reseller*');
                         @endphp
 
@@ -396,6 +396,9 @@
                                 <a href="/app/crm/pelanggan" class="{{ $subLinkClass }} {{ request()->is('app/crm') || request()->is('app/crm/pelanggan') ? $subLinkActive : $subLinkIdle }}">Pelanggan &amp; Member</a>
                                 <a href="/app/crm/tier" class="{{ $subLinkClass }} {{ request()->is('app/crm/tier') ? $subLinkActive : $subLinkIdle }}">Tier Loyalty &amp; Poin</a>
                                 <a href="/app/crm/broadcast" class="{{ $subLinkClass }} {{ request()->is('app/crm/broadcast') ? $subLinkActive : $subLinkIdle }}">Riwayat Broadcast</a>
+                                @can('voucher.view')
+                                <a href="/app/crm/voucher" class="{{ $subLinkClass }} {{ request()->is('app/crm/voucher') ? $subLinkActive : $subLinkIdle }}">Voucher &amp; Promo</a>
+                                @endcan
                             </div>
                         </div>
                         @endcan

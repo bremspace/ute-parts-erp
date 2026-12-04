@@ -10,6 +10,7 @@ use App\Modules\Akunting\Livewire\AkuntingDashboard;
 use App\Modules\Akunting\Livewire\AsetRegister;
 use App\Modules\Akunting\Livewire\LaporanPajak;
 use App\Modules\Akunting\Services\PajakService;
+use App\Modules\Crm\Controllers\PublicVoucherController;
 use App\Modules\Crm\Livewire\CrmDashboard;
 use App\Modules\Crm\Livewire\LeadKanban;
 use App\Modules\Crm\Models\Pelanggan;
@@ -90,6 +91,12 @@ use Illuminate\Validation\ValidationException;
 
 // ===== Zona Marketplace (public storefront, light mode) =====
 Route::get('/', fn () => redirect('/shop'));
+
+// Landing Page Publik Voucher Promo & Lead Capture
+Route::get('/v/{kode}', [PublicVoucherController::class, 'show'])->name('voucher.public');
+Route::post('/v/{kode}/claim-lead', [PublicVoucherController::class, 'claimLead'])
+    ->middleware('throttle:10,1')
+    ->name('voucher.claim-lead');
 Route::get('/dashboard', fn () => redirect('/app/dashboard'));
 Route::get('/shop', ShopPage::class)->middleware('public.cloud')->name('shop');
 Route::get('/shop/tipe/{hpModel}', ShopPage::class)->middleware('public.cloud')->name('shop.tipe');
@@ -1270,7 +1277,7 @@ Route::prefix('app')->middleware(['auth', 'setup.completed', 'cabang.selected'])
     Route::get('/crm', CrmDashboard::class)->name('crm')->middleware('permission:crm.view');
     Route::get('/crm/{tab}', CrmDashboard::class)
         ->name('crm.tab')
-        ->whereIn('tab', ['pelanggan', 'tier', 'broadcast'])
+        ->whereIn('tab', ['pelanggan', 'tier', 'broadcast', 'voucher'])
         ->middleware('permission:crm.view');
 
     // Lead Pipeline Kanban — [F2-1] wajib permission crm.view

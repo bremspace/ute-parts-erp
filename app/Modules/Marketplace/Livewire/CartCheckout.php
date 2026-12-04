@@ -2,6 +2,7 @@
 
 namespace App\Modules\Marketplace\Livewire;
 
+use App\Modules\Crm\Services\VoucherService;
 use App\Modules\Marketplace\Services\BiteshipService;
 use App\Modules\Marketplace\Services\CartService;
 use App\Modules\Marketplace\Services\OrderService;
@@ -82,6 +83,12 @@ class CartCheckout extends Component
 
     public string $cartSearch = '';
 
+    public string $voucherInput = '';
+
+    public string $voucherKodeAktif = '';
+
+    public float $diskonVoucher = 0.0;
+
     /** Daftar produk cepat: 5 per muat, bisa di-scroll terus (infinite). */
     public int $quickLimit = 5;
 
@@ -107,6 +114,74 @@ class CartCheckout extends Component
         }
 
         $this->loadMoreQuickProducts();
+
+        $pendingVoucher = (string) (request()->query('voucher') ?: session('pending_voucher_code', ''));
+        if ($pendingVoucher !== '' && ! empty($this->cart)) {
+            $this->voucherInput = $pendingVoucher;
+            $this->terapkanVoucher();
+        }
+    }
+
+    public function terapkanVoucher(): void
+    {
+        $kode = trim($this->voucherInput);
+        if ($kode === '') {
+            $this->dispatch('alert', ['type' => 'warning', 'message' => 'Masukkan kode voucher terlebih dahulu.']);
+
+            return;
+        }
+
+        $customer = auth('customer')->user();
+        if (! $customer) {
+            $this->dispatch('alert', ['type' => 'warning', 'message' => 'Silakan login terlebih dahulu untuk memakai voucher di Marketplace.']);
+
+            return;
+        }
+
+        $items = [];
+        $hasTierDiscount = false;
+        foreach ($this->cart as $it) {
+            $produk = Produk::find($it['produk_id']);
+            $qty = (int) ($it['qty'] ?? 1);
+            $harga = (float) ($it['harga'] ?? 0);
+            $items[] = [
+                'produk_id' => (int) $it['produk_id'],
+                'kategori_id' => $produk?->kategori_id,
+                'subtotal' => round($harga * $qty, 2),
+            ];
+            if (! empty($it['harga_retail']) && (float) $it['harga_retail'] > $harga) {
+                $hasTierDiscount = true;
+            }
+        }
+
+        $res = app(VoucherService::class)->validateAndCalculate($kode, [
+            'kanal' => 'marketplace',
+            'cabang_id' => $this->selectedCabangId,
+            'pelanggan_id' => $customer->id,
+            'items' => $items,
+            'subtotal' => (float) $this->subtotal,
+            'has_tier_discount' => $hasTierDiscount,
+            'has_partai_discount' => $this->diskonPartai > 0,
+        ]);
+
+        if (! $res['valid']) {
+            $this->dispatch('alert', ['type' => 'error', 'message' => $res['message']]);
+
+            return;
+        }
+
+        $this->voucherKodeAktif = $res['code']->kode;
+        $this->voucherInput = $res['code']->kode;
+        $this->diskonVoucher = (float) $res['nilai_diskon'];
+        $this->dispatch('alert', ['type' => 'success', 'message' => $res['message']]);
+    }
+
+    public function hapusVoucher(): void
+    {
+        $this->voucherInput = '';
+        $this->voucherKodeAktif = '';
+        $this->diskonVoucher = 0.0;
+        session()->forget('pending_voucher_code');
     }
 
     /** Ambil tarif sameday (Gojek/Grab) dari Biteship memakai koordinat cabang asli. */
@@ -603,7 +678,8 @@ class CartCheckout extends Component
                 $this->selectedCabangId,
                 $this->metodeAmbil,
                 $this->catatan,
-                $shippingData
+                $shippingData,
+                $this->voucherKodeAktif ?: null
             );
 
             // Simpan titik lokasi konsumen untuk transaksi berikutnya bila kolom tersedia.
@@ -612,6 +688,7 @@ class CartCheckout extends Component
             }
 
             app(CartService::class)->kosongkan();
+            $this->hapusVoucher();
             $this->dispatch('cart-updated', count: 0);
 
             $this->orderNo = $order->no_transaksi;
@@ -625,8 +702,9 @@ class CartCheckout extends Component
 
     public function getPajakPreviewProperty(): array
     {
+        $diskonTotal = $this->diskonPartai + $this->diskonVoucher;
         if (! $this->selectedCabangId) {
-            $dpp = max(0.0, $this->subtotal - $this->diskonPartai);
+            $dpp = max(0.0, $this->subtotal - $diskonTotal);
 
             return [
                 'enabled' => false,
@@ -637,7 +715,7 @@ class CartCheckout extends Component
             ];
         }
 
-        return app(OrderService::class)->previewPajak($this->selectedCabangId, $this->subtotal, $this->diskonPartai);
+        return app(OrderService::class)->previewPajak($this->selectedCabangId, $this->subtotal, $diskonTotal);
     }
 
     public function render()
@@ -652,6 +730,8 @@ class CartCheckout extends Component
             'potensiKomisi' => $this->potensiKomisi,
             'partaiInfo' => $this->partaiInfo,
             'diskonPartai' => $this->diskonPartai,
+            'voucherKodeAktif' => $this->voucherKodeAktif,
+            'diskonVoucher' => $this->diskonVoucher,
             'pajakPreview' => $this->pajakPreview,
             'jumlahItem' => $this->jumlahItem,
             'rekomendasi' => $this->rekomendasi,

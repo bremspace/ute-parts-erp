@@ -16,6 +16,7 @@ use App\Modules\Notifikasi\Services\WaTemplateService;
 use App\Modules\Pos\Jobs\PrintThermalJob;
 use App\Modules\Pos\Livewire\Concerns\ManagesHoldTransactions;
 use App\Modules\Pos\Livewire\Concerns\ManagesKasLaci;
+use App\Modules\Pos\Livewire\Concerns\ManagesVoucherPos;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Pos\Services\HargaFleksibelService;
 use App\Modules\Pos\Services\KasSesiState;
@@ -59,6 +60,7 @@ class PosKasir extends Component
 {
     use ManagesHoldTransactions;
     use ManagesKasLaci;
+    use ManagesVoucherPos;
     use ParsesNominal;
     use PunyaRiwayatAktivitas;
 
@@ -450,6 +452,9 @@ class PosKasir extends Component
             'diskonPartai' => $this->diskonPartai,
             'diskonPartaiPersen' => $this->diskonPartaiPersen,
             'alasanPartai' => $this->alasanPartai,
+            'voucherKodeAktif' => $this->voucherKodeAktif,
+            'voucherKlaimNama' => $this->voucherKlaimNama,
+            'voucherKlaimTelepon' => $this->voucherKlaimTelepon,
             'showPaymentModal' => $this->showPaymentModal,
             'metodeBayar' => $this->metodeBayar,
             'jumlahBayar' => $this->jumlahBayar,
@@ -500,6 +505,11 @@ class PosKasir extends Component
         $this->diskonPartai = (float) ($draft['diskonPartai'] ?? 0);
         $this->diskonPartaiPersen = (float) ($draft['diskonPartaiPersen'] ?? 0);
         $this->alasanPartai = $draft['alasanPartai'] ?? '';
+        $this->voucherKodeAktif = (string) ($draft['voucherKodeAktif'] ?? '');
+        $this->voucherKodeInput = $this->voucherKodeAktif;
+        $this->voucherKlaimNama = (string) ($draft['voucherKlaimNama'] ?? '');
+        $this->voucherKlaimTelepon = (string) ($draft['voucherKlaimTelepon'] ?? '');
+        $this->revalidasiVoucherAktif();
 
         if (! empty($draft['showPaymentModal'])) {
             $this->showPaymentModal = true;
@@ -941,6 +951,7 @@ class PosKasir extends Component
             $this->diskonTierTotal
             + $this->getPotonganKemasanProperty()
             + (float) $this->diskonPartai
+            + (float) $this->diskonVoucher
             + (float) $this->diskonPoin
             + (float) $this->diskonTotal
         );
@@ -993,11 +1004,13 @@ class PosKasir extends Component
      */
     private function recalcPajak(): void
     {
+        $this->revalidasiVoucherAktif();
+
         // Pastikan poin ditukar tidak melebihi sisa tagihan belanja dan cap SSOT persentase maksimal
         if ($this->poinDitukar > 0) {
             $saldo = (int) ($this->customer?->poin_loyalty ?? 0);
             $konversi = app(PelangganService::class)->nilaiTukarPoinPelanggan($this->customer);
-            $diskonSebelumPoin = $this->diskonNominal + $this->diskonPartai;
+            $diskonSebelumPoin = $this->diskonNominal + $this->diskonPartai + $this->diskonVoucher;
             if ($this->diskonPersen > 0) {
                 $diskonSebelumPoin += round(($this->subtotal * $this->diskonPersen) / 100, 2);
             }
@@ -1399,6 +1412,14 @@ class PosKasir extends Component
             }
 
             $this->search = '';
+
+            return;
+        }
+
+        $voucherHit = $resolver->resolveVoucher($raw);
+        if ($voucherHit['found']) {
+            $this->search = '';
+            $this->terapkanVoucher($voucherHit['kode']);
 
             return;
         }
@@ -2002,6 +2023,7 @@ class PosKasir extends Component
         $this->diskonPartai = 0.0;
         $this->diskonPartaiPersen = 0.0;
         $this->alasanPartai = '';
+        $this->resetVoucherState();
         $this->pajakNominal = 0.0;
         $this->dpp = 0.0;
         $this->ppnPersen = 0.0;
@@ -2822,6 +2844,9 @@ class PosKasir extends Component
                     'diskon_poin' => (float) $this->diskonPoin,
                     'poin_ditukar' => (int) $this->poinDitukar,
                     'diskon_partai' => (float) $this->diskonPartai,
+                    'voucher_kode' => $this->voucherKodeAktif ?: null,
+                    'voucher_klaim_nama' => $this->voucherKlaimNama ?: null,
+                    'voucher_klaim_telepon' => $this->voucherKlaimTelepon ?: null,
                     'mode_reward_mitra' => $this->modeRewardMitra,
                     'komisi_mitra_nominal' => $totalKomisiMitra,
                     'dpp' => (float) $this->dpp,
@@ -2877,7 +2902,8 @@ class PosKasir extends Component
                 if ($this->diskonPersen > 0) {
                     $diskonKasirLangsung += round(($this->subtotal * $this->diskonPersen) / 100, 2);
                 }
-                $hematTotal = $diskonTierStruk + $diskonBoxStruk + $this->diskonPartai + $this->diskonPoin + $diskonKasirLangsung;
+                $diskonVoucherStruk = (float) ($transaksi->diskon_voucher ?? 0);
+                $hematTotal = $diskonTierStruk + $diskonBoxStruk + $this->diskonPartai + $diskonVoucherStruk + $this->diskonPoin + $diskonKasirLangsung;
 
                 $isPiutang = in_array(strtolower($this->metodeBayar), ['piutang', 'kasbon']);
                 $jatuhTempoTgl = $isPiutang ? now()->addDays(30)->format('d/m/Y') : null;
@@ -2897,6 +2923,8 @@ class PosKasir extends Component
                     'diskon_partai' => $this->diskonPartai,
                     'diskon_partai_persen' => $this->diskonPartaiPersen,
                     'alasan_partai' => $this->alasanPartai,
+                    'diskon_voucher' => $diskonVoucherStruk,
+                    'voucher' => $transaksi->voucher_kode ? "{$transaksi->voucher_kode} (-Rp ".number_format($diskonVoucherStruk, 0, ',', '.').')' : null,
                     'mode_reward_mitra' => $this->modeRewardMitra,
                     'komisi_mitra_nominal' => $totalKomisiMitra,
                     'items' => $itemsReceipt,

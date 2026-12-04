@@ -4,6 +4,7 @@ namespace App\Modules\Crm\Services;
 
 use App\Modules\Crm\Models\KampanyeBroadcast;
 use App\Modules\Crm\Models\Pelanggan;
+use App\Modules\Crm\Models\VoucherCode;
 use App\Modules\Notifikasi\Models\NotifikasiKeluar;
 use App\Modules\Notifikasi\Services\NotificationService;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,6 +28,9 @@ class BroadcastService
         'belum_belanja_hari',
         'birthday_month',
         'birthday_day',
+        'cabang_id',
+        'tipe_konsumen',
+        'belum_pernah_belanja',
     ];
 
     public function __construct(
@@ -88,6 +92,22 @@ class BroadcastService
                         $target->whereDay('tanggal_lahir', (int) $seg['nilai']);
                     }
                     break;
+                case 'cabang_id':
+                    if (! empty($seg['nilai'])) {
+                        $target->where('cabang_id', (int) $seg['nilai']);
+                    }
+                    break;
+                case 'tipe_konsumen':
+                    if (! empty($seg['nilai'])) {
+                        $target->where('tipe_konsumen', (string) $seg['nilai']);
+                    }
+                    break;
+                case 'belum_pernah_belanja':
+                    $target->whereDoesntHave(
+                        'transaksi',
+                        fn ($q) => $q->whereIn('status', ['selesai', 'lunas'])
+                    );
+                    break;
             }
         }
 
@@ -108,6 +128,17 @@ class BroadcastService
             return $kampanye;
         }
 
+        $kampanye->loadMissing('voucherCampaign');
+        $voucherCampaign = $kampanye->voucherCampaign;
+        $nilaiVoucherText = '';
+        $expiredVoucherText = '';
+        if ($voucherCampaign) {
+            $nilaiVoucherText = $voucherCampaign->tipe_potongan === 'persen'
+                ? rtrim(rtrim(number_format((float) $voucherCampaign->nilai_potongan, 2, '.', ''), '0'), '.').'%'
+                : 'Rp '.number_format((float) $voucherCampaign->nilai_potongan, 0, ',', '.');
+            $expiredVoucherText = $voucherCampaign->berakhir_at?->format('d/m/Y') ?? '-';
+        }
+
         $targets = $this->resolveTarget($kampanye);
         $totalTarget = 0;
         $terkirim = 0;
@@ -116,15 +147,54 @@ class BroadcastService
         // Jangan get() seluruh pelanggan: query difilter di SQL, lalu outbox ditulis per chunk.
         $targets->chunkById(100, function (Collection $pelangganList) use (
             $kampanye,
+            $voucherCampaign,
+            $nilaiVoucherText,
+            $expiredVoucherText,
             &$totalTarget,
             &$terkirim,
             &$gagal
         ): void {
             foreach ($pelangganList as $pelanggan) {
                 $totalTarget++;
+                $kodeVoucher = '';
+                $linkVoucher = '';
+
+                if ($voucherCampaign) {
+                    if ($voucherCampaign->mode_kode === 'unique_batch') {
+                        $assigned = VoucherCode::where('voucher_campaign_id', $voucherCampaign->id)
+                            ->where('status', 'aktif')
+                            ->where('assigned_pelanggan_id', $pelanggan->id)
+                            ->first();
+                        if (! $assigned) {
+                            $assigned = VoucherCode::where('voucher_campaign_id', $voucherCampaign->id)
+                                ->where('status', 'aktif')
+                                ->whereNull('assigned_pelanggan_id')
+                                ->where('terpakai_count', 0)
+                                ->first();
+                            if ($assigned) {
+                                $assigned->update(['assigned_pelanggan_id' => $pelanggan->id]);
+                            }
+                        }
+                        $kodeVoucher = $assigned?->kode ?? '';
+                    } else {
+                        $kodeVoucher = (string) ($voucherCampaign->kode_utama ?? '');
+                    }
+
+                    if ($kodeVoucher !== '') {
+                        $linkVoucher = url('/v/'.$kodeVoucher);
+                    }
+                }
+
                 $konten = str_replace(
-                    ['{nama}', '{tier}'],
-                    [$pelanggan->nama, $pelanggan->tierMembership?->nama ?? 'Member'],
+                    ['{nama}', '{tier}', '{kode_voucher}', '{nilai_voucher}', '{expired_voucher}', '{link_voucher}'],
+                    [
+                        $pelanggan->nama,
+                        $pelanggan->tierMembership?->nama ?? 'Member',
+                        $kodeVoucher,
+                        $nilaiVoucherText,
+                        $expiredVoucherText,
+                        $linkVoucher,
+                    ],
                     $kampanye->pesan
                 );
 
@@ -140,6 +210,9 @@ class BroadcastService
                         'kampanye_id' => $kampanye->id,
                         'audience' => 'pelanggan',
                     ];
+                    if ($kodeVoucher !== '') {
+                        $payload['kode_voucher'] = $kodeVoucher;
+                    }
 
                     // Broadcast WA tetap memakai pesan kampanye, tetapi dapat
                     // dimatikan/dibungkus lewat template global `broadcast`.
@@ -150,6 +223,10 @@ class BroadcastService
                             'nama' => $pelanggan->nama,
                             'tier' => $pelanggan->tierMembership?->nama ?? 'Member',
                             'pesan' => $konten,
+                            'kode_voucher' => $kodeVoucher,
+                            'nilai_voucher' => $nilaiVoucherText,
+                            'expired_voucher' => $expiredVoucherText,
+                            'link_voucher' => $linkVoucher,
                         ];
                     }
 

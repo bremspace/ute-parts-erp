@@ -9,6 +9,7 @@ use App\Modules\Akunting\Services\JurnalService;
 use App\Modules\Akunting\Services\PajakService;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Services\PelangganService;
+use App\Modules\Crm\Services\VoucherService;
 use App\Modules\Hr\Services\BagiHasilService;
 use App\Modules\Notifikasi\Services\NotificationService;
 use App\Modules\Pos\Models\HargaTier;
@@ -1464,9 +1465,9 @@ class ServisService
     /**
      * [T-12] Pelunasan pembayaran servis.
      */
-    public function bayar(TiketServis $tiket, string $metodePembayaran, User $user, ?string $catatan = null, ?array $splitDetail = null, ?int $transaksiId = null, ?float $jumlahBayar = null): TiketServis
+    public function bayar(TiketServis $tiket, string $metodePembayaran, User $user, ?string $catatan = null, ?array $splitDetail = null, ?int $transaksiId = null, ?float $jumlahBayar = null, ?string $voucherKodePromo = null): TiketServis
     {
-        return DB::transaction(function () use ($tiket, $metodePembayaran, $user, $catatan, $splitDetail, $transaksiId, $jumlahBayar) {
+        return DB::transaction(function () use ($tiket, $metodePembayaran, $user, $catatan, $splitDetail, $transaksiId, $jumlahBayar, $voucherKodePromo) {
             $tiket = TiketServis::whereKey($tiket->id)->lockForUpdate()->firstOrFail();
 
             if (! in_array($tiket->status, ['selesai', 'diambil'], true)) {
@@ -1510,7 +1511,28 @@ class ServisService
             // 'sebagian' padahal buku besar sudah nol.
             $piutang = ($tiket->pelanggan_id && Schema::hasTable('piutang')) ? $this->piutangServis($tiket) : null;
             $sudahDibayar = $piutang ? round((float) $piutang->jumlah_dibayar, 2) : 0.0;
-            $sisaTagihan = round(max(0.0, $totalTagihan - $sudahDibayar), 2);
+            $sisaTagihan = round(max(0.0, $totalTagihan - $sudahDibayar - (float) ($tiket->diskon_voucher_promo ?? 0)), 2);
+
+            if ($voucherKodePromo !== null && trim($voucherKodePromo) !== '' && ! $tiket->promo_voucher_code_id) {
+                $redemption = app(VoucherService::class)->claimImmediate($voucherKodePromo, [
+                    'kanal' => 'servis',
+                    'tiket_servis_id' => $tiket->id,
+                    'cabang_id' => $tiket->cabang_id,
+                    'pelanggan_id' => $tiket->pelanggan_id,
+                    'klaim_nama' => $tiket->nama_pelanggan,
+                    'klaim_telepon' => $tiket->telepon_pelanggan,
+                    'kasir_id' => $user->id,
+                    'subtotal' => $sisaTagihan,
+                ]);
+
+                $tiket->update([
+                    'promo_voucher_code_id' => $redemption->voucher_code_id,
+                    'promo_voucher_kode' => $redemption->kode_dipakai,
+                    'diskon_voucher_promo' => $redemption->nilai_diskon,
+                ]);
+
+                $sisaTagihan = round(max(0.0, $sisaTagihan - (float) $redemption->nilai_diskon), 2);
+            }
 
             // [fail-closed] Bila pemanggil menyertakan uang yang benar-benar
             // diterima (POS/API), nominal itu WAJIB sama dengan sisa tagihan —
@@ -2003,7 +2025,7 @@ class ServisService
             }
         }
 
-        return round(max(0.0, $totalTagihan - $sudahDibayar), 2);
+        return round(max(0.0, $totalTagihan - $sudahDibayar - (float) ($tiket->diskon_voucher_promo ?? 0)), 2);
     }
 
     /**

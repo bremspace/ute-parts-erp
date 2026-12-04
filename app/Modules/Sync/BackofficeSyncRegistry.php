@@ -23,6 +23,9 @@ use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Models\PelangganKodeAktivasi;
 use App\Modules\Crm\Models\PelangganPoinLog;
 use App\Modules\Crm\Models\TierMembership;
+use App\Modules\Crm\Models\VoucherCampaign;
+use App\Modules\Crm\Models\VoucherCode;
+use App\Modules\Crm\Models\VoucherRedemption;
 use App\Modules\Hr\Models\AbsensiLog;
 use App\Modules\Hr\Models\BagiHasil;
 use App\Modules\Hr\Models\BagiHasilPeriode;
@@ -300,6 +303,17 @@ final class BackofficeSyncRegistry
             'vouchers' => [
                 'model' => Voucher::class,
                 'unique' => [['kode']],
+            ],
+            'voucher_campaigns' => [
+                'model' => VoucherCampaign::class,
+                'unique' => [['kode_utama']],
+            ],
+            'voucher_codes' => [
+                'model' => VoucherCode::class,
+                'unique' => [['kode']],
+            ],
+            'voucher_redemptions' => [
+                'model' => VoucherRedemption::class,
             ],
 
             // HR & Bagi Hasil
@@ -669,6 +683,8 @@ final class BackofficeSyncRegistry
             AkunCOA::class => ['kode'],
             JurnalHeader::class => ['no_jurnal'],
             Voucher::class => ['kode'],
+            VoucherCampaign::class => ['kode_utama'],
+            VoucherCode::class => ['kode'],
             User::class => ['email'],
             default => [],
         };

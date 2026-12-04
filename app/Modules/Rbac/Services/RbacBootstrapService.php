@@ -35,6 +35,9 @@ class RbacBootstrapService
             // CRM
             'crm.view', 'crm.create', 'crm.edit', 'crm.delete', 'crm.broadcast',
 
+            // VOUCHER & PROMO
+            'voucher.view', 'voucher.create', 'voucher.edit', 'voucher.delete', 'voucher.approve',
+
             // TIER & RESELLER
             'tier.manage',
             'reseller.view', 'reseller.manage',
@@ -95,6 +98,7 @@ class RbacBootstrapService
                 'wms.view', 'wms.transfer', 'wms.opname', 'wms.approve-opname', 'wms.receive-po',
                 'servis.view', 'servis.create', 'servis.update-status', 'servis.payment', 'servis.input-sparepart', 'servis.approve-estimasi', 'servis.override-status', 'servis.manage',
                 'crm.view',
+                'voucher.view', 'voucher.create', 'voucher.edit',
                 'laporan.cabang',
                 'approve-workflow',
                 'lihat-audit-log',
@@ -126,6 +130,7 @@ class RbacBootstrapService
 
             'finance' => [
                 'akunting.view', 'akunting.create', 'akunting.edit', 'akunting.approve',
+                'voucher.view',
                 'piutang.view', 'piutang.manage',
                 'utang.view', 'utang.manage',
                 'komisi.approve',
@@ -144,6 +149,7 @@ class RbacBootstrapService
 
             'marketing' => [
                 'crm.view', 'crm.create', 'crm.edit', 'crm.delete', 'crm.broadcast',
+                'voucher.view', 'voucher.create', 'voucher.edit', 'voucher.delete',
                 'tier.manage',
                 'reseller.view',
                 'servis.view',

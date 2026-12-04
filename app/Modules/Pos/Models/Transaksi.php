@@ -25,6 +25,7 @@ use Spatie\Activitylog\Support\LogOptions;
 #[Fillable([
     'no_transaksi', 'cabang_id', 'kasir_id', 'pelanggan_id', 'tiket_servis_id', 'gudang_id',
     'sumber', 'subtotal', 'diskon_persen', 'diskon_nominal', 'diskon_poin', 'poin_ditukar', 'diskon_partai',
+    'voucher_campaign_id', 'voucher_code_id', 'voucher_kode', 'diskon_voucher',
     'mode_reward_mitra', 'komisi_mitra_nominal', 'dpp', 'pajak_nominal', 'ppn_nominal',
     'total_akhir', 'metode_bayar', 'jumlah_bayar', 'kembalian', 'split_detail',
     'status', 'catatan',
@@ -60,6 +61,7 @@ class Transaksi extends Model
         'diskon_poin' => 'decimal:2',
         'poin_ditukar' => 'integer',
         'diskon_partai' => 'decimal:2',
+        'diskon_voucher' => 'decimal:2',
         'komisi_mitra_nominal' => 'decimal:2',
         'dpp' => 'decimal:2',
         'pajak_nominal' => 'decimal:2',

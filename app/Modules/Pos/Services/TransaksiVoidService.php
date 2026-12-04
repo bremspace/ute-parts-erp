@@ -10,6 +10,7 @@ use App\Modules\Akunting\Services\JurnalService;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Crm\Services\TierService;
+use App\Modules\Crm\Services\VoucherService;
 use App\Modules\Pos\Models\ReturnPenjualan;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Rbac\Services\TransactionActivityLogService;
@@ -234,6 +235,11 @@ class TransaksiVoidService
 
                     $tierService->recalcSatu($pelanggan);
                 }
+            }
+
+            // 5b. Batalkan Redemption Voucher Promo (kembalikan kuota kampanye & kode)
+            if ($transaksi->voucher_campaign_id || $transaksi->voucher_code_id) {
+                app(VoucherService::class)->releaseByTransaksi($transaksi->id, 'dibatalkan');
             }
 
             // 6. Update Status Transaksi menjadi 'void'

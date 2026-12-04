@@ -4,7 +4,10 @@ namespace App\Modules\Marketplace\Livewire;
 
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Models\TierMembership;
+use App\Modules\Crm\Models\VoucherCampaign;
+use App\Modules\Crm\Models\VoucherCode;
 use App\Modules\Crm\Services\PelangganService;
+use App\Modules\Crm\Services\VoucherService;
 use App\Modules\Marketplace\Models\PelangganDeviceSession;
 use App\Modules\Marketplace\Services\PaymentBrandService;
 use App\Modules\Marketplace\Support\HargaTampilan;
@@ -13,6 +16,7 @@ use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Rbac\Services\SessionManagementService;
 use App\Modules\Servis\Models\TiketServis;
+use App\Modules\Wms\Services\QrCodeService;
 use App\Support\NomorTeleponIndonesia;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
@@ -36,6 +40,7 @@ use Livewire\WithFileUploads;
  * @property-read mixed $downlines
  * @property-read mixed $tiers
  * @property-read array<string, mixed> $membershipInfo
+ * @property-read Collection<int, array<string, mixed>> $vouchers
  */
 class CustomerAccount extends Component
 {
@@ -83,6 +88,12 @@ class CustomerAccount extends Component
     public ?int $selectedOrderId = null;
 
     public bool $showOrderDetailModal = false;
+
+    public bool $showVoucherQrModal = false;
+
+    public string $selectedVoucherKode = '';
+
+    public string $selectedVoucherQrSvg = '';
 
     public function mount(?string $tab = null): void
     {
@@ -592,6 +603,56 @@ class CustomerAccount extends Component
         $this->dispatch('alert', ['type' => 'success', 'message' => 'Kata sandi akun Anda berhasil diperbarui.']);
     }
 
+    public function bukaQrVoucher(string $kode): void
+    {
+        $this->selectedVoucherKode = $kode;
+        $this->selectedVoucherQrSvg = app(QrCodeService::class)->generateSvg(
+            app(VoucherService::class)->qrPayload($kode),
+            200,
+            4
+        );
+        $this->showVoucherQrModal = true;
+    }
+
+    public function getVouchersProperty(): Collection
+    {
+        $customer = auth('customer')->user();
+        if (! $customer || ! Schema::hasTable('voucher_codes') || ! Schema::hasTable('voucher_campaigns')) {
+            return collect();
+        }
+
+        $personal = VoucherCode::with('campaign')
+            ->where('assigned_pelanggan_id', $customer->id)
+            ->where('status', 'aktif')
+            ->whereHas('campaign', fn ($q) => $q->where('status', 'aktif')->where('berakhir_at', '>=', now()))
+            ->get();
+
+        $publik = VoucherCampaign::where('status', 'aktif')
+            ->where('mode_kode', 'single_public')
+            ->where('berakhir_at', '>=', now())
+            ->whereIn('target_audiens', ['semua', 'member_only'])
+            ->limit(6)
+            ->get();
+
+        return $personal->map(fn ($vc) => [
+            'kode' => $vc->kode,
+            'nama' => $vc->campaign?->nama ?? 'Voucher Spesial',
+            'potongan' => $vc->campaign?->tipe_potongan === 'persen'
+                ? rtrim(rtrim(number_format((float) $vc->campaign->nilai_potongan, 2, '.', ''), '0'), '.').'%'
+                : 'Rp '.number_format((float) ($vc->campaign?->nilai_potongan ?? 0), 0, ',', '.'),
+            'berakhir' => $vc->campaign?->berakhir_at?->format('d M Y') ?? '-',
+            'personal' => true,
+        ])->concat($publik->map(fn ($c) => [
+            'kode' => (string) $c->kode_utama,
+            'nama' => $c->nama,
+            'potongan' => $c->tipe_potongan === 'persen'
+                ? rtrim(rtrim(number_format((float) $c->nilai_potongan, 2, '.', ''), '0'), '.').'%'
+                : 'Rp '.number_format((float) $c->nilai_potongan, 0, ',', '.'),
+            'berakhir' => $c->berakhir_at?->format('d M Y') ?? '-',
+            'personal' => false,
+        ]))->values();
+    }
+
     /**
      * Data coret/potongan item pada rincian pesanan.
      */
@@ -625,6 +686,7 @@ class CustomerAccount extends Component
             'downlines' => $this->downlines,
             'perangkat' => $this->activeTab === 'sesi' ? $this->perangkat : collect(),
             'membershipInfo' => $this->activeTab === 'membership' ? $this->membershipInfo : [],
+            'vouchers' => $this->activeTab === 'membership' ? $this->vouchers : collect(),
             'paymentBrand' => app(PaymentBrandService::class)->info(),
         ])->layout('layouts.marketplace', ['title' => 'Akun Saya']);
     }

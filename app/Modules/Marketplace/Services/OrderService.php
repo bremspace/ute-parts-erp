@@ -5,6 +5,7 @@ namespace App\Modules\Marketplace\Services;
 use App\Modules\Akunting\Services\PajakService;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Services\PartaiPricingService;
+use App\Modules\Crm\Services\VoucherService;
 use App\Modules\Marketplace\Models\Pengiriman;
 use App\Modules\Notifikasi\Services\NotificationService;
 use App\Modules\Pos\Models\Transaksi;
@@ -47,9 +48,10 @@ class OrderService
         int $cabangId,
         string $metodeAmbil,
         ?string $catatan = null,
-        array $shippingData = []
+        array $shippingData = [],
+        ?string $voucherKode = null
     ): Transaksi {
-        return DB::transaction(function () use ($pelanggan, $items, $cabangId, $metodeAmbil, $catatan, $shippingData) {
+        return DB::transaction(function () use ($pelanggan, $items, $cabangId, $metodeAmbil, $catatan, $shippingData, $voucherKode) {
             $noTransaksi = app(TransaksiSequenceService::class)->generateNoTransaksi($cabangId, 'MP');
 
             $subtotal = 0.0;
@@ -268,10 +270,46 @@ class OrderService
             $partaiInfo = $partaiService->hitung($rows, $pelanggan);
             $diskonPartai = (float) ($partaiInfo['diskon_nominal'] ?? 0.0);
 
+            $diskonVoucher = 0.0;
+            $voucherCampaignId = null;
+            $voucherCodeId = null;
+            $voucherKodeClean = null;
+            $voucherItems = [];
+            $hasTierDiscount = false;
+
+            if ($voucherKode !== null && trim($voucherKode) !== '') {
+                $voucherItems = array_map(fn ($r) => [
+                    'produk_id' => (int) $r['produk']->id,
+                    'kategori_id' => $r['produk']->kategori_id,
+                    'subtotal' => (float) $r['subtotal'],
+                ], $rows);
+
+                $hasTierDiscount = collect($rows)->contains(fn ($r) => (float) $r['diskon_nominal'] > 0);
+                $voucherService = app(VoucherService::class);
+                $vRes = $voucherService->validateAndCalculate($voucherKode, [
+                    'kanal' => 'marketplace',
+                    'cabang_id' => $cabangId,
+                    'pelanggan_id' => $pelanggan->id,
+                    'items' => $voucherItems,
+                    'subtotal' => $subtotal,
+                    'has_tier_discount' => $hasTierDiscount,
+                    'has_partai_discount' => $diskonPartai > 0,
+                ]);
+
+                if (! $vRes['valid']) {
+                    throw new \Exception($vRes['message']);
+                }
+
+                $diskonVoucher = min(max(0.0, $subtotal - $diskonPartai), (float) $vRes['nilai_diskon']);
+                $voucherCampaignId = $vRes['campaign']->id;
+                $voucherCodeId = $vRes['code']->id;
+                $voucherKodeClean = $vRes['code']->kode;
+            }
+
             // [B-14] PPN per cabang — definisi identik POS: DPP = subtotal - diskon,
             // PPN = DPP × persen, total_akhir = DPP + PPN + ongkir.
             $diskon = 0.0;
-            $diskonHeaderTotal = $diskon + $diskonPartai;
+            $diskonHeaderTotal = $diskon + $diskonPartai + $diskonVoucher;
             $pajak = $this->pajakService->hitungPenjualan($cabangId, $subtotal, $diskonHeaderTotal);
             $ongkir = in_array($metodeAmbil, ['pengiriman', 'sameday'], true)
                 ? (float) ($shippingData['ongkir'] ?? 0)
@@ -293,6 +331,10 @@ class OrderService
                 'diskon_persen' => 0,
                 'diskon_nominal' => $diskon,
                 'diskon_partai' => $diskonPartai,
+                'voucher_campaign_id' => $voucherCampaignId,
+                'voucher_code_id' => $voucherCodeId,
+                'voucher_kode' => $voucherKodeClean,
+                'diskon_voucher' => $diskonVoucher,
                 'mode_reward_mitra' => $modeRewardMitra,
                 'komisi_mitra_nominal' => $totalKomisiMitra,
                 'dpp' => $pajak['dpp'],
@@ -306,6 +348,20 @@ class OrderService
                 'expires_at' => now()->addMinutes((int) config('marketplace.reservation_minutes', 60)),
                 'catatan' => "Order marketplace [ambil: {$metodeAmbil}] ".($catatan ?? ''),
             ]);
+
+            if ($voucherKodeClean !== null) {
+                app(VoucherService::class)->reserveForOrder($voucherKodeClean, [
+                    'kanal' => 'marketplace',
+                    'transaksi_id' => $transaksi->id,
+                    'cabang_id' => $cabangId,
+                    'pelanggan_id' => $pelanggan->id,
+                    'items' => $voucherItems,
+                    'subtotal' => $subtotal,
+                    'has_tier_discount' => $hasTierDiscount,
+                    'has_partai_discount' => $diskonPartai > 0,
+                    'reserved_until' => $transaksi->expires_at,
+                ]);
+            }
 
             foreach ($rows as $row) {
                 // [C1] jumlah = qty SATUAN jual; konversi = faktor ke base;

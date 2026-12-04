@@ -165,6 +165,7 @@ class ReturnPenjualanService
             $trxSubtotal = (float) $transaksiLocked->subtotal;
             $diskonHeader = (float) ($transaksiLocked->diskon_nominal ?? 0)
                 + (float) ($transaksiLocked->diskon_partai ?? 0)
+                + (float) ($transaksiLocked->diskon_voucher ?? 0)
                 + (float) ($transaksiLocked->diskon_poin ?? 0);
             if ((float) ($transaksiLocked->diskon_persen ?? 0) > 0) {
                 $diskonHeader += round($trxSubtotal * (float) $transaksiLocked->diskon_persen / 100, 2);

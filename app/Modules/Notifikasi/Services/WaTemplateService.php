@@ -264,8 +264,17 @@ class WaTemplateService
                 'group' => 'crm',
                 'audience' => 'Pelanggan',
                 'aktif' => true,
-                'variabel' => ['nama', 'tier', 'pesan', 'nama_toko'],
+                'variabel' => ['nama', 'tier', 'pesan', 'kode_voucher', 'nilai_voucher', 'expired_voucher', 'link_voucher', 'nama_toko'],
+                'opsional' => ['kode_voucher', 'nilai_voucher', 'expired_voucher', 'link_voucher'],
                 'default' => '{pesan}',
+            ],
+            'voucher_klaim_lead' => [
+                'label' => 'Simpan voucher promo sosmed (Lead Capture)',
+                'group' => 'crm',
+                'audience' => 'Pelanggan',
+                'aktif' => true,
+                'variabel' => ['nama', 'kode_voucher', 'nilai_voucher', 'expired_voucher', 'link_voucher', 'nama_toko'],
+                'default' => "Halo {nama}!\n\nVoucher promo {nama_toko} Anda siap digunakan:\nKode: *{kode_voucher}*\nPotongan: *{nilai_voucher}*\nBerlaku s/d: {expired_voucher}\n\nTunjukkan QR di link ini ke kasir atau gunakan saat belanja online:\n{link_voucher}",
             ],
             'transaksi_kasir_selesai' => [
                 'label' => 'Struk transaksi kasir selesai',

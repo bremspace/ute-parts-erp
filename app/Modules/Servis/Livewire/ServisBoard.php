@@ -7,6 +7,7 @@ use App\Modules\Akunting\Jobs\ExportLaporanJob;
 use App\Modules\Akunting\Services\ExportLaporanService;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Services\PelangganService;
+use App\Modules\Crm\Services\VoucherService;
 use App\Modules\Notifikasi\Services\CloudWaService;
 use App\Modules\Rbac\Traits\PunyaRiwayatAktivitas;
 use App\Modules\Servis\Models\JenisServis;
@@ -291,6 +292,12 @@ class ServisBoard extends Component
     public bool $showBayarModal = false;
 
     public ?int $bayarTiketId = null;
+
+    public string $bayarVoucherInput = '';
+
+    public string $bayarVoucherKode = '';
+
+    public float $bayarDiskonVoucher = 0.0;
 
     public string $bayarMetode = 'tunai'; // tunai, transfer, qris, kartu
 
@@ -2040,7 +2047,50 @@ class ServisBoard extends Component
         $this->bayarTiketId = $tiketId;
         $this->bayarMetode = 'tunai';
         $this->bayarCatatan = '';
+        $this->bayarVoucherInput = '';
+        $this->bayarVoucherKode = '';
+        $this->bayarDiskonVoucher = 0.0;
         $this->showBayarModal = true;
+    }
+
+    public function terapkanVoucherServis(): void
+    {
+        if (! $this->bayarTiketId) {
+            return;
+        }
+        $tiket = $this->tiketScoped($this->bayarTiketId);
+        $sisa = app(ServisService::class)->getSisaTagihan($tiket);
+
+        $res = app(VoucherService::class)->validateAndCalculate($this->bayarVoucherInput, [
+            'kanal' => 'servis',
+            'cabang_id' => $tiket->cabang_id,
+            'pelanggan_id' => $tiket->pelanggan_id,
+            'klaim_nama' => $tiket->nama_pelanggan,
+            'klaim_telepon' => $tiket->telepon_pelanggan,
+            'subtotal' => $sisa,
+        ]);
+
+        if (! $res['valid']) {
+            $this->dispatch('alert', ['type' => 'error', 'message' => $res['message']]);
+
+            return;
+        }
+
+        $this->bayarVoucherKode = $res['code']->kode;
+        $this->bayarDiskonVoucher = (float) $res['nilai_diskon'];
+        $this->bayarTotalTagihan = round(max(0.0, $sisa - $this->bayarDiskonVoucher), 2);
+        $this->dispatch('alert', ['type' => 'success', 'message' => $res['message']]);
+    }
+
+    public function hapusVoucherServis(): void
+    {
+        $this->bayarVoucherInput = '';
+        $this->bayarVoucherKode = '';
+        $this->bayarDiskonVoucher = 0.0;
+        if ($this->bayarTiketId) {
+            $tiket = $this->tiketScoped($this->bayarTiketId);
+            $this->bayarTotalTagihan = app(ServisService::class)->getSisaTagihan($tiket);
+        }
     }
 
     public function prosesBayar(): void
@@ -2054,7 +2104,8 @@ class ServisBoard extends Component
         $tiket = $this->tiketScoped($this->bayarTiketId);
 
         try {
-            app(ServisService::class)->bayar($tiket, $this->bayarMetode, auth()->user(), $this->bayarCatatan, null, null, app(ServisService::class)->getSisaTagihan($tiket));
+            $sisaBayar = round(max(0.0, app(ServisService::class)->getSisaTagihan($tiket) - $this->bayarDiskonVoucher), 2);
+            app(ServisService::class)->bayar($tiket, $this->bayarMetode, auth()->user(), $this->bayarCatatan, null, null, $sisaBayar, $this->bayarVoucherKode ?: null);
             $this->showBayarModal = false;
             $this->dispatch('alert', ['type' => 'success', 'message' => "Pembayaran servis {$tiket->no_tiket} berhasil dicatat (Lunas)."]);
             $this->bukaStrukServis($tiket->id);
@@ -2095,7 +2146,8 @@ class ServisBoard extends Component
             'subtotal_part' => $rincian['total_part'],
             'subtotal' => $rincian['total'],
             'diskon' => app(ServisService::class)->getGoodwillBerlaku($tiket)
-                + app(ServisService::class)->getDiskonVoucher($tiket),
+                + app(ServisService::class)->getDiskonVoucher($tiket)
+                + (float) ($tiket->diskon_voucher_promo ?? 0),
             'dpp' => $pajakBersih['dpp'],
             'pajak' => $pajakBersih['ppn_nominal'],
             'ppn_persen' => $pajakBersih['ppn_percent'],
@@ -2112,9 +2164,11 @@ class ServisBoard extends Component
             'garansi' => $tiket->garansi ? ($tiket->garansi->durasi_hari.' Hari (s/d '.$tiket->garansi->tanggal_berakhir?->format('d/m/Y').')') : null,
             'komplain' => $tiket->sumber === 'komplain' ? ('Komplain pasca-servis'.($tiket->tiketLama ? ' — asal '.$tiket->tiketLama->no_tiket : '').($tiket->garansi_berlaku ? ' (garansi)' : ' (di luar garansi)')) : null,
             'goodwill' => $tiket->goodwill_approved_at ? ('Goodwill: Rp '.number_format((float) $tiket->goodwill_amount, 0, ',', '.')) : null,
-            'voucher' => app(ServisService::class)->getDiskonVoucher($tiket) > 0
-                ? ('Voucher dipakai: Rp '.number_format(app(ServisService::class)->getDiskonVoucher($tiket), 0, ',', '.'))
-                : null,
+            'voucher' => $tiket->promo_voucher_kode
+                ? ($tiket->promo_voucher_kode.' (-Rp '.number_format((float) $tiket->diskon_voucher_promo, 0, ',', '.').')')
+                : (app(ServisService::class)->getDiskonVoucher($tiket) > 0
+                    ? ('Voucher dipakai: Rp '.number_format(app(ServisService::class)->getDiskonVoucher($tiket), 0, ',', '.'))
+                    : null),
             'cabang' => $cabang?->nama ?? session('cabang_nama') ?? null,
         ];
 

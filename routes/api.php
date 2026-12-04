@@ -7,6 +7,7 @@ use App\Http\Controllers\InternalOtpController;
 use App\Http\Controllers\InternalWaController;
 use App\Modules\Akunting\Controllers\AkuntingController;
 use App\Modules\Crm\Controllers\CrmController;
+use App\Modules\Crm\Controllers\VoucherController;
 use App\Modules\Marketplace\Controllers\ImportController;
 use App\Modules\Marketplace\Controllers\PaymentController;
 use App\Modules\Marketplace\Controllers\ShippingController;
@@ -204,7 +205,19 @@ Route::middleware(['throttle:60,1'])->group(function () {
             Route::put('/leads/{id}', [CrmController::class, 'updateLead'])->middleware('permission:crm.edit');
             Route::delete('/leads/{id}', [CrmController::class, 'destroyLead'])->middleware('permission:crm.delete');
             Route::post('/leads/{id}/convert', [CrmController::class, 'convertLead'])->middleware('permission:crm.edit');
+
+            // [API: VOUCHER-01..07] Voucher & Promo
+            Route::get('/vouchers', [VoucherController::class, 'index'])->middleware('permission:voucher.view');
+            Route::post('/vouchers', [VoucherController::class, 'store'])->middleware('permission:voucher.create');
+            Route::get('/vouchers/{id}', [VoucherController::class, 'show'])->middleware('permission:voucher.view');
+            Route::put('/vouchers/{id}', [VoucherController::class, 'update'])->middleware('permission:voucher.edit');
+            Route::delete('/vouchers/{id}', [VoucherController::class, 'destroy'])->middleware('permission:voucher.delete');
+            Route::post('/vouchers/{id}/generate-codes', [VoucherController::class, 'generateCodes'])->middleware('permission:voucher.edit');
+            Route::get('/vouchers/{id}/export', [VoucherController::class, 'export'])->middleware('permission:voucher.view');
         });
+
+        // [API: VOUCHER-08] Validasi kode voucher lintas kanal
+        Route::post('/vouchers/validate', [VoucherController::class, 'validateCode'])->middleware('throttle:30,1');
 
         // [API: RESELLER-01..06][T-21] Modul Reseller & Komisi
         Route::prefix('reseller')->group(function () {
@@ -258,6 +271,7 @@ Route::middleware(['throttle:60,1'])->group(function () {
         // [API: ACCOUNT-01, ACCOUNT-02] Dashboard pelanggan
         Route::get('/account/orders', [ShopController::class, 'accountOrders']);
         Route::get('/account/servis', [ShopController::class, 'accountServis']);
+        Route::get('/account/vouchers', [VoucherController::class, 'accountVouchers']);
 
         // [API: PAY-01] Buat transaksi Duitku
         Route::post('/payment/create', [PaymentController::class, 'create']);

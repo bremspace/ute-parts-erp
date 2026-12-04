@@ -7,6 +7,7 @@ use App\Modules\Akunting\Models\JurnalAkuntansi;
 use App\Modules\Akunting\Services\JurnalService;
 use App\Modules\Akunting\Services\PajakService;
 use App\Modules\Crm\Services\PelangganService;
+use App\Modules\Crm\Services\VoucherService;
 use App\Modules\Marketplace\Jobs\BiteshipOrderJob;
 use App\Modules\Marketplace\Models\Pengiriman;
 use App\Modules\Notifikasi\Services\NotificationService;
@@ -114,6 +115,10 @@ class DuitkuPaymentProcessor
                     $update['payment_reference'] = $reference;
                 }
                 $transaksi->update($update);
+
+                if ($transaksi->voucher_campaign_id) {
+                    app(VoucherService::class)->confirmRedemptionByTransaksi($transaksi->id);
+                }
 
                 // b. Kurangi stok per item (gudang tersedia di cabang transaksi)
                 $cabangId = $transaksi->cabang_id ?: Cabang::firstOrFail()->id;
@@ -330,6 +335,10 @@ class DuitkuPaymentProcessor
                     'paid_at' => null,
                 ]);
 
+                if ($transaksi->voucher_campaign_id) {
+                    app(VoucherService::class)->releaseByTransaksi($transaksi->id, 'released');
+                }
+
                 if ($transaksi->pelanggan_id) {
                     $this->notifService->kirim(
                         'inapp', null,
@@ -410,6 +419,10 @@ class DuitkuPaymentProcessor
                     'status' => 'kadaluarsa',
                     'paid_at' => null,
                 ]);
+
+                if ($transaksi->voucher_campaign_id) {
+                    app(VoucherService::class)->releaseByTransaksi($transaksi->id, 'released');
+                }
 
                 if ($transaksi->pelanggan_id) {
                     $this->notifService->kirim(

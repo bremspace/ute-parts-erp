@@ -38,6 +38,49 @@
             </div>
 
             <div class="p-5 overflow-y-auto overscroll-contain space-y-4 flex-1 text-xs">
+                {{-- 0. KODE VOUCHER PROMO (SCAN QR / INPUT KATA) --}}
+                <div class="p-4 rounded-xl bg-up-bg-muted border border-up-border space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-xs text-up-text">Kode Voucher Promo</span>
+                        @if($voucherKodeAktif !== '')
+                            <span class="px-2 py-0.5 rounded-md bg-up-mint/20 text-emerald-700 dark:text-emerald-400 font-mono text-[11px] font-bold">
+                                {{ $voucherKodeAktif }} (-Rp {{ number_format($diskonVoucher, 0, ',', '.') }})
+                            </span>
+                        @endif
+                    </div>
+                    <div class="flex gap-2">
+                        <input
+                            type="text"
+                            wire:model="voucherKodeInput"
+                            wire:keydown.enter.prevent="terapkanVoucher"
+                            placeholder="Ketik / scan kode voucher..."
+                            class="ui-input-native flex-1 px-3 py-2 rounded-xl bg-up-bg-input border border-up-border font-mono uppercase text-xs text-up-text min-h-[42px]"
+                        />
+                        @if($voucherKodeAktif !== '')
+                            <button type="button" wire:click="hapusVoucher" class="min-h-[42px] px-3 rounded-xl bg-up-red/15 text-up-red font-bold text-xs cursor-pointer">
+                                Hapus
+                            </button>
+                        @else
+                            <button type="button" wire:click="terapkanVoucher" class="min-h-[42px] px-4 rounded-xl bg-up-primary hover:bg-up-primary-dark text-white font-bold text-xs cursor-pointer">
+                                Terapkan
+                            </button>
+                        @endif
+                    </div>
+
+                    @if($showVoucherIdentitasModal)
+                        <div class="p-3 rounded-xl bg-amber-500/12 border border-amber-500/30 space-y-2">
+                            <p class="text-[11px] font-bold text-amber-700 dark:text-amber-400">Identitas Pengunjung Sosmed / Non-Member Wajib Diisi</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input type="text" wire:model="voucherKlaimNama" placeholder="Nama lengkap" class="ui-input-native px-3 py-2 rounded-lg bg-up-bg-input border border-up-border text-xs min-h-[38px]" />
+                                <input type="tel" wire:model="voucherKlaimTelepon" placeholder="No. HP/WA (0812...)" class="ui-input-native px-3 py-2 rounded-lg bg-up-bg-input border border-up-border text-xs min-h-[38px]" />
+                            </div>
+                            <button type="button" wire:click="konfirmasiIdentitasVoucher" class="w-full min-h-[38px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer">
+                                Simpan Identitas &amp; Klaim Voucher
+                            </button>
+                        </div>
+                    @endif
+                </div>
+
                 {{-- 1. SKEMA REWARD OTOMATIS: MEMBER (POIN LOYALTY) --}}
                 @if($customer)
                     @php
@@ -335,7 +378,7 @@
                         $n = max(0.0, (float) preg_replace('/[^0-9]/', '', (string) $tempDiskonNominal));
                         $potonganSimulasiManual = min($subtotal, $n);
                     }
-                    $estimasiTotalAkhir = max(0.0, $subtotal - $potonganSimulasiManual - $diskonPartai - $diskonPoin);
+                    $estimasiTotalAkhir = max(0.0, $subtotal - $potonganSimulasiManual - $diskonPartai - $diskonVoucher - $diskonPoin);
                 @endphp
 
                 <div class="p-3.5 rounded-xl bg-up-primary/8 border border-up-primary/25 space-y-1.5 text-xs">
@@ -347,6 +390,12 @@
                         <div class="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
                             <span>- Diskon Partai ({{ $alasanPartai ?: 'Otomatis' }}):</span>
                             <span class="tabular-nums">-Rp {{ number_format($diskonPartai, 0, ',', '.') }}</span>
+                        </div>
+                    @endif
+                    @if($diskonVoucher > 0)
+                        <div class="flex justify-between text-indigo-600 dark:text-indigo-400 font-semibold">
+                            <span>- Voucher ({{ $voucherKodeAktif }}):</span>
+                            <span class="tabular-nums">-Rp {{ number_format($diskonVoucher, 0, ',', '.') }}</span>
                         </div>
                     @endif
                     @if($diskonPoin > 0)

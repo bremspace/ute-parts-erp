@@ -84,6 +84,7 @@ class StrukTransaksiService
         $subtotalRetail = round(array_sum(array_column($items, 'subtotal_retail')), 2);
         $subtotal = (float) $transaksi->subtotal;
         $diskonPartai = (float) ($transaksi->diskon_partai ?? 0);
+        $diskonVoucher = (float) ($transaksi->diskon_voucher ?? 0);
         $diskonPoin = (float) ($transaksi->diskon_poin ?? 0);
         $diskonPersen = (float) ($transaksi->diskon_persen ?? 0);
         $diskonKasir = (float) ($transaksi->diskon_nominal ?? 0);
@@ -101,7 +102,7 @@ class StrukTransaksiService
 
         // Hitung ulang dari komponen yang tampil di struk. Data lama kadang
         // menyimpan dpp yang tidak lagi cocok setelah diskon diubah.
-        $dpp = max(0.0, round($subtotal - $diskonPartai - $diskonPoin - $diskonKasir, 2));
+        $dpp = max(0.0, round($subtotal - $diskonPartai - $diskonVoucher - $diskonPoin - $diskonKasir, 2));
 
         return [
             'items' => $items,
@@ -113,6 +114,8 @@ class StrukTransaksiService
             'diskon_tier' => round($diskonMember, 2),
             'diskon_box' => round($diskonKemasan, 2),
             'diskon_partai' => $diskonPartai,
+            'diskon_voucher' => $diskonVoucher,
+            'voucher' => $transaksi->voucher_kode ? "{$transaksi->voucher_kode} (-Rp ".number_format($diskonVoucher, 0, ',', '.').')' : null,
             'diskon_poin' => $diskonPoin,
             'diskon_persen' => $diskonPersen,
             'diskon_kasir' => round($diskonKasir, 2),
@@ -120,7 +123,7 @@ class StrukTransaksiService
             'dpp' => $dpp,
             'pajak' => (float) ($transaksi->pajak_nominal ?? 0),
             'total' => (float) $transaksi->total_akhir,
-            'hemat_total' => round($diskonMember + $diskonKemasan + $diskonPartai + $diskonPoin + $diskonKasir, 2),
+            'hemat_total' => round($diskonMember + $diskonKemasan + $diskonPartai + $diskonVoucher + $diskonPoin + $diskonKasir, 2),
         ];
     }
 }

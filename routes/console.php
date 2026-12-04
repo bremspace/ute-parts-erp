@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Crm\Jobs\DispatchBroadcastKampanyeJob;
+use App\Modules\Crm\Models\KampanyeBroadcast;
 use App\Modules\Hr\Jobs\HitungKpiBulananJob;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -11,6 +13,15 @@ Artisan::command('inspire', function () {
 
 Schedule::command('servis:cek-batas-waktu')->everyTenMinutes();
 Schedule::command('duitku:rekon')->everyTenMinutes();
+
+// Dispatch kampanye broadcast terjadwal yang sudah jatuh tempo
+Schedule::call(function (): void {
+    KampanyeBroadcast::where('status', 'dijadwalkan')
+        ->whereNotNull('dijadwalkan_at')
+        ->where('dijadwalkan_at', '<=', now())
+        ->pluck('id')
+        ->each(fn (int $id) => DispatchBroadcastKampanyeJob::dispatch($id));
+})->name('crm:dispatch-scheduled-broadcast')->everyMinute()->withoutOverlapping();
 
 // [F3-8b] Otomatis hitung KPI bulanan seluruh karyawan tiap tanggal 1 jam 01:00
 Schedule::job(new HitungKpiBulananJob)->monthlyOn(1, '01:00');

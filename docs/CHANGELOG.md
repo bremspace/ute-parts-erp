@@ -3,6 +3,14 @@
 Semua ringkasan task yang selesai dari `implement-plan.md` (pasca-MVP).
 Format: `[Fase X] T-XX — ringkasan`.
 
+## 2026-12-04 — [Voucher & Promo Terintegrasi] Fase 1–4 Implementasi Lengkap (CRM, Broadcast, POS, Servis, Marketplace, Sync)
+
+- **Fase 1 (Core Engine & Skema):** Tabel `voucher_campaigns`, `voucher_codes`, `voucher_redemptions` + ekstensi `transaksi`/`tiket_servis`/`kampanye_broadcast`, permission `voucher.*` (`RbacBootstrapService`), approval handler `voucher_campaign` (`ApprovalService`), Margin Guard plafon (`KonfigurasiService`), & `VoucherService` (atomic `lockForUpdate`, lead capture non-member, stacking rules).
+- **Fase 2 (CRM, QR Poster & Broadcast):** `VoucherManager` (`/app/crm/voucher`) dengan KPI ROI, QR SVG (`QrCodeService`), generator poster PNG client-side HTML5 Canvas (Feed & Story), export CSV, upgrade `BroadcastService` + `tab-broadcast.blade.php` + `DispatchBroadcastKampanyeJob` (auto-assign batch unik, jadwal kirim, log penerima), dan landing page publik `/v/{kode}` (`PublicVoucherController`) + template WA `voucher_klaim_lead`.
+- **Fase 3 (POS, Struk, Retur/Void & Servis):** `ScanResolverService::resolveVoucher()`, `ManagesVoucherPos` di `PosKasir` + `diskon-modal.blade.php`, `PosCheckoutService`, `StrukTransaksiService`, `ReturnPenjualanService` (refund neto), `TransaksiVoidService` (restore kuota), serta `ServisService` & `ServisBoard` pelunasan servis.
+- **Fase 4 (Marketplace, Portal Member, API & Sync):** `OrderService` (reserve kuota), `DuitkuPaymentProcessor` (confirm lunas & release gagal/kadaluarsa), `CartCheckout`, `CustomerAccount` ("Voucher Saya" + modal QR Kasir), `VoucherController` (`[API: VOUCHER-01..09]`), & `BackofficeSyncRegistry`.
+- **Verifikasi:** `./vendor/bin/pint --test` lolos, PHPStan Level 6 (`0` error), dan seluruh test suite voucher (`VoucherServiceTest`, `VoucherCrmAndPublicTest`, `VoucherPosAndServisTest`, `VoucherMarketplaceAndSyncTest`) lulus.
+
 ## 2026-12-02 — [Fase 15] Rebuild UI/UX Modul Hybrid Sync & Pembersihan Global `<x-prism.*>`
 
 - **Migrasi `sync-dashboard.blade.php` & `client-bootstrap.blade.php` ke `.ui-v2`**:

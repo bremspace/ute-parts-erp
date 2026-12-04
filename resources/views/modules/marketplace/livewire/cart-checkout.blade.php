@@ -306,9 +306,36 @@
                                         <span>{{ $partaiInfo['alasan'] ?? 'Diskon Pembelian Partai' }}</span>
                                         <span class="tabular-nums">- Rp {{ number_format($diskonPartai, 0, ',', '.') }}</span>
                                     </div>
-                                    <div class="flex justify-between items-center text-up-text font-bold pt-1 border-t border-up-border-subtle">
+                                @endif
+
+                                {{-- Input Kode Voucher Promo --}}
+                                <div class="py-2 border-y border-up-border-subtle space-y-1.5">
+                                    <div class="flex gap-1.5">
+                                        <input
+                                            type="text"
+                                            wire:model="voucherInput"
+                                            wire:keydown.enter.prevent="terapkanVoucher"
+                                            placeholder="Punya kode voucher?"
+                                            class="ui-input-native flex-1 px-3 py-1.5 rounded-xl bg-up-bg-input border border-up-border font-mono uppercase text-xs min-h-[38px]"
+                                        />
+                                        @if(($voucherKodeAktif ?? '') !== '')
+                                            <button type="button" wire:click="hapusVoucher" class="px-3 rounded-xl bg-up-red/15 text-up-red font-bold text-xs min-h-[38px] cursor-pointer">Hapus</button>
+                                        @else
+                                            <button type="button" wire:click="terapkanVoucher" class="px-3 rounded-xl bg-up-primary text-white font-bold text-xs min-h-[38px] cursor-pointer">Pakai</button>
+                                        @endif
+                                    </div>
+                                    @if(($diskonVoucher ?? 0) > 0)
+                                        <div class="flex justify-between items-center text-indigo-600 dark:text-indigo-400 font-semibold">
+                                            <span>Voucher ({{ $voucherKodeAktif }})</span>
+                                            <span class="tabular-nums">- Rp {{ number_format($diskonVoucher, 0, ',', '.') }}</span>
+                                        </div>
+                                    @endif
+                                </div>
+
+                                @if(($diskonPartai ?? 0) > 0 || ($diskonVoucher ?? 0) > 0)
+                                    <div class="flex justify-between items-center text-up-text font-bold pt-1">
                                         <span>DPP (Dasar Pengenaan Pajak)</span>
-                                        <span class="tabular-nums">Rp {{ number_format(max(0, $subtotal - $diskonPartai), 0, ',', '.') }}</span>
+                                        <span class="tabular-nums">Rp {{ number_format(max(0, $subtotal - ($diskonPartai ?? 0) - ($diskonVoucher ?? 0)), 0, ',', '.') }}</span>
                                     </div>
                                 @endif
 
@@ -627,7 +654,7 @@
                         >
                             <span class="text-left min-w-0">
                                 <span class="block text-[11px] uppercase tracking-wider text-white/80 font-semibold">Total belanja</span>
-                                <span class="block text-base font-bold tabular-nums truncate">Rp {{ number_format(max(0, $subtotal - ($diskonPartai ?? 0)), 0, ',', '.') }}</span>
+                                <span class="block text-base font-bold tabular-nums truncate">Rp {{ number_format(max(0, $subtotal - ($diskonPartai ?? 0) - ($diskonVoucher ?? 0)), 0, ',', '.') }}</span>
                             </span>
                             <span class="shrink-0 inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold">
                                 <span>Lanjut Checkout</span>

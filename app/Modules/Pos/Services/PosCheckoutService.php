@@ -7,6 +7,7 @@ use App\Modules\Akunting\Services\JurnalService;
 use App\Modules\Akunting\Services\PajakService;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Services\PelangganService;
+use App\Modules\Crm\Services\VoucherService;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Pos\Models\TransaksiItem;
 use App\Modules\Rbac\Services\TransactionActivityLogService;
@@ -51,6 +52,12 @@ class PosCheckoutService
      *     diskon_poin?: float,
      *     poin_ditukar?: int,
      *     diskon_partai?: float,
+     *     voucher_campaign_id?: ?int,
+     *     voucher_code_id?: ?int,
+     *     voucher_kode?: ?string,
+     *     diskon_voucher?: float,
+     *     voucher_klaim_nama?: ?string,
+     *     voucher_klaim_telepon?: ?string,
      *     mode_reward_mitra?: ?string,
      *     komisi_mitra_nominal?: float,
      *     dpp: float,
@@ -122,6 +129,10 @@ class PosCheckoutService
                 'diskon_poin' => (float) ($data['diskon_poin'] ?? 0),
                 'poin_ditukar' => (int) ($data['poin_ditukar'] ?? 0),
                 'diskon_partai' => (float) ($data['diskon_partai'] ?? 0),
+                'voucher_campaign_id' => $data['voucher_campaign_id'] ?? null,
+                'voucher_code_id' => $data['voucher_code_id'] ?? null,
+                'voucher_kode' => $data['voucher_kode'] ?? null,
+                'diskon_voucher' => (float) ($data['diskon_voucher'] ?? 0),
                 'mode_reward_mitra' => $data['mode_reward_mitra'] ?? null,
                 'komisi_mitra_nominal' => (float) ($data['komisi_mitra_nominal'] ?? 0),
                 'dpp' => (float) $data['dpp'],
@@ -204,6 +215,41 @@ class PosCheckoutService
                 }
 
                 $totalHpp += $hppDasar * $qtyDasar;
+            }
+
+            // Voucher Promo Redemption (Atomik dengan lockForUpdate)
+            if (! empty($data['voucher_kode'])) {
+                $voucherItems = array_map(fn ($it) => [
+                    'produk_id' => (int) $it['produk_id'],
+                    'kategori_id' => $produkMap->get($it['produk_id'])?->kategori_id,
+                    'subtotal' => (float) $it['subtotal'],
+                ], $items);
+
+                $redemption = app(VoucherService::class)->claimImmediate((string) $data['voucher_kode'], [
+                    'kanal' => 'pos',
+                    'transaksi_id' => $transaksi->id,
+                    'cabang_id' => $cabangId,
+                    'pelanggan_id' => $data['pelanggan_id'] ?? null,
+                    'klaim_nama' => $data['voucher_klaim_nama'] ?? null,
+                    'klaim_telepon' => $data['voucher_klaim_telepon'] ?? null,
+                    'kasir_id' => $data['kasir_id'] ?? auth()->id(),
+                    'items' => $voucherItems,
+                    'subtotal' => (float) $data['subtotal'],
+                    'has_partai_discount' => (float) ($data['diskon_partai'] ?? 0) > 0,
+                    'has_poin_discount' => (float) ($data['diskon_poin'] ?? 0) > 0,
+                ]);
+
+                $transaksi->update([
+                    'voucher_campaign_id' => $redemption->voucher_campaign_id,
+                    'voucher_code_id' => $redemption->voucher_code_id,
+                    'voucher_kode' => $redemption->kode_dipakai,
+                    'diskon_voucher' => $redemption->nilai_diskon,
+                    'pelanggan_id' => $transaksi->pelanggan_id ?: $redemption->pelanggan_id,
+                ]);
+
+                if (empty($data['pelanggan_id']) && $redemption->pelanggan_id) {
+                    $data['pelanggan_id'] = $redemption->pelanggan_id;
+                }
             }
 
             // Customer Loyalty & CRM Points

@@ -39,6 +39,7 @@ class KonfigurasiService
         'payment_gateway_fee_',
         'komisi_agen_',
         'payment_mp_',
+        'voucher_',
     ];
 
     public static function isSyncAllowedKey(string $kunci): bool
@@ -238,6 +239,9 @@ class KonfigurasiService
             'payment_gateway_fee_persen' => 0.0, // biaya MDR/transaksi gateway toko (%)
             'poin_maks_potongan_persen' => 50.0, // batas maksimal transaksi dipotong poin (%)
             'komisi_agen_default_persen' => 5.0, // estimasi komisi default agen (%)
+            'voucher_auto_approve_max_persen' => 15.0,
+            'voucher_auto_approve_max_nominal' => 100000.0,
+            'voucher_wajib_approval_jika_margin_warning' => true,
         ];
     }
 

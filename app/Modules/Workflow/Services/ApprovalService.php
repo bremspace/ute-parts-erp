@@ -5,6 +5,7 @@ namespace App\Modules\Workflow\Services;
 use App\Models\User;
 use App\Modules\Akunting\Models\JurnalHeader;
 use App\Modules\Crm\Models\Pelanggan;
+use App\Modules\Crm\Models\VoucherCampaign;
 use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Notifikasi\Services\NotificationService;
 use App\Modules\Notifikasi\Services\WaTemplateService;
@@ -553,6 +554,20 @@ class ApprovalService
                         'catatan' => $catatanLama."[Ditolak oleh {$userName}".($catatan ? ': '.$catatan : '').']',
                     ]);
                 }
+            }
+
+            return;
+        }
+
+        if ($request->entity_type === 'voucher_campaign') {
+            $campaign = VoucherCampaign::find($request->entity_id);
+            if ($campaign) {
+                $campaign->update([
+                    'status' => $status === 'disetujui' ? 'aktif' : 'ditolak',
+                    'approved_by' => $actionedBy,
+                    'approved_at' => now(),
+                    'catatan_approval' => $catatan,
+                ]);
             }
 
             return;

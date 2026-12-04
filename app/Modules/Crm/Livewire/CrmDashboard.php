@@ -2,26 +2,32 @@
 
 namespace App\Modules\Crm\Livewire;
 
+use App\Modules\Crm\Jobs\DispatchBroadcastKampanyeJob;
 use App\Modules\Crm\Models\KampanyeBroadcast;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Models\TierMembership;
+use App\Modules\Crm\Models\VoucherCampaign;
 use App\Modules\Crm\Services\BroadcastService;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Crm\Services\TierService;
 use App\Modules\Notifikasi\Services\CloudWaService;
 use App\Modules\Pos\Models\Transaksi;
+use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Rbac\Services\AuditService;
 use App\Modules\Rbac\Traits\PunyaRiwayatAktivitas;
 use App\Modules\Servis\Models\TiketServis;
 use App\Modules\Workflow\Models\ApprovalRequest;
 use App\Modules\Workflow\Services\ApprovalService;
 use App\Traits\ParsesNominal;
+use Carbon\Carbon;
 use Database\Seeders\TierMembershipSeeder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -39,9 +45,9 @@ class CrmDashboard extends Component
 
     public string $filterTipeKonsumen = ''; // '', 'retail', 'reseller', 'agen'
 
-    public const VALID_TABS = ['pelanggan', 'tier', 'broadcast'];
+    public const VALID_TABS = ['pelanggan', 'tier', 'broadcast', 'voucher'];
 
-    public string $activeTab = 'pelanggan'; // 'pelanggan' | 'tier' | 'broadcast'
+    public string $activeTab = 'pelanggan'; // 'pelanggan' | 'tier' | 'broadcast' | 'voucher'
 
     protected $queryString = [
         'search' => ['except' => ''],
@@ -202,6 +208,18 @@ class CrmDashboard extends Component
     public int $broadcastHariBelanja = 30;
 
     public int $broadcastBulanLahir = 1;
+
+    public ?int $broadcastVoucherCampaignId = null;
+
+    public string $broadcastJadwalAt = '';
+
+    public ?int $broadcastCabangId = null;
+
+    public string $broadcastSearch = '';
+
+    public bool $showBroadcastLogModal = false;
+
+    public ?int $selectedBroadcastLogId = null;
 
     // [T-04] Tambah pelanggan dari CRM (CRM-06)
     public bool $showPelangganBaruModal = false;
@@ -986,17 +1004,28 @@ class CrmDashboard extends Component
         $this->dispatch('alert', ['type' => 'success', 'message' => 'Setelan tier membership berhasil dikembalikan ke standar default sistem (Silver, Gold, Platinum)']);
     }
 
-    // ===== BROADCAST =====
-    public function kirimBroadcast()
+    #[On('crm:buka-broadcast-voucher')]
+    public function bukaBroadcastDenganVoucher(int $voucherCampaignId): void
     {
-        abort_unless(auth()->user()?->can('crm.broadcast'), 403, 'Anda tidak memiliki izin untuk broadcast.');
+        $voucher = VoucherCampaign::find($voucherCampaignId);
+        if (! $voucher) {
+            return;
+        }
+        $this->switchTab('broadcast');
+        $this->broadcastVoucherCampaignId = $voucher->id;
+        $this->broadcastJudul = "Promo Spesial: {$voucher->nama}";
+        $this->broadcastPesan = 'Halo {nama}! Dapatkan potongan {nilai_voucher} dengan kode {kode_voucher} (berlaku s/d {expired_voucher}). Klaim & cek QR di: {link_voucher}';
+        $this->showBroadcastModal = true;
+    }
 
-        $this->validate([
-            'broadcastJudul' => 'required|string|max:255',
-            'broadcastPesan' => 'required|string',
-            'broadcastChannel' => 'required|in:inapp,wa,email',
-        ]);
+    public function bukaLogBroadcast(int $kampanyeId): void
+    {
+        $this->selectedBroadcastLogId = $kampanyeId;
+        $this->showBroadcastLogModal = true;
+    }
 
+    private function buildBroadcastSegment(): array
+    {
         $segment = [];
         if ($this->broadcastSegmentType === 'tier' && $this->broadcastTierId) {
             $segment[] = ['tipe' => 'tier', 'nilai' => $this->broadcastTierId];
@@ -1006,6 +1035,8 @@ class CrmDashboard extends Component
             $segment[] = ['tipe' => 'belum_belanja_hari', 'nilai' => max(1, (int) $this->broadcastHariBelanja)];
         } elseif ($this->broadcastSegmentType === 'birthday') {
             $segment[] = ['tipe' => 'birthday_month', 'nilai' => max(1, min(12, (int) $this->broadcastBulanLahir))];
+        } elseif ($this->broadcastSegmentType === 'belum_pernah_belanja') {
+            $segment[] = ['tipe' => 'belum_pernah_belanja', 'nilai' => true];
         } else {
             if ($this->broadcastTierId) {
                 $segment[] = ['tipe' => 'tier', 'nilai' => $this->broadcastTierId];
@@ -1015,23 +1046,62 @@ class CrmDashboard extends Component
             }
         }
 
+        if ($this->broadcastCabangId) {
+            $segment[] = ['tipe' => 'cabang_id', 'nilai' => $this->broadcastCabangId];
+        }
+
+        return $segment;
+    }
+
+    // ===== BROADCAST =====
+    public function kirimBroadcast()
+    {
+        abort_unless(auth()->user()?->can('crm.broadcast'), 403, 'Anda tidak memiliki izin untuk broadcast.');
+
+        $this->validate([
+            'broadcastJudul' => 'required|string|max:255',
+            'broadcastPesan' => 'required|string',
+            'broadcastChannel' => 'required|in:inapp,wa,email',
+            'broadcastJadwalAt' => 'nullable|date|after:now',
+        ]);
+
+        $segment = $this->buildBroadcastSegment();
+        $dijadwalkan = $this->broadcastJadwalAt !== '' ? Carbon::parse($this->broadcastJadwalAt) : null;
+
         $kampanye = KampanyeBroadcast::create([
             'judul' => $this->broadcastJudul,
-            'pesan' => "[Broadcast] {$this->broadcastPesan}",
+            'pesan' => $this->broadcastPesan,
             'channel' => $this->broadcastChannel ?: 'inapp',
             'segment' => $segment,
-            'status' => 'draft',
+            'voucher_campaign_id' => $this->broadcastVoucherCampaignId ?: null,
+            'status' => $dijadwalkan ? 'dijadwalkan' : 'antrean',
+            'dijadwalkan_at' => $dijadwalkan,
             'user_id' => auth()->id(),
         ]);
 
-        $kampanye = app(BroadcastService::class)->kirimSekarang($kampanye);
+        $broadcastService = app(BroadcastService::class);
+        $targetCount = $broadcastService->resolveTarget($kampanye)->count();
+
+        if ($dijadwalkan) {
+            $kampanye->update(['total_target' => $targetCount]);
+            $pesanAlert = "Broadcast dijadwalkan untuk {$targetCount} pelanggan pada ".$dijadwalkan->format('d/m/Y H:i').'.';
+        } elseif ($targetCount > 25 || $kampanye->voucherCampaign?->mode_kode === 'unique_batch') {
+            $kampanye->update(['total_target' => $targetCount]);
+            DispatchBroadcastKampanyeJob::dispatch($kampanye->id);
+            $pesanAlert = "Broadcast dimasukkan ke antrean untuk {$targetCount} pelanggan.";
+        } else {
+            $kampanye = $broadcastService->kirimSekarang($kampanye);
+            $pesanAlert = "Broadcast dikirim ke {$kampanye->total_target} pelanggan via antrian.";
+        }
 
         $this->showBroadcastModal = false;
         $this->broadcastJudul = '';
         $this->broadcastPesan = '';
+        $this->broadcastVoucherCampaignId = null;
+        $this->broadcastJadwalAt = '';
         $this->dispatch('alert', [
             'type' => 'success',
-            'message' => "Broadcast dikirim ke {$kampanye->total_target} pelanggan via antrian",
+            'message' => $pesanAlert,
         ]);
     }
 
@@ -1097,12 +1167,39 @@ class CrmDashboard extends Component
 
     public function render()
     {
+        $broadcastTargetCount = 0;
+        if ($this->showBroadcastModal) {
+            $previewKampanye = new KampanyeBroadcast([
+                'channel' => $this->broadcastChannel ?: 'inapp',
+                'segment' => $this->buildBroadcastSegment(),
+            ]);
+            $broadcastTargetCount = app(BroadcastService::class)->resolveTarget($previewKampanye)->count();
+        }
+
+        $selectedBroadcastLogs = ($this->showBroadcastLogModal && $this->selectedBroadcastLogId)
+            ? app(BroadcastService::class)->logPengiriman($this->selectedBroadcastLogId)
+            : null;
+
+        $hasVoucherTable = Schema::hasTable('voucher_campaigns');
+
         return view('modules.crm.livewire.crm-dashboard', [
             'tiers' => $this->tiers,
             'customers' => $this->customers,
             'selectedCustomer' => $this->selectedCustomer,
             'totalPelanggan' => Pelanggan::count(),
-            'riwayatKampanye' => KampanyeBroadcast::with('user')->latest()->take(15)->get(),
+            'riwayatKampanye' => KampanyeBroadcast::with($hasVoucherTable ? ['user', 'voucherCampaign'] : ['user'])
+                ->when($this->broadcastSearch !== '', fn ($q) => $q->where('judul', 'like', '%'.$this->broadcastSearch.'%'))
+                ->latest()
+                ->take(25)
+                ->get(),
+            'activeVouchers' => ($this->showBroadcastModal && $hasVoucherTable)
+                ? VoucherCampaign::where('status', 'aktif')->orderBy('nama')->get()
+                : collect(),
+            'cabangsList' => $this->showBroadcastModal
+                ? Cabang::where('is_active', true)->orderBy('nama')->get()
+                : collect(),
+            'broadcastTargetCount' => $broadcastTargetCount,
+            'selectedBroadcastLogs' => $selectedBroadcastLogs,
             'activeTab' => $this->activeTab,
             'ringkasanPotongan' => app(KonfigurasiService::class)->getRingkasanPotonganSistem(),
         ])->layout('layouts.backoffice', ['header' => 'CRM & Membership']);

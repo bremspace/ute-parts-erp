@@ -37,6 +37,7 @@ use Spatie\Activitylog\Support\LogOptions;
     'komplain_gratis_approved_by', 'komplain_gratis_approved_at', 'komplain_eskalasi_at',
     'goodwill_amount', 'goodwill_alasan', 'goodwill_proposed_by', 'goodwill_proposed_at',
     'goodwill_approved_by', 'goodwill_approved_at', 'goodwill_voucher',
+    'promo_voucher_code_id', 'promo_voucher_kode', 'diskon_voucher_promo',
 ]) ]
 class TiketServis extends Model
 {
@@ -73,6 +74,7 @@ class TiketServis extends Model
         'goodwill_proposed_at' => 'datetime',
         'goodwill_approved_at' => 'datetime',
         'goodwill_voucher' => 'boolean',
+        'diskon_voucher_promo' => 'decimal:2',
         'durasi_pengerjaan_menit' => 'integer',
         'pengerjaan_mulai_at' => 'datetime',
         'pengerjaan_deadline_at' => 'datetime',

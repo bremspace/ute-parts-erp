@@ -13,7 +13,7 @@ use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 #[Fillable([
-    'judul', 'pesan', 'channel', 'segment', 'status', 'dijadwalkan_at',
+    'judul', 'pesan', 'channel', 'segment', 'voucher_campaign_id', 'status', 'dijadwalkan_at',
     'dikirim_at', 'user_id', 'total_target', 'total_terkirim', 'total_gagal',
 ])]
 class KampanyeBroadcast extends Model
@@ -60,6 +60,12 @@ class KampanyeBroadcast extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** @return BelongsTo<VoucherCampaign, $this> */
+    public function voucherCampaign(): BelongsTo
+    {
+        return $this->belongsTo(VoucherCampaign::class, 'voucher_campaign_id');
     }
 
     public function getLogGagalAttribute(): int

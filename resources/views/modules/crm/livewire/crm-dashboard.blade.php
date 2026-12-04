@@ -6,6 +6,8 @@
         @include('modules.crm.livewire.partials.tab-tier')
     @elseif($activeTab === 'broadcast')
         @include('modules.crm.livewire.partials.tab-broadcast')
+    @elseif($activeTab === 'voucher')
+        @livewire(\App\Modules\Crm\Livewire\VoucherManager::class)
     @endif
 
     {{-- Modals: Pelanggan (Detail 360, Tambah, Edit, Reset Password, Aktivasi) --}}

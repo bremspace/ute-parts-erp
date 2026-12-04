@@ -25,6 +25,23 @@
                         </span>
                     </div>
 
+                    <div class="p-3 rounded-xl bg-up-bg-muted border border-up-border space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold text-up-text-secondary">Kode Voucher Promo (Opsional)</label>
+                            @if($bayarVoucherKode !== '')
+                                <span class="text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400">{{ $bayarVoucherKode }} (-Rp {{ number_format($bayarDiskonVoucher, 0, ',', '.') }})</span>
+                            @endif
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" wire:model="bayarVoucherInput" wire:keydown.enter.prevent="terapkanVoucherServis" placeholder="Masukkan / scan kode voucher..." class="ui-input-native flex-1 px-3 py-2 rounded-xl bg-up-bg-input border border-up-border font-mono uppercase text-xs min-h-[40px]" />
+                            @if($bayarVoucherKode !== '')
+                                <button type="button" wire:click="hapusVoucherServis" class="min-h-[40px] px-3 rounded-xl bg-up-red/15 text-up-red font-bold text-xs cursor-pointer">Hapus</button>
+                            @else
+                                <button type="button" wire:click="terapkanVoucherServis" class="min-h-[40px] px-4 rounded-xl bg-up-primary text-white font-bold text-xs cursor-pointer">Pakai</button>
+                            @endif
+                        </div>
+                    </div>
+
                     <div>
                         <label class="block text-xs font-semibold text-up-text-secondary mb-2">Metode Pembayaran Online</label>
                         <div class="grid grid-cols-3 gap-2">

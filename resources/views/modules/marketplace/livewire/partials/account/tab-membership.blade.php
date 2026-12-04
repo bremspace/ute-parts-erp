@@ -132,4 +132,48 @@
             @endforeach
         </div>
     </div>
+
+    {{-- Voucher Saya --}}
+    <div class="bg-up-bg-surface rounded-2xl border border-up-border p-6 space-y-4">
+        <div>
+            <span class="text-xs text-up-text-muted uppercase tracking-wider font-semibold">Promo &amp; Reward</span>
+            <h3 class="text-base font-bold text-up-text mt-0.5">Voucher Saya</h3>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            @forelse($vouchers ?? [] as $v)
+                <div class="p-3.5 rounded-xl bg-up-bg-muted border border-up-border flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-up-text truncate">{{ $v['nama'] }}</p>
+                        <p class="text-[11px] font-mono font-bold text-up-primary">{{ $v['kode'] }} • {{ $v['potongan'] }}</p>
+                        <p class="text-[10px] text-up-text-muted">Berlaku s/d {{ $v['berakhir'] }}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" wire:click="bukaQrVoucher('{{ $v['kode'] }}')" class="px-2.5 py-1.5 rounded-lg bg-up-primary/15 text-up-primary text-[11px] font-bold cursor-pointer min-h-[34px]">
+                            QR Kasir
+                        </button>
+                        <a href="/cart?voucher={{ $v['kode'] }}" class="px-2.5 py-1.5 rounded-lg bg-up-mint/15 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold min-h-[34px] inline-flex items-center">
+                            Pakai
+                        </a>
+                    </div>
+                </div>
+            @empty
+                <p class="md:col-span-2 text-xs text-up-text-muted py-4 text-center">Belum ada voucher aktif tersedia saat ini.</p>
+            @endforelse
+        </div>
+    </div>
+
+    @if($showVoucherQrModal)
+        @teleport('body')
+            <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4" role="dialog" aria-modal="true">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-up-border p-6 w-full max-w-xs text-center space-y-4 shadow-2xl">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-bold text-up-text">Tunjukkan ke Kasir</h4>
+                        <button type="button" wire:click="$set('showVoucherQrModal', false)" class="text-up-text-muted hover:text-up-text cursor-pointer">✕</button>
+                    </div>
+                    <div class="inline-block p-3 rounded-xl bg-white border border-slate-200">{!! $selectedVoucherQrSvg !!}</div>
+                    <p class="font-mono text-lg font-extrabold tracking-widest text-up-primary">{{ $selectedVoucherKode }}</p>
+                </div>
+            </div>
+        @endteleport
+    @endif
 </div>

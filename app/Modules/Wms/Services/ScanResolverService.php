@@ -2,10 +2,14 @@
 
 namespace App\Modules\Wms\Services;
 
+use App\Modules\Crm\Models\VoucherCode;
+use App\Modules\Crm\Services\VoucherService;
+use App\Modules\Servis\Models\Voucher as GoodwillVoucher;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\ProdukBarcode;
 use App\Modules\Wms\Models\ProdukSatuanKonversi;
 use App\Modules\Wms\Models\SkuVariant;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Service Standarisasi Resolusi Pemindaian Barcode & QR Code.
@@ -254,5 +258,28 @@ class ScanResolverService
             'satuan_kode' => null,
             'search_term' => $clean,
         ];
+    }
+
+    /**
+     * Resolusi kode voucher promo atau goodwill servis dari hasil scan QR/barcode/input.
+     *
+     * @return array{found: bool, type: string|null, kode: string}
+     */
+    public function resolveVoucher(string $rawCode): array
+    {
+        $clean = app(VoucherService::class)->normalisasiKode($rawCode);
+        if ($clean === '') {
+            return ['found' => false, 'type' => null, 'kode' => ''];
+        }
+
+        if (Schema::hasTable('voucher_codes') && VoucherCode::where('kode', $clean)->exists()) {
+            return ['found' => true, 'type' => 'promo_voucher', 'kode' => $clean];
+        }
+
+        if (Schema::hasTable('vouchers') && GoodwillVoucher::where('kode', $clean)->exists()) {
+            return ['found' => true, 'type' => 'goodwill_voucher', 'kode' => $clean];
+        }
+
+        return ['found' => false, 'type' => null, 'kode' => $clean];
     }
 }
