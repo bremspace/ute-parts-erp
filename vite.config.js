@@ -93,9 +93,10 @@ export default defineConfig({
             },
             workbox: {
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-                // Offline fallback: pastikan /offline.html ter-precache & dipakai utk navigasi (T-31)
-                navigateFallback: '/offline.html',
-                navigateFallbackDenylist: [/^\/api\//, /^\/build\//, /^\/livewire/],
+                // Navigasi TIDAK di-intercept service worker — reload selalu ke jaringan.
+                // Default plugin (navigateFallback index.html) tidak ada di Laravel dan
+                // membuat reload gagal setelah SW aktif. Null mematikan NavigationRoute.
+                navigateFallback: null,
                 additionalManifestEntries: [{ url: '/offline.html', revision: null }],
                 runtimeCaching: [
                     {

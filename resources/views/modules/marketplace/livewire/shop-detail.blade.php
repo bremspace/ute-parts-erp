@@ -28,11 +28,20 @@
             }
             $compatLabel = $compatModel ? (str_contains(strtolower($compatModel), strtolower($catNama)) ? $compatModel : "{$catNama} {$compatModel}") : null;
             $finalPrice = (float) ($hargaInfo['harga'] ?? $produk->harga_jual_retail);
+            $metaDesc = trim((string) ($produk->meta_description ?: $produk->deskripsi));
+            if ($metaDesc === '' || mb_strtolower($metaDesc) === mb_strtolower((string) $produk->nama)) {
+                $metaDesc = "{$produk->nama}"
+                    . ($catNama ? " — {$catNama}" : '')
+                    . ($compatLabel ? " untuk {$compatLabel}" : '')
+                    . ' — harga Rp ' . number_format($finalPrice, 0, ',', '.')
+                    . ' di ' . config('app.name', 'UTEParts') . '. Cek stok & garansi di toko.';
+            }
         @endphp
 
         @push('seo')
+            <title>{{ $produk->nama }} — {{ config('app.name', 'UTEParts') }}</title>
             <link rel="canonical" href="{{ route('shop.detail', $produk->slug) }}" />
-            <meta name="description" content="{{ \Illuminate\Support\Str::limit(strip_tags($produk->meta_description ?: ($produk->deskripsi ?: "Beli {$produk->nama} berkualitas OEM/Original bergaransi resmi di " . config('app.name', 'UTEParts'))), 160) }}">
+            <meta name="description" content="{{ \Illuminate\Support\Str::limit(strip_tags($metaDesc), 160) }}">
             <meta name="keywords" content="{{ $produk->nama }}, {{ $catNama }}, {{ $compatModel }}, sparepart handphone, suku cadang resmi">
 
             <!-- OpenGraph Protocol -->

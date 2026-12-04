@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
+<html lang="id" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
@@ -40,28 +40,36 @@
     <link rel="icon" type="image/svg+xml" href="{{ app(\App\Modules\Crm\Services\KonfigurasiService::class)->getAppFavicon() ?: asset('icons/icon.svg') }}">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
 
-    <title>{{ (request()->routeIs('shop.detail') ? ($title ?? config('app.name', 'UTEParts')) : (!empty($webConfig['seo_title'] ?? '') ? $webConfig['seo_title'] : (($title ?? config('app.name', 'UTEParts')) . ' — ' . ($webConfig['hero_headline'] ?? 'Toko Sparepart & Servis')))) }}</title>
+    @php
+        $seoPush = trim((string) $__env->yieldPushContent('seo'));
+    @endphp
+    @if($seoPush !== '')
+        {!! $seoPush !!}
+    @else
+        <title>{{ (request()->routeIs('shop.detail') ? ($title ?? config('app.name', 'UTEParts')) : (!empty($webConfig['seo_title'] ?? '') ? $webConfig['seo_title'] : (($title ?? config('app.name', 'UTEParts')) . ' — ' . ($webConfig['hero_headline'] ?? 'Toko Sparepart & Servis')))) }}</title>
 
-    <!-- SEO Best Practices & Structured Metadata (Shopee & Amazon Model) -->
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-    <link rel="canonical" href="{{ url()->current() }}">
-    <meta name="description" content="{{ $metaDescription ?? ($webConfig['hero_subheadline'] ?? 'Pusat suku cadang HP & sparepart berkualitas terpercaya. Tersedia LCD, baterai, flexible, dan sparepart handphone terlengkap bergaransi resmi.') }}">
-    <meta name="keywords" content="sparepart hp, lcd touchscreen, baterai handphone, flexible charging, ic power, servis hp, toko sparepart online">
+        <!-- SEO Best Practices & Structured Metadata (Shopee & Amazon Model) -->
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+        <link rel="canonical" href="{{ url()->current() }}">
+        <meta name="description" content="{{ $metaDescription ?? ($webConfig['hero_subheadline'] ?? 'Pusat suku cadang HP & sparepart berkualitas terpercaya. Tersedia LCD, baterai, flexible, dan sparepart handphone terlengkap bergaransi resmi.') }}">
+        <meta name="keywords" content="sparepart hp, lcd touchscreen, baterai handphone, flexible charging, ic power, servis hp, toko sparepart online">
 
-    <!-- OpenGraph Protocol -->
-    <meta property="og:locale" content="id_ID">
-    <meta property="og:site_name" content="{{ config('app.name', 'UTEParts') }}">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="{{ $title ?? config('app.name', 'UTEParts') }}">
-    <meta property="og:description" content="{{ $metaDescription ?? ($webConfig['hero_subheadline'] ?? 'Pusat suku cadang HP & sparepart handphone terlengkap berkualitas OEM & Original bergaransi.') }}">
-    <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:image" content="{{ asset('icons/icon-512x512.png') }}">
+        <!-- OpenGraph Protocol -->
+        <meta property="og:locale" content="id_ID">
+        <meta property="og:site_name" content="{{ config('app.name', 'UTEParts') }}">
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="{{ $title ?? config('app.name', 'UTEParts') }}">
+        <meta property="og:description" content="{{ $metaDescription ?? ($webConfig['hero_subheadline'] ?? 'Pusat suku cadang HP & sparepart handphone terlengkap berkualitas OEM & Original bergaransi.') }}">
+        <meta property="og:url" content="{{ url()->current() }}">
+        <meta property="og:image" content="{{ asset('icons/icon-512x512.png') }}">
 
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $title ?? config('app.name', 'UTEParts') }}">
-    <meta name="twitter:description" content="{{ $metaDescription ?? ($webConfig['hero_subheadline'] ?? 'Pusat suku cadang HP & sparepart handphone terlengkap.') }}">
-    <meta name="twitter:image" content="{{ asset('icons/icon-512x512.png') }}">
+        <!-- Twitter Card -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ $title ?? config('app.name', 'UTEParts') }}">
+        <meta name="twitter:description" content="{{ $metaDescription ?? ($webConfig['hero_subheadline'] ?? 'Pusat suku cadang HP & sparepart handphone terlengkap.') }}">
+        <meta name="twitter:image" content="{{ asset('icons/icon-512x512.png') }}">
+
+    @endif
 
     <!-- Sitelinks SearchBox Schema (Google SERP Feature) -->
     <script type="application/ld+json">
@@ -74,14 +82,12 @@
             '@type' => 'SearchAction',
             'target' => [
                 '@type' => 'EntryPoint',
-                'urlTemplate' => url('/') . '?q={search_term_string}',
+                'urlTemplate' => route('shop') . '?q={search_term_string}',
             ],
             'query-input' => 'required name=search_term_string',
         ],
     ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
     </script>
-
-    @stack('seo')
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700&display=swap" rel="stylesheet" />

@@ -150,6 +150,7 @@
      }"
      @open-preview.window="setPreview($event.detail)"
      @keydown.escape.window="closePreview()">
+    <h1 class="sr-only">{{ $seoTitle }}</h1>
     <!-- MOBILE/TABLET: search-first bar + quick HP chips -->
     <div class="lg:hidden sticky top-16 z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 py-2 bg-white/95 dark:bg-[#090D16]/95 backdrop-blur-xl border-b border-ink-100 dark:border-white/10">
         <div class="flex items-center gap-2">
@@ -798,20 +799,6 @@
                 }
             }
         @endphp
-
-        @if(!empty($featuredCategories) && ($allowedFilters['kategori'] ?? true))
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 mb-2 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-ink-400 shrink-0 pr-0.5">Unggulan:</span>
-                @foreach($featuredCategories as $fc)
-                    <button type="button"
-                            wire:click="setFilterKategori('{{ $fc['value'] }}')"
-                            class="shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer {{ (string) $filterKategori === $fc['value'] ? 'border-up-primary bg-up-primary/10 text-up-primary' : 'border-ink-200/80 dark:border-white/10 bg-white dark:bg-white/5 text-ink-700 dark:text-ink-200 hover:border-up-primary/50' }}"
-                            title="Filter kategori {{ $fc['label'] }}">
-                        {{ $fc['label'] }}
-                    </button>
-                @endforeach
-            </div>
-        @endif
 
         @if($filtersEnabled)
         <!-- Backdrop filter (mobile/tablet) -->
