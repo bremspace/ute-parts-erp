@@ -700,15 +700,19 @@
                 $catCount = is_array($cat) ? ($cat['count'] ?? null) : ($cat->count ?? null);
                 $children = is_array($cat) ? ($cat['children'] ?? []) : ($cat->children ?? []);
                 $hasChildren = !empty($children) && (is_countable($children) ? count($children) : 0) > 0;
+                if (trim((string) $catNama) === '') {
+                    continue;
+                }
 
+                // Semua kategori utama jadi grup — termasuk yang tanpa turunan.
+                $shopKategoriOptions[] = [
+                    'value' => (string) $catId,
+                    'label' => 'Semua di '.$catNama.($catCount !== null ? ' ('.$catCount.')' : ''),
+                    'display_label' => 'Semua di '.$catNama,
+                    'group' => (string) $catNama,
+                    'level' => 0,
+                ];
                 if ($hasChildren) {
-                    $shopKategoriOptions[] = [
-                        'value' => (string) $catId,
-                        'label' => 'Semua di '.$catNama.($catCount !== null ? ' ('.$catCount.')' : ''),
-                        'display_label' => 'Semua di '.$catNama,
-                        'group' => (string) $catNama,
-                        'level' => 0,
-                    ];
                     foreach ($children as $child) {
                         $childId = is_array($child) ? ($child['id'] ?? '') : ($child->id ?? (is_scalar($child) ? (string) $child : ''));
                         $childNama = is_array($child) ? ($child['nama'] ?? '') : ($child->nama ?? (is_scalar($child) ? (string) $child : ''));
@@ -741,13 +745,6 @@
                             }
                         }
                     }
-                } elseif (!empty($catNama)) {
-                    $shopKategoriOptions[] = [
-                        'value' => (string) $catId,
-                        'label' => $catNama.($catCount !== null ? ' ('.$catCount.')' : ''),
-                        'display_label' => $catNama,
-                        'level' => 0,
-                    ];
                 }
             }
 
