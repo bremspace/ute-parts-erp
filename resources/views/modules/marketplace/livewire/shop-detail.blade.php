@@ -340,7 +340,6 @@
                     @if($compatList->isNotEmpty())
                         @php
                             $totalCompat = $compatList->count();
-                            $catSlugOrId = $catRel ? ($catRel->slug ?: $catRel->id) : (is_array($produk->kategori) ? \Illuminate\Support\Str::slug($produk->kategori[0] ?? '') : \Illuminate\Support\Str::slug((string) $produk->kategori));
                         @endphp
                         <!-- Kompatibilitas Tipe HP Terverifikasi (Top Section - Interactive, Expandable, Searchable & Deep-Linkable) -->
                         <div class="pt-2.5 pb-1 space-y-2"
@@ -397,43 +396,21 @@
                                         $thpNama = $thp->nama_tampilan;
                                         $thpSlug = \Illuminate\Support\Str::slug($thp->model);
                                         $isSelected = ($selectedGadgetModel === $thpNama || $selectedGadgetModel === $thp->model);
-                                        // SEO Permalink: prioritas kategori+tipe atau tipe langsung
-                                        $seoUrl = $catSlugOrId
-                                            ? route('shop.kategori.model', ['kategori' => $catSlugOrId, 'hpModel' => $thpSlug])
-                                            : route('shop.tipe', ['hpModel' => $thpSlug]);
                                     @endphp
-                                    <div
+                                    <a
+                                        href="{{ route('shop.tipe', ['hpModel' => $thpSlug]) }}"
+                                        wire:navigate
                                         x-show="expanded || {{ $idx }} < 8 || searchModel.length > 0"
                                         x-cloak
                                         x-transition:enter="transition ease-out duration-150"
                                         x-transition:enter-start="opacity-0 scale-95"
                                         x-transition:enter-end="opacity-100 scale-100"
-                                        class="inline-flex items-stretch rounded-xl border transition duration-150 shadow-sm overflow-hidden text-xs {{ $isSelected ? 'border-up-primary bg-up-primary text-white ring-2 ring-up-primary/25' : 'bg-white dark:bg-white/5 border-ink-200/80 dark:border-white/10 text-ink-800 dark:text-ink-200 hover:border-up-primary/50' }}"
                                         x-bind:class="{ 'hidden': !filterMatches('{{ addslashes($thpNama) }}', '{{ addslashes($thp->model) }}') }"
+                                        class="inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] sm:text-xs font-bold transition duration-150 cursor-pointer active:scale-95 {{ $isSelected ? 'border-up-primary bg-up-primary text-white' : 'border-ink-200/80 dark:border-white/15 bg-white/5 text-ink-800 dark:text-ink-200 hover:border-up-primary/60 hover:text-up-primary' }}"
+                                        title="Lihat semua produk kompatibel {{ $thpNama }} (semua kategori)"
                                     >
-                                        <button
-                                            type="button"
-                                            wire:click="selectGadgetModel('{{ addslashes($thpNama) }}')"
-                                            class="px-2.5 py-1 text-xs font-semibold cursor-pointer active:scale-95 flex items-center gap-1.5 transition text-left"
-                                            title="Pilih {{ $thpNama }} untuk pesanan ini"
-                                        >
-                                            @if($isSelected)
-                                                <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                            @else
-                                                <span class="w-1.5 h-1.5 rounded-full bg-up-mint flex-shrink-0"></span>
-                                            @endif
-                                            <a href="{{ $seoUrl }}" wire:navigate class="truncate max-w-[200px] sm:max-w-none hover:underline">{{ $thpNama }}</a>
-                                        </button>
-                                        <a
-                                            href="{{ $seoUrl }}"
-                                            wire:navigate
-                                            class="px-1.5 flex items-center justify-center border-l transition cursor-pointer {{ $isSelected ? 'border-white/20 hover:bg-white/20 text-white' : 'border-ink-200/60 dark:border-white/10 text-ink-400 hover:text-up-primary hover:bg-black/5 dark:hover:bg-white/10' }}"
-                                            title="Buka katalog khusus {{ $catNama ?: 'suku cadang' }} {{ $thpNama }}"
-                                            aria-label="Katalog SEO {{ $thpNama }}"
-                                        >
-                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                                        </a>
-                                    </div>
+                                        <span class="truncate max-w-[200px] sm:max-w-none">Fit: {{ $thp->model }}</span>
+                                    </a>
                                 @endforeach
                             </div>
 
@@ -452,9 +429,7 @@
                             @if($selectedGadgetModel)
                                 @php
                                     $selectedSlug = \Illuminate\Support\Str::slug($selectedGadgetModel);
-                                    $selectedUrl = $catSlugOrId
-                                        ? route('shop.kategori.model', ['kategori' => $catSlugOrId, 'hpModel' => $selectedSlug])
-                                        : route('shop.tipe', ['hpModel' => $selectedSlug]);
+                                    $selectedUrl = route('shop.tipe', ['hpModel' => $selectedSlug]);
                                 @endphp
                                 <div class="p-2.5 rounded-2xl bg-up-primary/10 border border-up-primary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs animate-in fade-in duration-150">
                                     <div class="flex items-center gap-2">
