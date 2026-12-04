@@ -35,32 +35,40 @@ class EnsureSetupCompleted
             return $next($request);
         }
 
+        $config = app(KonfigurasiService::class);
         $defaultCompleted = app()->runningUnitTests();
-        $rawSetup = app(KonfigurasiService::class)->get('app_setup_completed');
+        $rawSetup = $config->get('app_setup_completed');
         $isSetupCompleted = $rawSetup === null ? $defaultCompleted : filter_var($rawSetup, FILTER_VALIDATE_BOOLEAN);
+
+        $isClient = config('sync.node_role') === 'primary_store' && (bool) config('sync.client_mode');
+        $synced = File::exists(storage_path('.synced_from_cloud'));
+
+        if ($isClient && ! $isSetupCompleted) {
+            $progresPath = storage_path('framework/sync-bootstrap-progress.json');
+            $decoded = File::exists($progresPath) ? json_decode((string) File::get($progresPath), true) : null;
+            $status = is_array($decoded) ? (string) ($decoded['status'] ?? '') : '';
+            $updatedAt = is_array($decoded) ? (string) ($decoded['updated_at'] ?? '') : '';
+            $stale = $updatedAt !== '' && now()->parse($updatedAt)->lt(now()->subSeconds(4200));
+            $bootstrapBerjalan = $status === 'running' && ! $stale;
+
+            // Selama bootstrap belum selesai, semua menu ditutup. Halaman
+            // client-bootstrap (dan livewire/poll) tetap dikecualikan di atas.
+            if (! $synced || $bootstrapBerjalan) {
+                return redirect()->route('client.bootstrap');
+            }
+
+            // Data sudah datang dari cloud — wizard lokal tidak boleh jalan.
+            $config->set(
+                'app_setup_completed',
+                true,
+                'Client tidak menjalankan setup wizard; semua data bersumber dari cloud.'
+            );
+            $isSetupCompleted = true;
+        }
 
         if (! $isSetupCompleted) {
             // Super Admin, Owner, atau yang berhak atas pengaturan diarahkan ke wizard dan WAJIB menyelesaikan tanpa bisa di-skip
             if ($user->hasRole(['super-admin', 'owner']) || $user->can('pengaturan.manage')) {
-                $belumSeed = ! File::exists(storage_path('.synced_from_cloud'));
-                $progresPath = storage_path('framework/sync-bootstrap-progress.json');
-                $bootstrapBerjalan = false;
-                if ($belumSeed && File::exists($progresPath)) {
-                    $decoded = json_decode((string) File::get($progresPath), true);
-                    $bootstrapBerjalan = is_array($decoded) && ($decoded['status'] ?? '') === 'running';
-                }
-
-                // Client boleh dibuka selagi bootstrap jalan di background, selama
-                // data user sudah masuk dan akun bisa login. Hanya redirect ke
-                // client-bootstrap bila bootstrap belum mulai atau gagal.
-                if (config('sync.enabled') && config('sync.node_role') === 'primary_store' && $belumSeed && ! $bootstrapBerjalan) {
-                    return redirect()->route('client.bootstrap');
-                }
-
-                if ($bootstrapBerjalan) {
-                    return $next($request);
-                }
-
                 return redirect()->route('setup.wizard');
             }
 

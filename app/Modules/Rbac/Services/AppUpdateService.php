@@ -915,7 +915,9 @@ class AppUpdateService
             $headers['Authorization'] = 'Bearer '.$token;
         }
 
-        $tempZip = storage_path('framework/update_'.uniqid().'.zip');
+        // Pakai direktori temp sistem: storage/framework bisa saja tidak writable
+        // (installer native, permission hosting, atau proses lain yang mengunci).
+        $tempZip = sys_get_temp_dir().DIRECTORY_SEPARATOR.'ute_update_'.uniqid().'.zip';
         $extractDir = storage_path('framework/update_extracted_'.uniqid());
 
         try {

@@ -84,8 +84,11 @@ php artisan migrate --force
 # Self-healing: kondisi client lama bisa punya migrasi "ran" tanpa tabel sync.
 php artisan sync:ensure-tables
 
-# Admin lokal tetap tersedia walau bootstrap cloud belum/gagal. Idempoten.
-php /usr/local/bin/bootstrap-client-admin.php || true
+# Client sync: user/role/cabang diambil dari cloud. Jangan buat admin lokal
+# karena akan ter-push balik dan mencemari master cloud.
+if [ "${SYNC_CLIENT_MODE:-false}" != "true" ] || [ "${SYNC_ENABLED:-false}" != "true" ]; then
+    php /usr/local/bin/bootstrap-client-admin.php || true
+fi
 
 php artisan storage:link || true
 
@@ -125,16 +128,21 @@ su -s /bin/sh www-data -c "cd /var/www/html && php artisan schedule:work" > /var
 #    Web/Apache harus langsung hidup supaya halaman setup bisa menampilkan
 #    progres. Progres ditulis command ke storage/framework/sync-bootstrap-progress.json.
 # ------------------------------------------------------------------------------
+PROGRESS_FILE=storage/framework/sync-bootstrap-progress.json
+BOOTSTRAP_RUNNING=false
+if [ -f "$PROGRESS_FILE" ] && grep -Eq '"status"[[:space:]]*:[[:space:]]*"running"' "$PROGRESS_FILE"; then
+    BOOTSTRAP_RUNNING=true
+fi
+
 if [ ! -f storage/.synced_from_cloud ] \
+   && [ "${BOOTSTRAP_RUNNING}" = "false" ] \
    && [ "${SYNC_ENABLED:-false}" = "true" ] \
    && [ -n "${SYNC_REMOTE_URL:-}" ] \
    && [ -n "${SYNC_API_SECRET:-}" ]; then
-    echo "[INFO] Bootstrap awal dari cloud berjalan di background (lihat progres di UI)."
+    echo "[INFO] Bootstrap awal dari cloud berjalan di background (lihat progres di /app/client-bootstrap)."
     (
         php artisan sync:bootstrap --force >> /var/www/html/storage/logs/bootstrap-client.log 2>&1
         rc=$?
-        # Setelah cabang/role dari cloud hadir, pasang ke admin lokal bila belum ada.
-        php /usr/local/bin/bootstrap-client-admin.php >> /var/www/html/storage/logs/bootstrap-client.log 2>&1 || true
         echo "[INFO] Bootstrap worker selesai (exit=$rc)" >> /var/www/html/storage/logs/bootstrap-client.log
     ) &
 fi

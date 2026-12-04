@@ -98,6 +98,11 @@ return new class extends Migration
 
     private function seedDefaults(): void
     {
+        // Client sync: master datang dari cloud, jangan buat default lokal.
+        if (config('sync.client_mode') && config('sync.node_role') === 'primary_store') {
+            return;
+        }
+
         // --- Satuan unit (referensi) ---
         $satuan = ['pcs', 'box', 'unit', 'set', 'pasang', 'botol', 'roll', 'meter', 'lembar', 'liter'];
         if (DB::table('satuan_unit')->count() === 0) {

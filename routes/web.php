@@ -1054,7 +1054,7 @@ Route::prefix('app')->middleware(['auth'])->group(function () {
     })->name('print.struk.html');
 });
 
-Route::prefix('app')->middleware(['auth', 'cabang.selected', 'setup.completed'])->group(function () {
+Route::prefix('app')->middleware(['auth', 'setup.completed', 'cabang.selected'])->group(function () {
     Route::get('/', fn () => redirect('/app/dashboard'));
 
     // Setup Wizard pasca-instalasi awal / factory reset

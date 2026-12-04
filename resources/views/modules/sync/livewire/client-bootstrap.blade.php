@@ -144,6 +144,11 @@
                     <p class="text-[11px] text-ink-500 mt-0.5">
                         {{ $progress['message'] ?? 'Menyiapkan proses…' }}
                     </p>
+                    @if((int) ($progress['failed_events'] ?? 0) > 0)
+                        <p class="text-[11px] font-semibold text-up-red mt-1">
+                            {{ (int) $progress['failed_events'] }} event gagal — sedang dicoba ulang otomatis.
+                        </p>
+                    @endif
                 </div>
                 <span class="text-lg font-black text-up-primary tabular-nums">{{ (int) ($progress['percent'] ?? 0) }}%</span>
             </div>
@@ -186,9 +191,9 @@
             </div>
 
             @if($syncDone)
-                <a href="{{ route('setup.wizard') }}"
+                <a href="{{ route('dashboard') }}"
                    class="block w-full py-3 text-center rounded-xl bg-up-mint text-ink-950 text-xs sm:text-sm font-bold hover:brightness-105 transition">
-                    Lanjut ke Setup Wizard →
+                    Masuk Dashboard →
                 </a>
             @elseif($this->isRunning())
                 <p class="text-[11px] text-up-amber">
