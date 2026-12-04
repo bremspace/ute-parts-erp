@@ -311,6 +311,25 @@ if (-not (Test-Path $phpIni)) {
 if (Test-Path $phpIni) {
     $iniContent = Get-Content -Path $phpIni -Raw
     $extDir = (Join-Path $phpDir 'ext').Replace('\', '/')
+
+    # CA bundle untuk HTTPS (sync ke cloud). Tanpa ini cURL error 60.
+    $certFile = Join-Path $phpDir 'cacert.pem'
+    if (-not (Test-Path $certFile)) {
+        try {
+            if (Get-Command curl.exe -ErrorAction SilentlyContinue) {
+                & curl.exe -sS -L --fail "https://curl.se/ca/cacert.pem" -o $certFile 2>$null
+            } else {
+                (New-Object System.Net.WebClient).DownloadFile("https://curl.se/ca/cacert.pem", $certFile)
+            }
+        } catch {}
+    }
+    if (Test-Path $certFile) {
+        $caPath = $certFile.Replace('\', '/')
+        $iniContent = [System.Text.RegularExpressions.Regex]::Replace($iniContent, '(?m)^[;\s]*curl\.cainfo\s*=.*$', "curl.cainfo = `"$caPath`"")
+        $iniContent = [System.Text.RegularExpressions.Regex]::Replace($iniContent, '(?m)^[;\s]*openssl\.cafile\s*=.*$', "openssl.cafile = `"$caPath`"")
+        if ($iniContent -notmatch '(?m)^curl\.cainfo\s*=') { $iniContent += "`r`ncurl.cainfo = `"$caPath`"" }
+        if ($iniContent -notmatch '(?m)^openssl\.cafile\s*=') { $iniContent += "`r`nopenssl.cafile = `"$caPath`"" }
+    }
     
     if ($iniContent -notmatch "Bremspace ERP Extensions") {
         $extList = @('curl','fileinfo','gd','intl','mbstring','mysqli','openssl','pdo_mysql','pdo_sqlite','sqlite3','zip','bcmath','exif')
@@ -349,6 +368,20 @@ if (Test-Path $phpIni) {
             "opcache.enable_cli = 1"
         )
         $iniContent += ($appendLines -join "`r`n")
+
+        # Hindari duplikat extension (penyebab warning "already loaded").
+        $seenExt = @{}
+        $dedupedLines = @()
+        foreach ($line in ($iniContent -split "`r?`n")) {
+            if ($line -match '^extension\s*=\s*(.+)$') {
+                $extName = $Matches[1].Trim()
+                if ($seenExt.ContainsKey($extName)) { continue }
+                $seenExt[$extName] = $true
+            }
+            $dedupedLines += $line
+        }
+        $iniContent = $dedupedLines -join "`r`n"
+
         Set-Content -Path $phpIni -Value $iniContent -Encoding ASCII
         Write-Host " [OK] Modul php.ini berhasil dikonfigurasi dan diaktifkan." -ForegroundColor Green
     }
