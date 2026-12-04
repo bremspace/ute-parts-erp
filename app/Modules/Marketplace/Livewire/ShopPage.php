@@ -995,13 +995,13 @@ class ShopPage extends Component
         if (! array_key_exists('featured_categories', $webConfig)) {
             // Belum pernah diatur dari CMS: pakai kategori utama yang paling sering dicari.
             $featuredNames = [
-                'LCD & Touchscreen',
-                'Fleksibel & Board',
-                'Baterai',
-                'Tempered Glass',
-                'Kabel Data & Charger',
-                'Tools & Servis',
-                'Kamera',
+                'LCD TOUCHSREEN',
+                'TOUCHSCREEN (hanya touchscreen)',
+                'PCB CHARGER / BOARD CHARGER / PAPAN CAS',
+                'PCB CHARGER',
+                'BATTERY',
+                'FLEXIBLE',
+                'CAMERA',
                 'IC & Chipset',
             ];
             $featuredIds = KategoriProduk::query()
