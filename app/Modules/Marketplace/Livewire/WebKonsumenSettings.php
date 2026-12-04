@@ -115,6 +115,15 @@ class WebKonsumenSettings extends Component
         'box_saving' => true,
     ];
 
+    /** Blok produk terkait di halaman detail: aturan kompatibilitas HP + fallback kategori. */
+    public array $relatedForm = [
+        'active' => true,
+        'mode' => 'both', // compatible | kategori | both
+        'judul' => 'Produk Terkait',
+        'limit' => 8,
+        'kategori' => [],
+    ];
+
     public array $stockForm = [
         'stock_display_mode' => 'threshold_only',
         'stock_threshold_limit' => 5,
@@ -355,6 +364,13 @@ class WebKonsumenSettings extends Component
         // Populate Product Card Badges
         $savedBadges = $asArray($settings['catalog_badges'] ?? null, []);
         $this->badgeForm = array_merge($this->badgeForm, $savedBadges);
+
+        // Populate Produk Terkait
+        $savedRelated = $asArray($settings['related_products'] ?? null, []);
+        $this->relatedForm = array_merge($this->relatedForm, $savedRelated);
+        $this->relatedForm['active'] = (bool) $this->relatedForm['active'];
+        $this->relatedForm['limit'] = max(4, min(12, (int) $this->relatedForm['limit']));
+        $this->relatedForm['kategori'] = array_values(array_filter(array_map('strval', $asArray($this->relatedForm['kategori'] ?? null, []))));
 
         // Populate Kategori Unggulan
         $this->featuredCategories = array_values(array_filter(
@@ -672,6 +688,15 @@ class WebKonsumenSettings extends Component
 
             // Product card badges
             'catalog_badges' => $this->badgeForm,
+
+            // Produk terkait di halaman detail
+            'related_products' => [
+                'active' => (bool) $this->relatedForm['active'],
+                'mode' => in_array($this->relatedForm['mode'], ['compatible', 'kategori', 'both'], true) ? $this->relatedForm['mode'] : 'both',
+                'judul' => trim((string) ($this->relatedForm['judul'] ?? '')) ?: 'Produk Terkait',
+                'limit' => max(4, min(12, (int) $this->relatedForm['limit'])),
+                'kategori' => array_values(array_filter(array_map('strval', (array) ($this->relatedForm['kategori'] ?? [])))),
+            ],
 
             // Kategori unggulan (urutan manual menang, sisanya dari checkbox)
             'featured_categories' => $this->featuredCategoriesOrdered(),

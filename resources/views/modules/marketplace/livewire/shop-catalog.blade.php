@@ -203,26 +203,6 @@
             </button>
         </div>
 
-        @if(!empty($hpMerkList))
-            <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none pt-2 pb-0.5">
-                <button
-                    type="button"
-                    wire:click="$set('filterHpMerk', '')"
-                    class="shrink-0 min-h-[36px] px-3 py-1 rounded-full border text-xs font-semibold cursor-pointer transition-colors {{ empty($filterHpMerk) ? 'bg-up-primary text-white border-up-primary' : 'bg-up-bg-input text-up-text-secondary border-up-border hover:text-up-text' }}"
-                >
-                    Semua HP
-                </button>
-                @foreach(array_slice($hpMerkList, 0, 10) as $m)
-                    <button
-                        type="button"
-                        wire:click="$set('filterHpMerk', @js($m))"
-                        class="shrink-0 min-h-[36px] px-3 py-1 rounded-full border text-xs font-semibold cursor-pointer transition-colors {{ $filterHpMerk === $m ? 'bg-up-primary text-white border-up-primary' : 'bg-up-bg-input text-up-text-secondary border-up-border hover:text-up-text' }}"
-                    >
-                        {{ $m }}
-                    </button>
-                @endforeach
-            </div>
-        @endif
     </div>
 
     {{-- Hero & CMS Banners --}}
@@ -438,19 +418,6 @@
             }
         @endphp
 
-        @if(!empty($featuredCategories) && ($allowedFilters['kategori'] ?? true))
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 mb-2 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-ink-400 shrink-0 pr-0.5">Unggulan:</span>
-                @foreach($featuredCategories as $fc)
-                    <button type="button"
-                            wire:click="setFilterKategori('{{ $fc['value'] }}')"
-                            class="shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer {{ (string) $filterKategori === $fc['value'] ? 'border-up-primary bg-up-primary/10 text-up-primary' : 'border-ink-200/80 dark:border-white/10 bg-white dark:bg-white/5 text-ink-700 dark:text-ink-200 hover:border-up-primary/50' }}"
-                            title="Filter kategori {{ $fc['label'] }}">
-                        {{ $fc['label'] }}
-                    </button>
-                @endforeach
-            </div>
-        @endif
 
 
         @if($filtersEnabled)
@@ -505,14 +472,6 @@
                 @endif
 
                 @if($allowedFilters['hp'] ?? true)
-                    <div class="relative min-w-0 w-full">
-                        <x-ui.searchable-select
-                            model="filterHpMerk"
-                            :options="$shopHpMerkOptions"
-                            placeholder="Merk Gadget"
-                            searchPlaceholder="Cari merk..."
-                        />
-                    </div>
                     <div class="relative min-w-0 w-full">
                         <x-ui.searchable-select
                             model="filterHpModel"
@@ -580,6 +539,19 @@
                         searchPlaceholder="Cari urutan..."
                     />
                 </div>
+
+                <div class="relative min-w-0 w-full hidden lg:block">
+                    <select
+                        x-model="viewMode"
+                        @change="setViewMode($event.target.value)"
+                        aria-label="Pilih tampilan katalog"
+                        class="w-full min-h-[38px] sm:min-h-[40px] px-3 py-2 rounded-xl glass-input text-xs font-medium text-up-text bg-up-bg-surface border border-up-border cursor-pointer"
+                    >
+                        <option value="grid">Tampilan: Grid</option>
+                        <option value="list">Tampilan: List</option>
+                        <option value="compact">Tampilan: Rapat</option>
+                    </select>
+                </div>
             </div>
         @endif
     </section>
@@ -588,11 +560,10 @@
     <section id="katalog-produk" class="space-y-4 sm:space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-up-border">
             <div>
-                <h2 class="text-lg sm:text-xl font-bold tracking-tight text-up-text">Koleksi Suku Cadang</h2>
                 <p class="text-xs text-up-text-secondary">Menampilkan {{ $products->count() }} dari {{ $products->total() }} komponen siap kirim</p>
             </div>
 
-            <div class="inline-flex items-center p-1 rounded-xl bg-up-bg-muted border border-up-border w-fit" role="group" aria-label="Pilih mode tampilan katalog">
+            <div class="inline-flex items-center p-1 rounded-xl bg-up-bg-muted border border-up-border w-fit lg:hidden" role="group" aria-label="Pilih mode tampilan katalog">
                 <button
                     type="button"
                     @click="setViewMode('grid')"

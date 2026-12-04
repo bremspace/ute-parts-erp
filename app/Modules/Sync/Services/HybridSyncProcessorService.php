@@ -26,6 +26,7 @@ use App\Modules\Servis\Models\JenisServis;
 use App\Modules\Servis\Models\TiketServis;
 use App\Modules\Sync\BackofficeSyncRegistry;
 use App\Modules\Sync\Models\HybridSyncInbox;
+use App\Modules\Sync\Models\HybridSyncOutbox;
 use App\Modules\Wms\Models\Brand;
 use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\KategoriProduk;
@@ -549,6 +550,36 @@ class HybridSyncProcessorService
         } catch (\Throwable) {
             return true;
         }
+    }
+
+    /**
+     * LWW ketat untuk data dua arah: timestamp yang sama tidak boleh menimpa.
+     */
+    protected function isIncomingStrictlyNewer(?string $incoming, mixed $existing): bool
+    {
+        if (empty($incoming) || empty($existing)) {
+            return true;
+        }
+
+        try {
+            return Carbon::parse($incoming)->gt(Carbon::parse($existing));
+        } catch (\Throwable) {
+            return true;
+        }
+    }
+
+    /**
+     * Jangan timpa edit lokal yang masih menunggu dikirim ke cloud.
+     */
+    protected function hasPendingOutboxFor(?string $syncUuid): bool
+    {
+        if ($syncUuid === null || $syncUuid === '') {
+            return false;
+        }
+
+        return HybridSyncOutbox::where('sync_uuid', $syncUuid)
+            ->whereIn('status', ['pending', 'processing', 'failed'])
+            ->exists();
     }
 
     protected function tableHasSyncUuid(string $modelClass): bool
@@ -1470,6 +1501,10 @@ class HybridSyncProcessorService
             return;
         }
 
+        if ($this->hasPendingOutboxFor($payload['sync_uuid'] ?? null)) {
+            return;
+        }
+
         $produkId = $this->resolveProdukId($payload);
         $variant = $this->resolveTargetModel(SkuVariant::class, $payload, [
             ['sku' => $payload['sku'] ?? null],
@@ -1482,7 +1517,7 @@ class HybridSyncProcessorService
             return;
         }
 
-        if ($variant && ! $this->isIncomingNewer($payload['updated_at'] ?? null, $variant->updated_at)) {
+        if ($variant && ! $this->isIncomingStrictlyNewer($payload['updated_at'] ?? null, $variant->updated_at)) {
             return;
         }
 

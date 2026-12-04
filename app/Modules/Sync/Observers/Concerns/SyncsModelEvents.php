@@ -324,6 +324,12 @@ trait SyncsModelEvents
             return false;
         }
 
+        // SKU varian boleh dua arah: client juga boleh mengirim perubahan ke cloud.
+        // Konflik dijaga oleh LWW timestamp + pending-outbox guard di processor.
+        if ($table === 'sku_variants') {
+            return false;
+        }
+
         $master = array_merge(
             array_keys(SyncBootstrapService::MODEL_MAP),
             array_keys(BackofficeSyncRegistry::tables())
