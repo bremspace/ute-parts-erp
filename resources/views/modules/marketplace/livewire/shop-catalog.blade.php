@@ -691,7 +691,8 @@
             $allowedFilters = (array) ($webConfig['allowed_filters'] ?? []);
             $filtersEnabled = $allowedFilters['enabled'] ?? true;
 
-            // Opsi Kategori untuk searchable-select (hirarki natural berurutan tanpa optgroup ganda)
+            // Opsi Kategori: kategori utama jadi header grup (sticky, collapse default).
+            // Baris "Semua di <utama>" memfilter induk + seluruh turunan (via kategori_id).
             $shopKategoriOptions = [];
             foreach ($categories as $cat) {
                 $catId = is_array($cat) ? ($cat['id'] ?? '') : ($cat->id ?? (is_scalar($cat) ? (string) $cat : ''));
@@ -703,10 +704,10 @@
                 if ($hasChildren) {
                     $shopKategoriOptions[] = [
                         'value' => (string) $catId,
-                        'label' => $catNama . ($catCount !== null ? ' (' . $catCount . ')' : ''),
-                        'display_label' => $catNama,
+                        'label' => 'Semua di '.$catNama.($catCount !== null ? ' ('.$catCount.')' : ''),
+                        'display_label' => 'Semua di '.$catNama,
+                        'group' => (string) $catNama,
                         'level' => 0,
-                        'is_parent' => true,
                     ];
                     foreach ($children as $child) {
                         $childId = is_array($child) ? ($child['id'] ?? '') : ($child->id ?? (is_scalar($child) ? (string) $child : ''));
@@ -717,11 +718,11 @@
 
                         $shopKategoriOptions[] = [
                             'value' => (string) $childId,
-                            'label' => $childNama . ($childCount !== null ? ' (' . $childCount . ')' : ''),
-                            'display_label' => $catNama . ' → ' . $childNama,
+                            'label' => '› '.$childNama.($childCount !== null ? ' ('.$childCount.')' : ''),
+                            'display_label' => $catNama.' → '.$childNama,
+                            'group' => (string) $catNama,
                             'level' => 1,
                             'is_child' => true,
-                            'is_parent' => $hasGrandChildren,
                         ];
 
                         if ($hasGrandChildren) {
@@ -731,8 +732,9 @@
                                 $gCount = is_array($g) ? ($g['count'] ?? null) : ($g->count ?? null);
                                 $shopKategoriOptions[] = [
                                     'value' => (string) $gId,
-                                    'label' => $gNama . ($gCount !== null ? ' (' . $gCount . ')' : ''),
-                                    'display_label' => $catNama . ' → ' . $childNama . ' → ' . $gNama,
+                                    'label' => '›› '.$gNama.($gCount !== null ? ' ('.$gCount.')' : ''),
+                                    'display_label' => $catNama.' → '.$childNama.' → '.$gNama,
+                                    'group' => (string) $catNama,
                                     'level' => 2,
                                     'is_child' => true,
                                 ];
@@ -742,7 +744,7 @@
                 } elseif (!empty($catNama)) {
                     $shopKategoriOptions[] = [
                         'value' => (string) $catId,
-                        'label' => $catNama . ($catCount !== null ? ' (' . $catCount . ')' : ''),
+                        'label' => $catNama.($catCount !== null ? ' ('.$catCount.')' : ''),
                         'display_label' => $catNama,
                         'level' => 0,
                     ];
@@ -828,6 +830,8 @@
                     :options="$shopKategoriOptions"
                     placeholder="Semua Kategori"
                     searchPlaceholder="Cari kategori..."
+                    :default-collapsed="true"
+                    group-label="Kategori Utama"
                     :sortable="true"
                     :sort-mode="$filterKategoriSort ?? 'urutan'"
                     sort-property="filterKategoriSort"
