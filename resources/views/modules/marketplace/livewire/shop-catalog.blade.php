@@ -1071,15 +1071,6 @@
                                 </h3>
 
                                 <x-marketplace.product-badges :badges="$badges" class="mt-1.5" />
-
-                                @if($firstModel)
-                                    <button type="button"
-                                            wire:click="setFilterHpModel('{{ $firstModel }}')"
-                                            class="text-[10px] sm:text-[11px] text-up-primary hover:underline font-medium truncate block text-left cursor-pointer"
-                                            title="Filter kompatibilitas {{ $firstModel }}">
-                                        Fit: {{ $p->tipeHps->pluck('model')->take(2)->join(', ') }}
-                                    </button>
-                                @endif
                             </div>
 
                             <!-- Price & stock -->
@@ -1190,14 +1181,6 @@
                                 </a>
                             </h3>
                             <x-marketplace.product-badges :badges="$badges" class="mt-1" />
-                            @if($firstModel)
-                                <button type="button"
-                                        wire:click="setFilterHpModel('{{ $firstModel }}')"
-                                        class="text-[10px] sm:text-[11px] text-up-primary hover:underline font-medium truncate block text-left cursor-pointer"
-                                        title="Filter kompatibilitas {{ $firstModel }}">
-                                    Kompatibel: {{ $p->tipeHps->pluck('model')->take(3)->join(', ') }}
-                                </button>
-                            @endif
                         </div>
                     </div>
 
