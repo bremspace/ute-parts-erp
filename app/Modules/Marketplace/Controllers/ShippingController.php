@@ -21,7 +21,7 @@ class ShippingController extends Controller
     ) {}
 
     /**
-     * [API: SHIP-01] Cek ongkir Biteship GÇö multi-origin (cabang/gudang terdekat dgn stok).
+     * [API: SHIP-01] Cek ongkir Biteship â€” multi-origin (cabang/gudang terdekat dgn stok).
      */
     public function rates(Request $request)
     {
@@ -34,7 +34,7 @@ class ShippingController extends Controller
         ]);
 
         if (! $this->biteship->isConfigured()) {
-            return $this->error('Biteship belum dikonfigurasi GÇö set BITESHIP_API_KEY di .env', 503);
+            return $this->error('Biteship belum dikonfigurasi â€” set BITESHIP_API_KEY di .env', 503);
         }
 
         try {
@@ -81,7 +81,7 @@ class ShippingController extends Controller
     }
 
     /**
-     * Buat pengiriman setelah order lunas GåÆ simpan tracking_id.
+     * Buat pengiriman setelah order lunas â†’ simpan tracking_id.
      */
     public function createShipment(Request $request)
     {
@@ -143,7 +143,7 @@ class ShippingController extends Controller
                     'status' => 'dikirim',
                 ]);
             } catch (\Exception $e) {
-                // Jika Biteship gagal, pengiriman tetap tercatat "diproses" GÇö bisa di-retry manual
+                // Jika Biteship gagal, pengiriman tetap tercatat "diproses" â€” bisa di-retry manual
                 Log::warning('Biteship createOrder gagal: '.$e->getMessage());
             }
         }

@@ -1,14 +1,14 @@
 {
   "id": "/app/",
-  "name": "Ute Parts — ERP & Kasir POS",
-  "short_name": "Ute ERP",
+  "name": "Bremspace — ERP & Kasir POS",
+  "short_name": "Bremspace ERP",
   "description": "Sistem Operasional ERP, Kasir POS, Gudang WMS & Servis HP",
   "start_url": "/app/dashboard",
   "scope": "/app/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#070A14",
-  "theme_color": "#070A14",
+  "background_color": "#090D16",
+  "theme_color": "#090D16",
   "lang": "id",
   "categories": ["business", "productivity"],
   "icons": [

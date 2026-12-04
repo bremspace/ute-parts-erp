@@ -693,7 +693,6 @@ class WaTemplateService
             'stok_sebelum' => '7',
             'stok_sesudah' => '12',
             'sumber' => 'GRN / Penerimaan barang',
-            'nama_cabang' => 'CIBOLANG',
         ];
 
         $event = $this->event($key);

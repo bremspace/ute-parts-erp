@@ -135,10 +135,12 @@ class ShopController extends Controller
         $customer = $this->customerAktif();
         $pricing = $this->pricingService->resolve($produk, $customer);
 
-        // Stok per cabang (gabungan gudang tiap cabang)
-        $stokPerCabang = StokItem::with('gudang.cabang')
+        // Stok per cabang & total & per varian dari 1 query (zero N+1)
+        $stokRows = StokItem::with('gudang.cabang')
             ->where('produk_id', $produk->id)
-            ->get()
+            ->get();
+
+        $stokPerCabang = $stokRows
             ->groupBy(fn ($s) => $s->gudang?->cabang_id)
             ->map(fn ($rows) => [
                 'cabang' => $rows->first()->gudang?->cabang?->nama,
@@ -146,7 +148,9 @@ class ShopController extends Controller
             ])
             ->values();
 
-        $variants = $produk->skuVariants->map(function ($v) use ($produk, $customer) {
+        $stokPerVariantMap = $stokRows->whereNotNull('sku_variant_id')->groupBy('sku_variant_id');
+
+        $variants = $produk->skuVariants->map(function ($v) use ($produk, $customer, $stokPerVariantMap) {
             $vp = $this->pricingService->resolve($produk, $customer, $v);
 
             return [
@@ -155,7 +159,7 @@ class ShopController extends Controller
                 'nama_varian' => $v->nama_varian,
                 'atribut' => $v->atribut,
                 'harga_final' => $vp['harga'],
-                'stok' => (int) StokItem::where('produk_id', $produk->id)->where('sku_variant_id', $v->id)->sum('jumlah'),
+                'stok' => (int) ($stokPerVariantMap->get($v->id)?->sum('jumlah') ?? 0),
             ];
         });
 
@@ -169,7 +173,7 @@ class ShopController extends Controller
             'produk_kompatibel' => $produk->produkKompatibel->map(fn ($pk) => ['id' => $pk->id, 'nama' => $pk->nama, 'slug' => $pk->slug, 'harga' => (float) $pk->harga_jual_retail, 'gambar' => $pk->thumbnail_url ?: $pk->gambar, 'catatan' => $pk->pivot?->catatan]),
             'harga' => $pricing,
             'stok_per_cabang' => $stokPerCabang,
-            'stok_total' => (int) StokItem::where('produk_id', $produk->id)->sum('jumlah'),
+            'stok_total' => (int) $stokRows->sum('jumlah'),
             'variants' => $variants,
         ], 'Detail produk berhasil dimuat');
     }

@@ -43,7 +43,7 @@
         {!! json_encode($mergedData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
     </script>
     <div
-        class="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto"
+        class="ui-v2 fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-slate-950/65 sm:p-4 overflow-y-auto"
         x-data="{
             ...thermalPrinter({{ \Illuminate\Support\Js::from($mergedData) }}),
             paperSize: (() => {
@@ -72,35 +72,39 @@
             }
         }"
     >
-        <div class="w-full max-w-sm glass-panel p-3 sm:p-5 rounded-3xl border border-white/10 shadow-2xl relative my-auto max-h-[95vh] flex flex-col">
+        <div class="w-full max-w-sm bg-up-bg-surface p-4 sm:p-5 rounded-t-2xl sm:rounded-2xl border border-up-border shadow-2xl relative my-auto max-h-[95dvh] flex flex-col text-up-text pb-[env(safe-area-inset-bottom)] sm:pb-5">
             <!-- Header Modal -->
-            <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10 flex-shrink-0">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-up-border-subtle shrink-0">
                 <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-up-mint animate-pulse"></span>
-                    <h4 class="text-sm font-bold text-white">Struk Transaksi Selesai</h4>
+                    <span class="w-2.5 h-2.5 rounded-full bg-up-mint" aria-hidden="true"></span>
+                    <h4 class="text-sm font-bold text-up-text">Struk Transaksi Selesai</h4>
                 </div>
                 <div class="flex items-center gap-2">
                     @if(!empty($completedTransactionId) && auth()->user()?->can('lihat-audit-log'))
                         <button
                             type="button"
                             wire:click="bukaRiwayat('transaksi', {{ $completedTransactionId }})"
-                            class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-ink-300 font-bold text-[10px] cursor-pointer"
+                            class="min-h-[36px] px-2.5 py-1 rounded-lg bg-up-bg-elevated hover:bg-up-bg-hover border border-up-border text-up-text-secondary font-bold text-[11px] cursor-pointer"
                         >
                             Audit
                         </button>
                     @endif
-                    <button type="button" wire:click="$set('showReceiptModal', false)" class="text-ink-400 hover:text-white cursor-pointer p-1">✕</button>
+                    <button type="button" wire:click="$set('showReceiptModal', false)" aria-label="Tutup struk" class="w-10 h-10 min-h-[40px] min-w-[40px] sm:w-8 sm:h-8 sm:min-h-[32px] sm:min-w-[32px] rounded-xl flex items-center justify-center text-up-text-muted hover:text-up-text hover:bg-up-bg-hover cursor-pointer transition-colors">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
                 </div>
             </div>
 
             <!-- Preview Struk Kertas Thermal (Rendered via JS EscPos for exact 1:1 print parity) -->
             <div class="overflow-y-auto pr-1 flex-1 flex justify-center py-1">
-                <div class="thermal-receipt-container thermal-receipt-preview bg-white text-black rounded-xl font-mono text-[10px] shadow-md select-text transition-all duration-200 border border-gray-200"
+                <div class="thermal-receipt-container thermal-receipt-preview bg-white text-black rounded-xl font-mono text-[11px] shadow-md select-text transition-[width,padding] duration-200 border border-gray-200"
                      :class="paperSize === '58' ? 'px-2.5 py-3' : 'p-3.5'"
                      id="thermalReceipt"
                      :style="paperSize === '58' ? 'width: 216px; max-width: 100%; margin: 0 auto;' : 'width: 302px; max-width: 100%; margin: 0 auto;'"
                      x-html="previewHtml">
-                    <div class="thermal-receipt-body" style="width: 100%; padding: 10px 0; text-align: center; color: #6b7280; font-size: 9px;">Memuat pratinjau…</div>
+                    <div class="thermal-receipt-body" style="width: 100%; padding: 10px 0; text-align: center; color: #4b5563; font-size: 11px;">Memuat pratinjau…</div>
                 </div>
             </div>
 
@@ -108,7 +112,7 @@
             <div class="mt-3 pt-3 border-t border-white/10 space-y-2 flex-shrink-0 no-print">
                 <!-- Status printer default (ringkas) -->
                 <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/10 text-[11px]">
-                    <span class="w-2 h-2 rounded-full shrink-0" :class="pairedPrinterName ? 'bg-up-mint animate-pulse' : 'bg-ink-500'"></span>
+                    <span class="w-2 h-2 rounded-full shrink-0" :class="pairedPrinterName ? 'bg-up-mint' : 'bg-ink-500'" aria-hidden="true"></span>
                     <span class="truncate text-ink-300">
                         Printer: <strong class="text-white" x-text="pairedPrinterName || data.thermal_printer_name || 'Belum dipilih'"></strong>
                     </span>

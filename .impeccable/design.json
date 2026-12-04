@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T22:24:00Z",
+  "title": "Design System: Bremspace Prism Enterprise",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Precision Indigo", "canonical": "#4F46E5", "tonalRamp": ["#EEF2FF", "#C7D2FE", "#6366F1", "#4F46E5", "#4338CA", "#3730A3"] },
+      "accent": { "role": "secondary", "displayName": "Warm Amber", "canonical": "#D97706", "tonalRamp": ["#FEF3C7", "#FDE68A", "#F59E0B", "#D97706", "#B45309"] },
+      "mint": { "role": "semantic", "displayName": "Status Mint", "canonical": "#10B981", "tonalRamp": ["#D1FAE5", "#6EE7B7", "#10B981", "#059669", "#047857"] },
+      "bg-dark": { "role": "neutral", "displayName": "Obsidian Canvas", "canonical": "#090D16", "tonalRamp": ["#090D16", "#0F172A", "#141E33", "#1E293B", "#334155"] },
+      "bg-light": { "role": "neutral", "displayName": "Paper Canvas", "canonical": "#F1F5F9", "tonalRamp": ["#FFFFFF", "#F8FAFC", "#F1F5F9", "#E2E8F0", "#CBD5E1"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display Heading", "purpose": "Page headers, auth headings, hero titles." },
+      "headline": { "displayName": "Section Headline", "purpose": "Topbar page titles, card headers, dialog titles." },
+      "body": { "displayName": "Body & Controls", "purpose": "Forms, table rows, storefront descriptions." },
+      "label": { "displayName": "Data & Badges", "purpose": "SKU codes, receipts, badges, numeric readouts." }
+    },
+    "shadows": [
+      { "name": "surface-light", "value": "0 1px 3px 0 rgba(15, 23, 42, 0.05)", "purpose": "Crisp hairline separation on light cards." },
+      { "name": "modal-elevation", "value": "0 20px 44px -8px rgba(0, 0, 0, 0.45)", "purpose": "Dialog and drawer overlay separation." }
+    ],
+    "motion": [
+      { "name": "ease-out-tactile", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Buttons, dropdowns, modal exit transitions." },
+      { "name": "ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Sheet and drawer slide entrances." }
+    ],
+    "breakpoints": [
+      { "name": "xxs", "value": "320px" },
+      { "name": "xs", "value": "375px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Default high-emphasis action trigger with 44px mobile touch height and tactile press scale.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" fill=\"none\" viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M5 13l4 4L19 7\"/></svg><span>Simpan Transaksi</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 1px solid transparent; background-color: var(--up-primary, #4F46E5); color: var(--up-primary-fg, #FFFFFF); font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-primary:hover { background-color: var(--up-primary-dark, #4338CA); } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid var(--up-primary, #4F46E5); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutral surface action button paired alongside Primary Button.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Batal</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--up-border-subtle, rgba(255,255,255,0.12)); background-color: var(--up-bg-surface, #0F172A); color: var(--up-text-main, #F8FAFC); font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms; } .ds-btn-secondary:hover { border-color: var(--up-border-strong, rgba(255,255,255,0.22)); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--up-primary, #4F46E5); outline-offset: 2px; }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Mobile-safe 16px text input preventing iOS zoom with clear focus state.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-label\">Cari SKU / Barcode</label><input type=\"text\" class=\"ds-input\" placeholder=\"Scan atau ketik nama...\" /></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; width: 100%; } .ds-label { font-size: 12px; font-weight: 500; color: var(--up-text-muted, #94A3B8); } .ds-input { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--up-border-subtle, rgba(255,255,255,0.12)); background-color: var(--up-bg-surface-elevated, #141E33); color: var(--up-text-main, #F8FAFC); font-size: 16px; outline: none; transition: border-color 150ms, box-shadow 150ms; } .ds-input:focus { border-color: var(--up-primary, #4F46E5); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.22); }"
+    },
+    {
+      "name": "Surface Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Opaque operational card without blur, separated by hairline borders and subtle bottom elevation.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-head\"><strong>Ringkasan Shift</strong><span>Cabang Pusat</span></div><p class=\"ds-card-body\">Rp 4.250.000 terverifikasi tanpa selisih.</p></div>",
+      "css": ".ds-card { background-color: var(--up-bg-surface, #0F172A); color: var(--up-text-main, #F8FAFC); border: 1px solid var(--up-border-subtle, rgba(255,255,255,0.1)); border-radius: 16px; padding: 20px; } .ds-card-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--up-border-subtle, rgba(255,255,255,0.08)); font-size: 14px; } .ds-card-head span { font-size: 12px; color: var(--up-text-muted, #94A3B8); } .ds-card-body { margin: 0; font-size: 14px; color: var(--up-text-muted, #94A3B8); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge-pill",
+      "description": "Compact static pill badge using semantic tint and crisp dot without decorative pulse.",
+      "html": "<span class=\"ds-badge\"><span class=\"ds-badge-dot\"></span><span>Lunas</span></span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 500; background-color: rgba(16, 185, 129, 0.14); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.28); } .ds-badge-dot { width: 6px; height: 6px; border-radius: 9999px; background-color: #10B981; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Precision Workbench",
+    "overview": "Bremspace Prism pairs a calm, high-density backoffice workbench with an airy, touch-first retail storefront. Both zones share one semantic CSS token layer so color meaning, typography hierarchy, and touch ergonomics stay predictable across desktop cashiers and low-end mobile phones.",
+    "keyCharacteristics": [
+      "Opaque layered surfaces without stacked backdrop blurs",
+      "11 palette themes across dark and light modes",
+      "Tabular numerals for financial precision",
+      "16px minimum mobile inputs and 44px touch targets"
+    ],
+    "rules": [
+      { "name": "The Opaque Surface Rule", "body": "Keep cards, modals, dropdowns, and docks opaque via --up-bg-surface; never stack backdrop-blur.", "section": "elevation" },
+      { "name": "Mobile Input Scale Rule", "body": "Inputs and selects always render at >= 16px on mobile (<640px) to prevent browser auto-zoom.", "section": "typography" }
+    ],
+    "dos": [
+      "Do wrap new primitives in .ui-v2 and use semantic --up-* tokens.",
+      "Do apply tabular-nums to quantities, prices, and codes.",
+      "Do use GPU-only transforms under 250ms with cubic-bezier easing."
+    ],
+    "donts": [
+      "Don't use backdrop-blur, transition-all, or decorative animate-ping/animate-pulse.",
+      "Don't nest bordered cards inside outer bordered cards; use flat dividers.",
+      "Don't use functional UI typography smaller than 11px."
+    ]
+  }
+}

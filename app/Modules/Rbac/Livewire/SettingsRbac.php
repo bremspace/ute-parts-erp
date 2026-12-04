@@ -2101,7 +2101,7 @@ class SettingsRbac extends Component
 
         // [AUDIT] Reset dari form saat ini, bukan config DB: edit user yang
         // belum disimpan tidak boleh hilang sebelum klik Simpan.
-        $cfg = is_array($this->waTemplateForm) ? $this->waTemplateForm : $service->config();
+        $cfg = $this->waTemplateForm;
         unset($cfg['events'][$event]['template']);
         if ($event === 'servis_status') {
             unset($cfg['events'][$event]['overrides']);
@@ -2127,7 +2127,7 @@ class SettingsRbac extends Component
         }
 
         $service = app(WaTemplateService::class);
-        $cfg = is_array($this->waTemplateForm) ? $this->waTemplateForm : $service->config();
+        $cfg = $this->waTemplateForm;
         $cfg['events']['servis_status']['overrides'][$status] = '';
 
         $hasil = $service->save($cfg);
@@ -4159,7 +4159,7 @@ class SettingsRbac extends Component
             'roleBaruNama.unique' => 'Nama role sudah terdaftar.',
         ]);
 
-        $role = Role::create(['name' => $this->roleBaruNama, 'guard_name' => 'web']);
+        $role = Role::query()->create(['name' => $this->roleBaruNama, 'guard_name' => 'web']);
         if (! empty($this->roleBaruPermissions)) {
             $role->syncPermissions($this->roleBaruPermissions);
         }

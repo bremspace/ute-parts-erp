@@ -1,70 +1,73 @@
 <div class="space-y-6 w-full min-w-0 max-w-full overflow-hidden">
-    <!-- Header + Periode + Export -->
-    <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 border-b border-black/10 dark:border-white/5 pb-4">
+    {{-- Header + Periode + Export --}}
+    <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 border-b border-up-border-subtle pb-4">
         <div>
-            <h2 class="text-lg font-semibold text-ink-900 dark:text-white tracking-wide">Laporan Pajak Bulanan</h2>
-            <p class="text-xs text-ink-500 dark:text-ink-400 mt-0.5">Rekap PPN keluaran &amp; masukan — siap ekspor e-Faktur</p>
+            <h2 class="text-lg font-semibold text-up-text tracking-tight">Laporan Pajak Bulanan</h2>
+            <p class="text-xs text-up-text-secondary mt-0.5">Rekap PPN keluaran &amp; masukan &mdash; siap ekspor e-Faktur</p>
         </div>
 
-        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none py-1 -my-1 flex-nowrap sm:flex-wrap -mx-1 px-1 sm:mx-0 sm:px-0">
-            <label class="text-[11px] text-ink-500 dark:text-ink-400 font-medium whitespace-nowrap">Periode</label>
-            <input type="date" wire:model.live="periodeDari" class="px-2.5 py-2 rounded-lg glass-input text-base sm:text-xs font-medium min-h-[44px]" />
-            <span class="text-ink-400 text-xs">—</span>
-            <input type="date" wire:model.live="periodeSampai" class="px-2.5 py-2 rounded-lg glass-input text-base sm:text-xs font-medium min-h-[44px]" />
-            <a href="{{ route('laporan.pajak.print', ['dari' => $periodeDari, 'sampai' => $periodeSampai]) }}" target="_blank" class="px-3.5 py-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-ink-700 dark:text-ink-200 hover:text-ink-900 dark:hover:text-white font-bold text-xs inline-flex items-center gap-1.5 transition whitespace-nowrap min-h-[44px]">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 -my-1 flex-nowrap sm:flex-wrap -mx-1 px-1 sm:mx-0 sm:px-0">
+            <label for="pajak-dari" class="text-xs text-up-text-muted font-medium whitespace-nowrap shrink-0">Periode</label>
+            <input id="pajak-dari" type="date" wire:model.live="periodeDari"
+                class="px-2.5 py-2 rounded-xl border border-up-border bg-up-bg-surface text-up-text focus:border-up-primary focus:outline-none text-base sm:text-xs font-medium min-h-[44px] shrink-0" />
+            <span class="text-up-text-muted text-xs shrink-0">&mdash;</span>
+            <input id="pajak-sampai" type="date" wire:model.live="periodeSampai" aria-label="Periode sampai"
+                class="px-2.5 py-2 rounded-xl border border-up-border bg-up-bg-surface text-up-text focus:border-up-primary focus:outline-none text-base sm:text-xs font-medium min-h-[44px] shrink-0" />
+            <a href="{{ route('laporan.pajak.print', ['dari' => $periodeDari, 'sampai' => $periodeSampai]) }}" target="_blank"
+                class="px-3.5 py-2 rounded-xl bg-up-bg-muted hover:bg-up-bg-hover border border-up-border text-up-text font-semibold text-xs inline-flex items-center gap-1.5 transition-colors whitespace-nowrap min-h-[44px] shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
                 <span>Cetak Laporan</span>
             </a>
-            <x-prism.prism-button variant="accent" size="sm" wire:click="exportPajak" class="whitespace-nowrap min-h-[44px]">
+            <x-ui.button variant="accent" size="sm" wire:click="exportPajak" class="whitespace-nowrap min-h-[44px] shrink-0">
                 Export Excel (Queue)
-            </x-prism.prism-button>
+            </x-ui.button>
         </div>
     </div>
 
-    <!-- Status config PPN cabang -->
-    <div class="flex items-center gap-2 text-xs">
-        <span class="px-2.5 py-1 rounded-lg {{ $config['enabled'] ? 'bg-up-mint/15 text-up-mint border border-up-mint/30' : 'bg-black/5 dark:bg-white/5 text-ink-600 dark:text-ink-400 border border-black/10 dark:border-white/10' }}">
-            PPN {{ $config['enabled'] ? 'AKTIF' : 'NONAKTIF' }} — {{ number_format($config['percent'], 0, ',', '.') }}%
-        </span>
-        <span class="text-ink-500">Berlaku utk transaksi baru di cabang aktif</span>
+    {{-- Status config PPN cabang --}}
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+        <x-ui.badge :variant="$config['enabled'] ? 'mint' : 'neutral'" size="sm" class="font-mono">
+            PPN {{ $config['enabled'] ? 'AKTIF' : 'NONAKTIF' }} &mdash; {{ number_format($config['percent'], 0, ',', '.') }}%
+        </x-ui.badge>
+        <span class="text-up-text-muted">Berlaku untuk transaksi baru di cabang aktif</span>
     </div>
 
-    <!-- Ringkasan -->
+    {{-- Ringkasan --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <x-prism.glass-card title="PPN Keluaran" :subtitle="'Periode ' . $periodeDari . ' — ' . $periodeSampai" circuit="true" padding="p-5">
-            <p class="text-2xl font-black text-ink-900 dark:text-white tabular-nums">Rp {{ number_format($rekap['keluaran_ppn'], 0, ',', '.') }}</p>
-            <p class="text-[11px] text-ink-500 mt-1">DPP: Rp {{ number_format($rekap['keluaran_dpp'], 0, ',', '.') }} · {{ $rekap['jumlah_transaksi'] }} transaksi</p>
-        </x-prism.glass-card>
+        <x-ui.card title="PPN Keluaran" :subtitle="'Periode ' . $periodeDari . ' — ' . $periodeSampai" padding="p-5">
+            <p class="text-2xl font-bold text-up-text tabular-nums font-mono">Rp {{ number_format($rekap['keluaran_ppn'], 0, ',', '.') }}</p>
+            <p class="text-xs text-up-text-muted mt-1.5 font-mono">DPP: Rp {{ number_format($rekap['keluaran_dpp'], 0, ',', '.') }} &middot; {{ $rekap['jumlah_transaksi'] }} transaksi</p>
+        </x-ui.card>
 
-        <x-prism.glass-card title="PPN Masukan" :subtitle="'Akun 110-03 · periode sama'" circuit="true" padding="p-5">
-            <p class="text-2xl font-black text-up-amber tabular-nums">Rp {{ number_format($rekap['masukan'], 0, ',', '.') }}</p>
-            <p class="text-[11px] text-ink-500 mt-1">Dari jurnal PPN Masukan</p>
-        </x-prism.glass-card>
+        <x-ui.card title="PPN Masukan" subtitle="Akun 110-03 · periode sama" padding="p-5">
+            <p class="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums font-mono">Rp {{ number_format($rekap['masukan'], 0, ',', '.') }}</p>
+            <p class="text-xs text-up-text-muted mt-1.5">Dari jurnal PPN Masukan</p>
+        </x-ui.card>
 
-        <x-prism.glass-card title="PPN Terutang" subtitle="Keluaran − Masukan" circuit="true" padding="p-5">
-            <p class="text-2xl font-black {{ $rekap['terutang'] >= 0 ? 'text-up-mint' : 'text-up-red' }} tabular-nums">
+        <x-ui.card title="PPN Terutang" subtitle="Keluaran − Masukan" padding="p-5">
+            <p class="text-2xl font-bold {{ $rekap['terutang'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400' }} tabular-nums font-mono">
                 Rp {{ number_format(abs($rekap['terutang']), 0, ',', '.') }}
             </p>
-            <p class="text-[11px] text-ink-500 mt-1">{{ $rekap['terutang'] >= 0 ? 'Harus disetor' : 'Surplus' }}</p>
-        </x-prism.glass-card>
+            <p class="text-xs text-up-text-muted mt-1.5">{{ $rekap['terutang'] >= 0 ? 'Harus disetor' : 'Surplus' }}</p>
+        </x-ui.card>
 
-        <x-prism.glass-card title="Cache" subtitle="Rekap di-cache 15 menit" circuit="true" padding="p-5">
-            <p class="text-[11px] text-ink-600 dark:text-ink-400 leading-relaxed">
-                Rekap berat di-cache per cabang + periode. Export berjalan via antrian (queue) — tidak memblokir request (RAM 1GB).
+        <x-ui.card title="Cache" subtitle="Rekap di-cache 15 menit" padding="p-5">
+            <p class="text-xs text-up-text-secondary leading-relaxed">
+                Rekap berat di-cache per cabang + periode. Export berjalan via antrian (queue) &mdash; tidak memblokir request.
             </p>
-        </x-prism.glass-card>
+        </x-ui.card>
     </div>
 
-    <!-- Tabel detail keluaran -->
-    <x-prism.glass-card title="Detail PPN Keluaran" subtitle="Transaksi dengan PPN pada periode terpilih" circuit="true">
-        <x-prism.data-table :headers="['Tanggal', 'No Transaksi', 'DPP (Rp)', '%', 'PPN (Rp)']">
+    {{-- Tabel detail keluaran --}}
+    <x-ui.card title="Detail PPN Keluaran" subtitle="Transaksi dengan PPN pada periode terpilih">
+        <x-ui.data-table :headers="['Tanggal', 'No Transaksi', 'DPP (Rp)', '%', 'PPN (Rp)']">
             @forelse($keluaranRows as $row)
-                <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
-                    <td class="py-3 px-4 text-xs text-ink-600 dark:text-ink-300">{{ $row['tanggal'] }}</td>
-                    <td class="py-3 px-4 text-xs font-mono font-bold text-ink-900 dark:text-white">{{ $row['no_transaksi'] }}</td>
-                    <td class="py-3 px-4 text-xs text-ink-900 dark:text-white tabular-nums text-right">{{ number_format($row['dpp'], 0, ',', '.') }}</td>
-                    <td class="py-3 px-4 text-xs text-ink-600 dark:text-ink-400 tabular-nums text-right">{{ number_format($row['percent'], 2, ',', '.') }}%</td>
-                    <td class="py-3 px-4 text-xs font-bold text-up-mint tabular-nums text-right">{{ number_format($row['ppn'], 0, ',', '.') }}</td>
+                <tr class="hover:bg-up-bg-hover/60 transition-colors">
+                    <td class="py-3 px-4 text-xs text-up-text-secondary font-mono">{{ $row['tanggal'] }}</td>
+                    <td class="py-3 px-4 text-xs font-mono font-bold text-up-text">{{ $row['no_transaksi'] }}</td>
+                    <td class="py-3 px-4 text-xs text-up-text tabular-nums font-mono text-right">{{ number_format($row['dpp'], 0, ',', '.') }}</td>
+                    <td class="py-3 px-4 text-xs text-up-text-secondary tabular-nums font-mono text-right">{{ number_format($row['percent'], 2, ',', '.') }}%</td>
+                    <td class="py-3 px-4 text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums font-mono text-right">{{ number_format($row['ppn'], 0, ',', '.') }}</td>
                 </tr>
             @empty
                 <tr>
@@ -80,14 +83,14 @@
             @endforelse
             @slot('mobileCards')
                 @forelse($keluaranRows as $row)
-                    <div class="p-3 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/10 dark:border-white/5">
-                        <div class="flex justify-between text-xs">
-                            <span class="font-mono text-ink-900 dark:text-white">{{ $row['no_transaksi'] }}</span>
-                            <span class="text-ink-500 dark:text-ink-400">{{ $row['tanggal'] }}</span>
+                    <div class="p-3.5 rounded-xl bg-up-bg-muted/60 border border-up-border-subtle">
+                        <div class="flex justify-between text-xs gap-2">
+                            <span class="font-mono font-semibold text-up-text">{{ $row['no_transaksi'] }}</span>
+                            <span class="text-up-text-muted font-mono">{{ $row['tanggal'] }}</span>
                         </div>
-                        <div class="flex justify-between text-[11px] mt-1.5">
-                            <span class="text-ink-500 dark:text-ink-400">DPP <span class="tabular-nums text-ink-900 dark:text-white">Rp {{ number_format($row['dpp'], 0, ',', '.') }}</span></span>
-                            <span class="text-up-mint font-bold tabular-nums">Rp {{ number_format($row['ppn'], 0, ',', '.') }}</span>
+                        <div class="flex justify-between text-xs mt-1.5 gap-2">
+                            <span class="text-up-text-secondary">DPP <span class="tabular-nums font-mono text-up-text">Rp {{ number_format($row['dpp'], 0, ',', '.') }}</span></span>
+                            <span class="text-emerald-600 dark:text-emerald-400 font-bold tabular-nums font-mono">Rp {{ number_format($row['ppn'], 0, ',', '.') }}</span>
                         </div>
                     </div>
                 @empty
@@ -101,6 +104,6 @@
                     </div>
                 @endforelse
             @endslot
-        </x-prism.data-table>
-    </x-prism.glass-card>
+        </x-ui.data-table>
+    </x-ui.card>
 </div>

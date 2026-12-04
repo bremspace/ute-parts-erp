@@ -44,6 +44,7 @@ class SkuVariantSyncObserver
                 return [
                     'id' => $model->id,
                     'sync_uuid' => $syncUuid,
+                    'source_node' => config('sync.node_id'),
                     'produk_id' => $model->produk_id,
                     'produk_sync_uuid' => $model->produk?->getAttribute('sync_uuid'),
                     'produk_slug' => $model->produk?->getAttribute('slug'),

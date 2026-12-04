@@ -84,7 +84,7 @@ class WebKonsumenService
         if ($on('stok') && $stok > 0) {
             $info = $this->formatStockDisplay($stok);
             $badges[] = [
-                'label' => (string) ($info['label'] ?? 'Stok'),
+                'label' => $info['label'],
                 'tone' => ! empty($info['is_low']) ? 'amber' : 'mint',
             ];
         }
@@ -135,7 +135,7 @@ class WebKonsumenService
 
         $boxPrice = (float) $box->harga_jual;
         $faktor = max(1.0, (float) ($box->faktor_konversi ?? 1));
-        $hemat = max(0.0, (float) ($price['harga'] ?? 0) * $faktor - $boxPrice);
+        $hemat = max(0.0, $price['harga'] * $faktor - $boxPrice);
 
         $label = 'Rp '.number_format($boxPrice, 0, ',', '.').' / box';
         if ($hemat > 0 && ($cfg['box_saving'] ?? true)) {

@@ -8,7 +8,7 @@ use App\Modules\Akunting\Services\JurnalService;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Marketplace\Models\Pengiriman;
 use App\Modules\Rbac\Models\Cabang;
-use App\Modules\Wms\Models\StokItem;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -65,7 +65,7 @@ class BiteshipService
 
         $produkIds = collect($items)->pluck('produk_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
 
-        $stokPerCabangProduk = StokItem::query()
+        $stokPerCabangProduk = DB::table('stok_items')
             ->selectRaw('gudang.cabang_id as cabang_id, stok_items.produk_id as produk_id, SUM(stok_items.jumlah) as total')
             ->join('gudang', 'gudang.id', '=', 'stok_items.gudang_id')
             ->whereIn('gudang.cabang_id', $cabangs->pluck('id')->all())

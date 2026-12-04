@@ -112,7 +112,8 @@ class OmnichannelCommandCenter extends Component
 
     public function getUnmappedProduksProperty()
     {
-        return Produk::where('is_active', true)
+        return Produk::with('skuVariants')
+            ->where('is_active', true)
             ->whereDoesntHave('channelMappings')
             ->limit(20)
             ->get();

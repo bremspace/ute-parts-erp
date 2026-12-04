@@ -58,6 +58,9 @@ class KualitasProduk extends Model
         });
     }
 
+    /**
+     * @return BelongsTo<Brand, $this>
+     */
     public function brand(): BelongsTo
     {
         return $this->belongsTo(Brand::class, 'brand_id');

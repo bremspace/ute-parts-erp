@@ -1,19 +1,20 @@
-/* UTE Parts ERP - 10 Taste Palettes Engine
+/* UTEParts ERP — 11 Palette Themes Engine
    Supporting Dark & Light mode via [data-palette="..."] attribute on <html> */
 
 /* ============================================================
-   0. DEFAULT (Calm Indigo & Deep Obsidian Slate)
+   0. DEFAULT (UTEParts Precision — Indigo & Clean Emerald)
    ============================================================ */
 :root,
 html[data-palette="default"].dark,
 html[data-palette="default"],
 html:not([data-palette]).dark,
 html:not([data-palette]) {
-    --up-primary: #5B4FE9;
+    --up-primary: #4F46E5;
     --up-primary-dark: #4338CA;
-    --up-accent: #E8873B;
-    --up-mint: #1FBF8F;
-    --up-amber: #F5A623;
+    --up-primary-fg: #FFFFFF;
+    --up-accent: #D97706;
+    --up-mint: #10B981;
+    --up-amber: #F59E0B;
     --up-red: #EF4444;
     --up-bg-root: #090D16;
     --up-bg-surface: #0F172A;
@@ -23,177 +24,186 @@ html:not([data-palette]) {
     --up-text-main: #F8FAFC;
     --up-text-muted: #94A3B8;
     --up-text-faint: #64748B;
-    --up-glass-bg: rgba(15, 23, 42, 0.85);
+    --up-glass-bg: #0F172A;
     --up-glass-border: rgba(255, 255, 255, 0.08);
-    --up-glass-border-hover: rgba(79, 70, 229, 0.35);
-    --up-glass-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
-    --up-gradient-signature: linear-gradient(135deg, #5B4FE9 0%, #E8873B 100%);
+    --up-glass-border-hover: rgba(148, 163, 184, 0.28);
+    --up-glass-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.32);
+    --up-gradient-signature: linear-gradient(135deg, #4338CA 0%, #3730A3 100%);
 }
 
 html[data-palette="default"]:not(.dark),
 html:not([data-palette]):not(.dark) {
-    --up-primary: #5B4FE9;
-    --up-primary-dark: #4338CA;
-    --up-accent: #E8873B;
-    --up-mint: #1FBF8F;
-    --up-amber: #F5A623;
-    --up-red: #EF4444;
+    --up-primary: #4338CA;
+    --up-primary-dark: #3730A3;
+    --up-primary-fg: #FFFFFF;
+    --up-accent: #B45309;
+    --up-mint: #047857;
+    --up-amber: #D97706;
+    --up-red: #DC2626;
     --up-bg-root: #F1F5F9;
     --up-bg-surface: #FFFFFF;
     --up-bg-surface-elevated: #F8FAFC;
     --up-border-subtle: #E2E8F0;
     --up-border-strong: #CBD5E1;
     --up-text-main: #0F172A;
-    --up-text-muted: #64748B;
-    --up-text-faint: #94A3B8;
-    --up-glass-bg: rgba(255, 255, 255, 0.9);
-    --up-glass-border: rgba(0, 0, 0, 0.08);
-    --up-glass-border-hover: rgba(79, 70, 229, 0.35);
-    --up-glass-shadow: 0 2px 12px -2px rgba(15, 23, 42, 0.04);
-    --up-gradient-signature: linear-gradient(135deg, #5B4FE9 0%, #E8873B 100%);
+    --up-text-muted: #475569;
+    --up-text-faint: #64748B;
+    --up-glass-bg: #FFFFFF;
+    --up-glass-border: #E2E8F0;
+    --up-glass-border-hover: #CBD5E1;
+    --up-glass-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+    --up-gradient-signature: linear-gradient(135deg, #4338CA 0%, #3730A3 100%);
 }
 
 /* ============================================================
-   1. LINEAR (Obsidian & Indigo Violet)
+   1. LINEAR (Obsidian & Precision Slate Indigo)
    ============================================================ */
 html[data-palette="linear"].dark,
 html[data-palette="linear"] {
     --up-primary: #5E6AD2;
     --up-primary-dark: #4C57B8;
+    --up-primary-fg: #FFFFFF;
     --up-accent: #D97706;
     --up-mint: #10B981;
     --up-bg-root: #08090A;
     --up-bg-surface: #0F1012;
     --up-bg-surface-elevated: #18191C;
-    --up-border-subtle: rgba(255, 255, 255, 0.06);
-    --up-border-strong: rgba(255, 255, 255, 0.12);
+    --up-border-subtle: rgba(255, 255, 255, 0.08);
+    --up-border-strong: rgba(255, 255, 255, 0.14);
     --up-text-main: #F7F8F8;
-    --up-text-muted: #8A8F98;
-    --up-text-faint: #565A61;
-    --up-glass-bg: rgba(15, 16, 18, 0.88);
+    --up-text-muted: #9BA1A9;
+    --up-text-faint: #6B7078;
+    --up-glass-bg: #0F1012;
     --up-glass-border: rgba(255, 255, 255, 0.08);
-    --up-glass-border-hover: rgba(94, 106, 210, 0.4);
-    --up-gradient-signature: linear-gradient(135deg, #5E6AD2 0%, #808AF0 100%);
+    --up-glass-border-hover: rgba(155, 161, 169, 0.35);
+    --up-gradient-signature: linear-gradient(135deg, #5E6AD2 0%, #4C57B8 100%);
 }
 html[data-palette="linear"]:not(.dark) {
-    --up-primary: #5E6AD2;
-    --up-primary-dark: #4C57B8;
-    --up-accent: #D97706;
-    --up-mint: #10B981;
+    --up-primary: #4C57B8;
+    --up-primary-dark: #3B459E;
+    --up-primary-fg: #FFFFFF;
+    --up-accent: #B45309;
+    --up-mint: #047857;
     --up-bg-root: #FAFBFB;
     --up-bg-surface: #FFFFFF;
     --up-bg-surface-elevated: #F2F3F5;
     --up-border-subtle: #E2E4E8;
     --up-border-strong: #CBD0D7;
     --up-text-main: #191A1B;
-    --up-text-muted: #686C73;
-    --up-text-faint: #8F949D;
-    --up-glass-bg: rgba(255, 255, 255, 0.88);
-    --up-glass-border: rgba(0, 0, 0, 0.08);
+    --up-text-muted: #52565E;
+    --up-text-faint: #686C73;
+    --up-glass-bg: #FFFFFF;
+    --up-glass-border: #E2E4E8;
 }
 
 /* ============================================================
    2. APPLE DEVELOPER PRO (Space Gray & California Blue)
    ============================================================ */
 html[data-palette="apple"].dark {
-    --up-primary: #2997FF;
-    --up-primary-dark: #0077ED;
+    --up-primary: #0A84FF;
+    --up-primary-dark: #0071E3;
+    --up-primary-fg: #FFFFFF;
     --up-accent: #FF9F0A;
     --up-mint: #30D158;
     --up-bg-root: #161617;
     --up-bg-surface: #1E1E20;
     --up-bg-surface-elevated: #28282B;
-    --up-border-subtle: rgba(255, 255, 255, 0.08);
-    --up-border-strong: rgba(255, 255, 255, 0.15);
+    --up-border-subtle: rgba(255, 255, 255, 0.09);
+    --up-border-strong: rgba(255, 255, 255, 0.16);
     --up-text-main: #F5F5F7;
     --up-text-muted: #A1A1A6;
-    --up-text-faint: #6E6E73;
-    --up-glass-bg: rgba(30, 30, 32, 0.88);
+    --up-text-faint: #7E7E85;
+    --up-glass-bg: #1E1E20;
     --up-glass-border: rgba(255, 255, 255, 0.09);
     --up-glass-border-hover: rgba(41, 151, 255, 0.4);
-    --up-gradient-signature: linear-gradient(135deg, #2997FF 0%, #0077ED 100%);
+    --up-gradient-signature: linear-gradient(135deg, #0A84FF 0%, #0071E3 100%);
 }
 html[data-palette="apple"]:not(.dark) {
-    --up-primary: #0071E3;
-    --up-primary-dark: #0077ED;
-    --up-accent: #FF9500;
-    --up-mint: #34C759;
+    --up-primary: #0066CC;
+    --up-primary-dark: #0052A3;
+    --up-primary-fg: #FFFFFF;
+    --up-accent: #B45309;
+    --up-mint: #047857;
     --up-bg-root: #F5F5F7;
     --up-bg-surface: #FFFFFF;
     --up-bg-surface-elevated: #E8E8ED;
     --up-border-subtle: #D2D2D7;
     --up-border-strong: #B0B0B5;
     --up-text-main: #1D1D1F;
-    --up-text-muted: #6E6E73;
-    --up-text-faint: #86868B;
-    --up-glass-bg: rgba(255, 255, 255, 0.88);
-    --up-glass-border: rgba(0, 0, 0, 0.08);
+    --up-text-muted: #515154;
+    --up-text-faint: #6E6E73;
+    --up-glass-bg: #FFFFFF;
+    --up-glass-border: #D2D2D7;
 }
 
 /* ============================================================
-   3. RAYCAST / GEIST (Charcoal & Electric Cyan)
+   3. RAYCAST / GEIST (Charcoal & Crisp Sky Cyan)
    ============================================================ */
 html[data-palette="raycast"].dark {
-    --up-primary: #00E5FF;
-    --up-primary-dark: #00B8D4;
-    --up-accent: #FF6363;
-    --up-mint: #50E3C2;
+    --up-primary: #22D3EE;
+    --up-primary-dark: #06B6D4;
+    --up-primary-fg: #090D16;
+    --up-accent: #FB7185;
+    --up-mint: #34D399;
     --up-bg-root: #0F0F11;
     --up-bg-surface: #161619;
     --up-bg-surface-elevated: #202025;
     --up-border-subtle: rgba(255, 255, 255, 0.08);
     --up-border-strong: rgba(255, 255, 255, 0.16);
     --up-text-main: #EDEDED;
-    --up-text-muted: #999999;
-    --up-text-faint: #666666;
-    --up-glass-bg: rgba(22, 22, 25, 0.9);
+    --up-text-muted: #A1A1AA;
+    --up-text-faint: #71717A;
+    --up-glass-bg: #161619;
     --up-glass-border: rgba(255, 255, 255, 0.08);
-    --up-glass-border-hover: rgba(0, 229, 255, 0.4);
-    --up-gradient-signature: linear-gradient(135deg, #00E5FF 0%, #0091FF 100%);
+    --up-glass-border-hover: rgba(34, 211, 238, 0.4);
+    --up-gradient-signature: linear-gradient(135deg, #22D3EE 0%, #0891B2 100%);
 }
 html[data-palette="raycast"]:not(.dark) {
-    --up-primary: #0091FF;
-    --up-primary-dark: #0070F3;
-    --up-accent: #EE0000;
-    --up-mint: #0070F3;
+    --up-primary: #0070F3;
+    --up-primary-dark: #0059C1;
+    --up-primary-fg: #FFFFFF;
+    --up-accent: #C81E1E;
+    --up-mint: #047857;
     --up-bg-root: #FAFAFA;
     --up-bg-surface: #FFFFFF;
     --up-bg-surface-elevated: #F2F2F2;
     --up-border-subtle: #EAEAEA;
     --up-border-strong: #D4D4D4;
     --up-text-main: #111111;
-    --up-text-muted: #666666;
-    --up-text-faint: #888888;
-    --up-glass-bg: rgba(255, 255, 255, 0.88);
-    --up-glass-border: rgba(0, 0, 0, 0.08);
+    --up-text-muted: #525252;
+    --up-text-faint: #666666;
+    --up-glass-bg: #FFFFFF;
+    --up-glass-border: #EAEAEA;
 }
 
 /* ============================================================
-   4. STRIPE WORKBENCH (Deep Navy Slate & Modern Indigo Blue)
+   4. STRIPE WORKBENCH (Deep Navy Slate & Sapphire Indigo)
    ============================================================ */
 html[data-palette="stripe"].dark {
     --up-primary: #635BFF;
-    --up-primary-dark: #5046E5;
+    --up-primary-dark: #4B45C6;
+    --up-primary-fg: #FFFFFF;
     --up-accent: #00D4B2;
-    --up-mint: #00D4B2;
+    --up-mint: #10B981;
     --up-bg-root: #0A192F;
     --up-bg-surface: #112240;
     --up-bg-surface-elevated: #1B3058;
-    --up-border-subtle: rgba(255, 255, 255, 0.08);
-    --up-border-strong: rgba(255, 255, 255, 0.16);
+    --up-border-subtle: rgba(255, 255, 255, 0.09);
+    --up-border-strong: rgba(255, 255, 255, 0.17);
     --up-text-main: #E6F1FF;
-    --up-text-muted: #8892B0;
-    --up-text-faint: #495670;
-    --up-glass-bg: rgba(17, 34, 64, 0.88);
+    --up-text-muted: #A8B2D1;
+    --up-text-faint: #7F8AB0;
+    --up-glass-bg: #112240;
     --up-glass-border: rgba(255, 255, 255, 0.09);
     --up-glass-border-hover: rgba(99, 91, 255, 0.4);
-    --up-gradient-signature: linear-gradient(135deg, #635BFF 0%, #00D4B2 100%);
+    --up-gradient-signature: linear-gradient(135deg, #635BFF 0%, #4B45C6 100%);
 }
 html[data-palette="stripe"]:not(.dark) {
-    --up-primary: #635BFF;
-    --up-primary-dark: #5046E5;
-    --up-accent: #00D4B2;
-    --up-mint: #00B67A;
+    --up-primary: #544CE6;
+    --up-primary-dark: #423AC7;
+    --up-primary-fg: #FFFFFF;
+    --up-accent: #0E7490;
+    --up-mint: #047857;
     --up-bg-root: #F6F9FC;
     --up-bg-surface: #FFFFFF;
     --up-bg-surface-elevated: #EDF2F7;
@@ -202,8 +212,8 @@ html[data-palette="stripe"]:not(.dark) {
     --up-text-main: #0A2540;
     --up-text-muted: #425466;
     --up-text-faint: #697386;
-    --up-glass-bg: rgba(255, 255, 255, 0.88);
-    --up-glass-border: rgba(0, 0, 0, 0.08);
+    --up-glass-bg: #FFFFFF;
+    --up-glass-border: #E3E8EE;
 }
 
 /* ============================================================
@@ -211,7 +221,8 @@ html[data-palette="stripe"]:not(.dark) {
    ============================================================ */
 html[data-palette="supabase"].dark {
     --up-primary: #3ECF8E;
-    --up-primary-dark: #2EAB72;
+    --up-primary-dark: #2BB673;
+    --up-primary-fg: #090D16;
     --up-accent: #FBBF24;
     --up-mint: #3ECF8E;
     --up-bg-root: #121212;
@@ -220,130 +231,137 @@ html[data-palette="supabase"].dark {
     --up-border-subtle: rgba(255, 255, 255, 0.08);
     --up-border-strong: rgba(255, 255, 255, 0.15);
     --up-text-main: #EDEDED;
-    --up-text-muted: #9E9E9E;
-    --up-text-faint: #6B6B6B;
-    --up-glass-bg: rgba(26, 26, 26, 0.88);
+    --up-text-muted: #A3A3A3;
+    --up-text-faint: #737373;
+    --up-glass-bg: #1A1A1A;
     --up-glass-border: rgba(255, 255, 255, 0.08);
     --up-glass-border-hover: rgba(62, 207, 142, 0.4);
     --up-gradient-signature: linear-gradient(135deg, #3ECF8E 0%, #10B981 100%);
 }
 html[data-palette="supabase"]:not(.dark) {
-    --up-primary: #10B981;
-    --up-primary-dark: #059669;
-    --up-accent: #F59E0B;
-    --up-mint: #10B981;
+    --up-primary: #047857;
+    --up-primary-dark: #065F46;
+    --up-primary-fg: #FFFFFF;
+    --up-accent: #B45309;
+    --up-mint: #047857;
     --up-bg-root: #F8F9FA;
     --up-bg-surface: #FFFFFF;
     --up-bg-surface-elevated: #F0F1F2;
     --up-border-subtle: #E6E8EA;
     --up-border-strong: #D0D3D6;
     --up-text-main: #171717;
-    --up-text-muted: #666666;
-    --up-text-faint: #8E8E8E;
-    --up-glass-bg: rgba(255, 255, 255, 0.88);
-    --up-glass-border: rgba(0, 0, 0, 0.08);
+    --up-text-muted: #525252;
+    --up-text-faint: #6B7280;
+    --up-glass-bg: #FFFFFF;
+    --up-glass-border: #E6E8EA;
 }
 
 /* ============================================================
-   6. ARC BROWSER (Espresso Velvet & Warm Coral Sunset)
+   6. ARC BROWSER (Espresso Velvet & Terracotta Orange)
    ============================================================ */
 html[data-palette="arc"].dark {
     --up-primary: #FF6B4A;
     --up-primary-dark: #E85735;
+    --up-primary-fg: #090D16;
     --up-accent: #FFA26B;
     --up-mint: #34D399;
     --up-bg-root: #181515;
     --up-bg-surface: #221D1D;
     --up-bg-surface-elevated: #2C2626;
-    --up-border-subtle: rgba(255, 255, 255, 0.07);
-    --up-border-strong: rgba(255, 255, 255, 0.14);
+    --up-border-subtle: rgba(255, 255, 255, 0.08);
+    --up-border-strong: rgba(255, 255, 255, 0.15);
     --up-text-main: #F7F3EE;
-    --up-text-muted: #A89F97;
-    --up-text-faint: #706861;
-    --up-glass-bg: rgba(34, 29, 29, 0.88);
+    --up-text-muted: #B8AEA6;
+    --up-text-faint: #847B74;
+    --up-glass-bg: #221D1D;
     --up-glass-border: rgba(255, 255, 255, 0.08);
     --up-glass-border-hover: rgba(255, 107, 74, 0.4);
-    --up-gradient-signature: linear-gradient(135deg, #FF6B4A 0%, #FFA26B 100%);
+    --up-gradient-signature: linear-gradient(135deg, #FF6B4A 0%, #E85735 100%);
 }
 html[data-palette="arc"]:not(.dark) {
-    --up-primary: #E5532F;
-    --up-primary-dark: #CC401E;
-    --up-accent: #F97316;
-    --up-mint: #059669;
+    --up-primary: #C83E1B;
+    --up-primary-dark: #A83012;
+    --up-primary-fg: #FFFFFF;
+    --up-accent: #C2410C;
+    --up-mint: #047857;
     --up-bg-root: #FAF7F5;
     --up-bg-surface: #FFFFFF;
     --up-bg-surface-elevated: #F3EFEA;
     --up-border-subtle: #E8E2DA;
     --up-border-strong: #D5CCC1;
     --up-text-main: #241D1A;
-    --up-text-muted: #736963;
-    --up-text-faint: #9E938B;
-    --up-glass-bg: rgba(255, 255, 255, 0.88);
-    --up-glass-border: rgba(0, 0, 0, 0.08);
+    --up-text-muted: #5C534E;
+    --up-text-faint: #736963;
+    --up-glass-bg: #FFFFFF;
+    --up-glass-border: #E8E2DA;
 }
 
 /* ============================================================
-   7. NORDIC PETROL & SLATE (Deep Petrol & Soft Teal)
+   7. NORDIC PETROL & SLATE (Deep Petrol & Calm Teal)
    ============================================================ */
 html[data-palette="nordic"].dark {
     --up-primary: #14B8A6;
     --up-primary-dark: #0D9488;
+    --up-primary-fg: #090D16;
     --up-accent: #FB923C;
     --up-mint: #34D399;
     --up-bg-root: #0F1416;
     --up-bg-surface: #151D20;
     --up-bg-surface-elevated: #1D262A;
-    --up-border-subtle: rgba(255, 255, 255, 0.07);
-    --up-border-strong: rgba(255, 255, 255, 0.13);
+    --up-border-subtle: rgba(255, 255, 255, 0.08);
+    --up-border-strong: rgba(255, 255, 255, 0.14);
     --up-text-main: #E6ECEE;
-    --up-text-muted: #8E9FA5;
-    --up-text-faint: #5B6D74;
-    --up-glass-bg: rgba(21, 29, 32, 0.88);
+    --up-text-muted: #9EB0B6;
+    --up-text-faint: #6D7F85;
+    --up-glass-bg: #151D20;
     --up-glass-border: rgba(255, 255, 255, 0.08);
     --up-glass-border-hover: rgba(20, 184, 166, 0.4);
-    --up-gradient-signature: linear-gradient(135deg, #14B8A6 0%, #06B6D4 100%);
+    --up-gradient-signature: linear-gradient(135deg, #14B8A6 0%, #0D9488 100%);
 }
 html[data-palette="nordic"]:not(.dark) {
     --up-primary: #0F766E;
     --up-primary-dark: #115E59;
+    --up-primary-fg: #FFFFFF;
     --up-accent: #C2410C;
-    --up-mint: #059669;
+    --up-mint: #047857;
     --up-bg-root: #F3F6F6;
     --up-bg-surface: #FFFFFF;
     --up-bg-surface-elevated: #EAF0EF;
     --up-border-subtle: #DDE5E5;
     --up-border-strong: #C5D2D2;
     --up-text-main: #131E20;
-    --up-text-muted: #57696E;
-    --up-text-faint: #899B9F;
-    --up-glass-bg: rgba(255, 255, 255, 0.88);
-    --up-glass-border: rgba(0, 0, 0, 0.08);
+    --up-text-muted: #4B5C61;
+    --up-text-faint: #65787D;
+    --up-glass-bg: #FFFFFF;
+    --up-glass-border: #DDE5E5;
 }
 
 /* ============================================================
    8. GITHUB PRIMER (Clean Charcoal & Marine Sapphire)
    ============================================================ */
 html[data-palette="github"].dark {
-    --up-primary: #2F81F7;
-    --up-primary-dark: #1F6FEB;
+    --up-primary: #1F6FEB;
+    --up-primary-dark: #1A5BC4;
+    --up-primary-fg: #FFFFFF;
     --up-accent: #D29922;
-    --up-mint: #238636;
+    --up-mint: #2EA043;
     --up-bg-root: #0D1117;
     --up-bg-surface: #161B22;
     --up-bg-surface-elevated: #21262D;
     --up-border-subtle: rgba(255, 255, 255, 0.08);
     --up-border-strong: rgba(255, 255, 255, 0.16);
     --up-text-main: #E6EDF3;
-    --up-text-muted: #848D97;
-    --up-text-faint: #59616B;
-    --up-glass-bg: rgba(22, 27, 34, 0.88);
+    --up-text-muted: #8D96A0;
+    --up-text-faint: #6E7681;
+    --up-glass-bg: #161B22;
     --up-glass-border: rgba(255, 255, 255, 0.09);
     --up-glass-border-hover: rgba(47, 129, 247, 0.4);
     --up-gradient-signature: linear-gradient(135deg, #2F81F7 0%, #1F6FEB 100%);
 }
 html[data-palette="github"]:not(.dark) {
     --up-primary: #0969DA;
-    --up-primary-dark: #0854B0;
+    --up-primary-dark: #0550AE;
+    --up-primary-fg: #FFFFFF;
     --up-accent: #9A6700;
     --up-mint: #1A7F37;
     --up-bg-root: #F6F8FA;
@@ -353,17 +371,18 @@ html[data-palette="github"]:not(.dark) {
     --up-border-strong: #AFB8C1;
     --up-text-main: #1F2328;
     --up-text-muted: #57606A;
-    --up-text-faint: #7D8590;
-    --up-glass-bg: rgba(255, 255, 255, 0.88);
-    --up-glass-border: rgba(0, 0, 0, 0.08);
+    --up-text-faint: #6E7781;
+    --up-glass-bg: #FFFFFF;
+    --up-glass-border: #D0D7DE;
 }
 
 /* ============================================================
-   9. CYBERPUNK / TEENAGE ENGINEERING (Matte Carbon & Safety Orange)
+   9. TEENAGE ENGINEERING / CARBON (Matte Carbon & Signal Orange)
    ============================================================ */
 html[data-palette="cyberpunk"].dark {
-    --up-primary: #FF5722;
-    --up-primary-dark: #E64A19;
+    --up-primary: #EA580C;
+    --up-primary-dark: #C2410C;
+    --up-primary-fg: #FFFFFF;
     --up-accent: #FACC15;
     --up-mint: #22C55E;
     --up-bg-root: #141416;
@@ -372,129 +391,172 @@ html[data-palette="cyberpunk"].dark {
     --up-border-subtle: rgba(255, 255, 255, 0.09);
     --up-border-strong: rgba(255, 255, 255, 0.18);
     --up-text-main: #F4F4F6;
-    --up-text-muted: #9A9AA2;
-    --up-text-faint: #64646D;
-    --up-glass-bg: rgba(26, 26, 30, 0.9);
+    --up-text-muted: #A1A1AA;
+    --up-text-faint: #71717A;
+    --up-glass-bg: #1A1A1E;
     --up-glass-border: rgba(255, 255, 255, 0.1);
     --up-glass-border-hover: rgba(255, 87, 34, 0.4);
-    --up-gradient-signature: linear-gradient(135deg, #FF5722 0%, #FF8A65 100%);
+    --up-gradient-signature: linear-gradient(135deg, #EA580C 0%, #C2410C 100%);
 }
 html[data-palette="cyberpunk"]:not(.dark) {
-    --up-primary: #E64A19;
-    --up-primary-dark: #D84315;
-    --up-accent: #CA8A04;
-    --up-mint: #16A34A;
+    --up-primary: #C2410C;
+    --up-primary-dark: #9A3412;
+    --up-primary-fg: #FFFFFF;
+    --up-accent: #A16207;
+    --up-mint: #15803D;
     --up-bg-root: #F7F7F8;
     --up-bg-surface: #FFFFFF;
     --up-bg-surface-elevated: #EEEEF0;
     --up-border-subtle: #E2E2E6;
     --up-border-strong: #C8C8D0;
     --up-text-main: #17171A;
-    --up-text-muted: #686872;
-    --up-text-faint: #92929D;
-    --up-glass-bg: rgba(255, 255, 255, 0.88);
-    --up-glass-border: rgba(0, 0, 0, 0.08);
+    --up-text-muted: #52525B;
+    --up-text-faint: #71717A;
+    --up-glass-bg: #FFFFFF;
+    --up-glass-border: #E2E2E6;
 }
 
 /* ============================================================
-   10. LUXURY CHAMPAGNE BRONZE (Warm Obsidian & Champagne Gold)
+   10. LUXURY CHAMPAGNE BRONZE (Warm Obsidian & Warm Bronze)
    ============================================================ */
 html[data-palette="bronze"].dark {
     --up-primary: #D4A373;
     --up-primary-dark: #C59361;
+    --up-primary-fg: #141415;
     --up-accent: #60A5FA;
     --up-mint: #34D399;
     --up-bg-root: #141415;
     --up-bg-surface: #1B1B1E;
     --up-bg-surface-elevated: #25252A;
-    --up-border-subtle: rgba(255, 255, 255, 0.07);
-    --up-border-strong: rgba(255, 255, 255, 0.14);
+    --up-border-subtle: rgba(255, 255, 255, 0.08);
+    --up-border-strong: rgba(255, 255, 255, 0.15);
     --up-text-main: #F2F1EE;
-    --up-text-muted: #A09C95;
-    --up-text-faint: #68645E;
-    --up-glass-bg: rgba(27, 27, 30, 0.88);
+    --up-text-muted: #ACA79E;
+    --up-text-faint: #78746C;
+    --up-glass-bg: #1B1B1E;
     --up-glass-border: rgba(255, 255, 255, 0.08);
     --up-glass-border-hover: rgba(212, 163, 115, 0.4);
-    --up-gradient-signature: linear-gradient(135deg, #D4A373 0%, #FAEDCD 100%);
+    --up-gradient-signature: linear-gradient(135deg, #D4A373 0%, #B08968 100%);
 }
 html[data-palette="bronze"]:not(.dark) {
-    --up-primary: #B08968;
-    --up-primary-dark: #9C6644;
-    --up-accent: #3B82F6;
-    --up-mint: #10B981;
+    --up-primary: #8C5E3C;
+    --up-primary-dark: #734B2E;
+    --up-primary-fg: #FFFFFF;
+    --up-accent: #1D4ED8;
+    --up-mint: #047857;
     --up-bg-root: #FAF8F5;
     --up-bg-surface: #FFFFFF;
     --up-bg-surface-elevated: #F2EEE9;
     --up-border-subtle: #E5DFD7;
     --up-border-strong: #CEC5BA;
     --up-text-main: #201B17;
-    --up-text-muted: #6B635B;
-    --up-text-faint: #968E85;
-    --up-glass-bg: rgba(255, 255, 255, 0.88);
-    --up-glass-border: rgba(0, 0, 0, 0.08);
+    --up-text-muted: #5C554E;
+    --up-text-faint: #787068;
+    --up-glass-bg: #FFFFFF;
+    --up-glass-border: #E5DFD7;
 }
 
 /* ============================================================
-   UNIVERSAL THEME PROPAGATION & COMPATIBILITY LAYER
-   Ensures background, cards, tables, modals & surfaces adapt evenly
+   UNIVERSAL THEME PROPAGATION & LEGACY COMPATIBILITY LAYER
+   Kept scoped for legacy un-refactored modules until Fase 15
    ============================================================ */
 
-/* 1. Global root canvas */
 html, body {
-    background-color: var(--up-bg-root) !important;
+    background-color: var(--up-bg-root);
     color: var(--up-text-main);
 }
 
-/* 2. Glass panels and structural cards */
 .glass-panel {
-    background-color: var(--up-glass-bg) !important;
-    border-color: var(--up-glass-border) !important;
+    background-color: var(--up-glass-bg);
+    border-color: var(--up-glass-border);
 }
 
-/* 3. Surface & Card containers across modules */
-html.dark [class*="dark:bg-[#090D16]"],
-html.dark [class*="bg-[#090D16]"] {
+html.dark [class*="dark:bg-[#090D16]"]:not(.ui-v2):not(.ui-v2 *),
+html.dark [class*="bg-[#090D16]"]:not(.ui-v2):not(.ui-v2 *) {
     background-color: var(--up-bg-root) !important;
 }
 
-html.dark [class*="dark:bg-[#0B1120]"],
-html.dark [class*="bg-[#0B1120]"],
-html.dark [class*="dark:bg-[#0F172A]"],
-html.dark [class*="bg-[#0F172A]"],
-html.dark [class*="dark:bg-[#0e1017]"],
-html.dark [class*="dark:bg-[#0D1526]"] {
+html.dark [class*="dark:bg-[#0B1120]"]:not(.ui-v2):not(.ui-v2 *),
+html.dark [class*="bg-[#0B1120]"]:not(.ui-v2):not(.ui-v2 *),
+html.dark [class*="dark:bg-[#0F172A]"]:not(.ui-v2):not(.ui-v2 *),
+html.dark [class*="bg-[#0F172A]"]:not(.ui-v2):not(.ui-v2 *),
+html.dark [class*="dark:bg-[#0e1017]"]:not(.ui-v2):not(.ui-v2 *),
+html.dark [class*="dark:bg-[#0D1526]"]:not(.ui-v2):not(.ui-v2 *) {
     background-color: var(--up-bg-surface) !important;
 }
 
-html.dark [class*="dark:bg-[#060A12]"],
-html.dark [class*="dark:bg-[#141E33]"],
-html.dark [class*="dark:bg-[#1E293B]"] {
+html.dark [class*="dark:bg-[#060A12]"]:not(.ui-v2):not(.ui-v2 *),
+html.dark [class*="dark:bg-[#141E33]"]:not(.ui-v2):not(.ui-v2 *),
+html.dark [class*="dark:bg-[#1E293B]"]:not(.ui-v2):not(.ui-v2 *) {
     background-color: var(--up-bg-surface-elevated) !important;
 }
 
-/* 4. Light mode background propagation */
-html:not(.dark) [class*="bg-[#F1F5F9]"],
-html:not(.dark) [class*="bg-[#F8FAFC]"] {
+html:not(.dark) [class*="bg-[#F1F5F9]"]:not(.ui-v2):not(.ui-v2 *),
+html:not(.dark) [class*="bg-[#F8FAFC]"]:not(.ui-v2):not(.ui-v2 *) {
     background-color: var(--up-bg-root) !important;
 }
 
-/* 5. Seamless borders */
-html.dark [class*="dark:border-white/5"],
-html.dark [class*="dark:border-white/10"],
-html.dark [class*="dark:border-white/[0.08]"],
-html.dark [class*="dark:border-ink-800"] {
+html.dark [class*="dark:border-white/5"]:not(.ui-v2):not(.ui-v2 *),
+html.dark [class*="dark:border-white/10"]:not(.ui-v2):not(.ui-v2 *),
+html.dark [class*="dark:border-white/[0.08]"]:not(.ui-v2):not(.ui-v2 *),
+html.dark [class*="dark:border-ink-800"]:not(.ui-v2):not(.ui-v2 *) {
     border-color: var(--up-border-subtle) !important;
 }
 
-html:not(.dark) [class*="border-ink-200"] {
+html:not(.dark) [class*="border-ink-200"]:not(.ui-v2):not(.ui-v2 *) {
     border-color: var(--up-border-subtle) !important;
 }
 
-/* 6. Form inputs and dropdown selects */
-html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent),
-html.dark select,
-html.dark textarea {
-    background-color: var(--up-bg-surface) !important;
-    border-color: var(--up-border-subtle) !important;
-    color: var(--up-text-main) !important;
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent):not(.ui-input-native),
+html.dark select:not(.ui-input-native),
+html.dark textarea:not(.ui-input-native) {
+    background-color: var(--up-bg-surface);
+    border-color: var(--up-border-subtle);
+    color: var(--up-text-main);
+}
+
+/* Universal Palette Propagation for Tailwind slate-* surfaces & borders across all modules (including .ui-v2) */
+html.dark .bg-slate-950:not([class*="bg-slate-950/"]),
+html.dark .dark\:bg-slate-950:not([class*="dark:bg-slate-950/"]) {
+    background-color: var(--up-bg-root);
+}
+
+html.dark .bg-slate-900:not([class*="bg-slate-900/"]),
+html.dark .dark\:bg-slate-900:not([class*="dark:bg-slate-900/"]),
+html.dark [class*="dark:bg-slate-900/"] {
+    background-color: var(--up-bg-surface);
+}
+
+html.dark .bg-slate-800:not([class*="bg-slate-800/"]),
+html.dark .dark\:bg-slate-800:not([class*="dark:bg-slate-800/"]),
+html.dark [class*="dark:bg-slate-800/"] {
+    background-color: var(--up-bg-surface-elevated);
+}
+
+html:not(.dark) .bg-slate-50:not([class*="bg-slate-50/"]),
+html:not(.dark) [class*="bg-slate-50/"],
+html:not(.dark) .bg-slate-100:not([class*="bg-slate-100/"]) {
+    background-color: var(--up-bg-surface-elevated);
+}
+
+html.dark [class*="dark:border-slate-800"],
+html.dark [class*="dark:border-slate-700"] {
+    border-color: var(--up-border-subtle);
+}
+
+html:not(.dark) [class*="border-slate-200"],
+html:not(.dark) [class*="border-slate-300"] {
+    border-color: var(--up-border-subtle);
+}
+
+html:not(.dark) .text-slate-950,
+html:not(.dark) .text-slate-900,
+html:not(.dark) .text-slate-800 {
+    color: var(--up-text-main);
+}
+
+html:not(.dark) .text-slate-500,
+html:not(.dark) .text-slate-600,
+html.dark .dark\:text-slate-400 {
+    color: var(--up-text-muted);
 }

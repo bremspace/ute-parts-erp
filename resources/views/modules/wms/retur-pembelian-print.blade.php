@@ -25,90 +25,93 @@
             print-color-adjust: exact;
         }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            font-size: {{ $fontSize }};
+            font-family: 'Plus Jakarta Sans', 'Instrument Sans', system-ui, sans-serif;
+            font-size: 13px;
             color: #111827;
             background: #f3f4f6;
             margin: 0;
             padding: 12px;
-            line-height: 1.35;
+            line-height: 1.45;
         }
         .container {
             width: 100%;
-            max-width: {{ $paperSize === 'a5' && $orientation === 'portrait' ? '148mm' : ($paperSize === 'a5' ? '210mm' : '210mm') }};
+            max-width: {{ $paperSize === 'a5' && $orientation === 'portrait' ? '148mm' : '210mm' }};
             margin: 0 auto;
-            background: #fff;
-            padding: 14px 16px;
-            border-radius: 6px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            background: #ffffff;
+            padding: 16px 18px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
         }
         .header {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            border-bottom: 2px solid #e5e7eb;
+            border-bottom: 2px solid #d1d5db;
             padding-bottom: 10px;
             margin-bottom: 12px;
+            gap: 12px;
         }
         .brand-title {
-            font-size: 14pt;
+            font-size: 20px;
             font-weight: 800;
-            color: #dc2626;
+            color: #b91c1c;
             letter-spacing: -0.3px;
             margin: 0 0 2px 0;
         }
         .brand-subtitle {
-            font-size: 8pt;
+            font-size: 12px;
             color: #4b5563;
             margin: 0;
-            line-height: 1.3;
+            line-height: 1.4;
         }
         .doc-title-box {
             text-align: right;
         }
         .doc-title {
-            font-size: 12pt;
+            font-size: 16px;
             font-weight: 800;
             color: #111827;
             margin: 0 0 2px 0;
             text-transform: uppercase;
+            line-height: 1.3;
         }
         .doc-number {
-            font-size: 10pt;
+            font-size: 13px;
             font-weight: 700;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            color: #dc2626;
+            font-family: 'JetBrains Mono', monospace;
+            color: #b91c1c;
         }
         .meta-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 12px;
             margin-bottom: 12px;
-            font-size: 8.5pt;
+            font-size: 12px;
         }
         .meta-card {
             background: #f9fafb;
             border: 1px solid #e5e7eb;
-            border-radius: 4px;
+            border-radius: 6px;
             padding: 8px 10px;
         }
         .meta-card-title {
-            font-size: 7.5pt;
+            font-size: 12px;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #6b7280;
-            margin-bottom: 4px;
+            letter-spacing: 0.4px;
+            color: #4b5563;
+            margin-bottom: 5px;
             border-bottom: 1px dashed #d1d5db;
-            padding-bottom: 2px;
+            padding-bottom: 3px;
         }
         .meta-row {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 2px;
+            margin-bottom: 3px;
+            gap: 6px;
         }
         .meta-label {
-            color: #6b7280;
+            color: #4b5563;
         }
         .meta-val {
             font-weight: 600;
@@ -119,18 +122,19 @@
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 12px;
-            font-size: 8.5pt;
+            font-size: 12px;
         }
         table.items-table th {
             background: #f3f4f6;
-            color: #374151;
+            color: #1f2937;
             font-weight: 700;
             text-align: left;
             padding: 6px 8px;
             border-top: 1px solid #d1d5db;
             border-bottom: 1px solid #d1d5db;
-            font-size: 8pt;
+            font-size: 12px;
             text-transform: uppercase;
+            line-height: 1.3;
         }
         table.items-table td {
             padding: 6px 8px;
@@ -142,21 +146,23 @@
         }
         .text-right { text-align: right; }
         .text-center { text-align: center; }
-        .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
         .summary-box {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
             margin-bottom: 14px;
-            font-size: 8.5pt;
+            gap: 12px;
+            font-size: 12px;
         }
         .notes-box {
             width: 58%;
             background: #fef2f2;
             border: 1px solid #fecaca;
-            border-radius: 4px;
-            padding: 6px 8px;
-            font-size: 8pt;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 12px;
         }
         .notes-title {
             font-weight: 700;
@@ -169,22 +175,22 @@
         }
         .totals-table {
             width: 38%;
-            font-size: 9pt;
+            font-size: 12px;
         }
         .totals-row {
             display: flex;
             justify-content: space-between;
-            padding: 3px 0;
-            border-bottom: 1px dashed #e5e7eb;
+            padding: 4px 0;
+            border-bottom: 1px dashed #d1d5db;
         }
         .totals-row.grand {
             border-top: 2px solid #111827;
             border-bottom: 2px solid #111827;
-            font-size: 10pt;
+            font-size: 13px;
             font-weight: 800;
-            color: #dc2626;
+            color: #b91c1c;
             margin-top: 4px;
-            padding: 5px 0;
+            padding: 6px 0;
         }
         .signatures {
             display: grid;
@@ -192,7 +198,7 @@
             gap: 10px;
             margin-top: 18px;
             text-align: center;
-            font-size: 8pt;
+            font-size: 12px;
             page-break-inside: avoid;
         }
         .sig-box {
@@ -203,7 +209,7 @@
         }
         .sig-role {
             font-weight: 700;
-            color: #4b5563;
+            color: #374151;
             margin-bottom: 40px;
         }
         .sig-name {
@@ -214,9 +220,9 @@
             margin: 0 8px;
         }
         .sig-date {
-            font-size: 7pt;
-            color: #6b7280;
-            margin-top: 1px;
+            font-size: 12px;
+            color: #4b5563;
+            margin-top: 2px;
         }
         .print-btn-bar {
             position: fixed;
@@ -227,34 +233,41 @@
             z-index: 1000;
         }
         .btn-print {
-            background: #dc2626;
-            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 44px;
+            background: #b91c1c;
+            color: #ffffff;
             border: none;
             padding: 8px 14px;
-            border-radius: 6px;
+            border-radius: 8px;
             font-size: 12px;
             font-weight: 700;
             cursor: pointer;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
         }
-        .btn-print:hover { background: #b91c1c; }
+        .btn-print:hover { background: #991b1b; }
         .btn-close {
-            background: #4b5563;
-            color: #fff;
+            min-height: 44px;
+            background: #334155;
+            color: #ffffff;
             border: none;
             padding: 8px 14px;
-            border-radius: 6px;
+            border-radius: 8px;
             font-size: 12px;
             font-weight: 700;
             cursor: pointer;
         }
+        .btn-close:hover { background: #1e293b; }
         @media print {
             body {
                 background: #fff;
                 padding: 0;
+                font-size: {{ $fontSize }};
+                line-height: 1.35;
             }
             .container {
-                box-shadow: none;
+                border: none;
                 padding: 0;
                 width: 100%;
                 max-width: 100%;
@@ -267,8 +280,11 @@
 </head>
 <body>
     <div class="print-btn-bar">
-        <button class="btn-print" onclick="window.print()">🖨️ Cetak Surat Jalan Retur</button>
-        <button class="btn-close" onclick="window.close()">Tutup</button>
+        <button type="button" class="btn-print" onclick="window.print()">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            <span>Cetak Surat Jalan Retur</span>
+        </button>
+        <button type="button" class="btn-close" onclick="window.close()">Tutup</button>
     </div>
 
     <div class="container">
@@ -284,8 +300,8 @@
                 <div class="doc-title-box">
                     <div class="doc-title">Surat Pengantar Retur Supplier</div>
                     <div class="doc-number">{{ $retur->no_return }}</div>
-                    <div style="font-size: 8pt; color: #6b7280; margin-top: 2px;">
-                        Status: <strong style="text-transform: uppercase; color: {{ $retur->status === 'selesai' ? '#16a34a' : ($retur->status === 'draft' ? '#d97706' : '#2563eb') }}">{{ $retur->status }}</strong>
+                    <div style="font-size: 12px; color: #4b5563; margin-top: 2px;">
+                        Status: <strong style="text-transform: uppercase; color: {{ $retur->status === 'selesai' ? '#047857' : ($retur->status === 'draft' ? '#b45309' : '#1d4ed8') }}">{{ $retur->status }}</strong>
                     </div>
                 </div>
             </div>
@@ -308,15 +324,15 @@
                 </div>
                 <div class="meta-row">
                     <span class="meta-label">Alamat:</span>
-                    <span class="meta-val" style="font-size: 7.5pt; max-width: 60%;">{{ $retur->supplier?->alamat ?? '-' }}</span>
+                    <span class="meta-val" style="font-size: 12px; max-width: 60%;">{{ $retur->supplier?->alamat ?? '-' }}</span>
                 </div>
             </div>
 
             <div class="meta-card">
-                <div class="meta-card-title">Informasi Pengiriman & Dokumen</div>
+                <div class="meta-card-title">Informasi Pengiriman &amp; Dokumen</div>
                 <div class="meta-row">
                     <span class="meta-label">Tanggal Dokumen:</span>
-                    <span class="meta-val">{{ \Carbon\Carbon::parse($retur->tanggal ?? now())->isoFormat('D MMMM Y') }}</span>
+                    <span class="meta-val tabular-nums">{{ \Carbon\Carbon::parse($retur->tanggal ?? now())->isoFormat('D MMMM Y') }}</span>
                 </div>
                 <div class="meta-row">
                     <span class="meta-label">Gudang Asal:</span>
@@ -324,7 +340,7 @@
                 </div>
                 <div class="meta-row">
                     <span class="meta-label">Opsi Penyelesaian:</span>
-                    <span class="meta-val" style="text-transform: uppercase;">
+                    <span class="meta-val">
                         @if($retur->metode_pengembalian === 'saldo')
                             Deposit Saldo Supplier
                         @elseif($retur->metode_pengembalian === 'utang')
@@ -334,7 +350,7 @@
                         @elseif($retur->metode_pengembalian === 'tukar_unit')
                             Tukar Unit Fisik Baru
                         @else
-                            {{ $retur->metode_pengembalian }}
+                            {{ ucfirst((string) $retur->metode_pengembalian) }}
                         @endif
                     </span>
                 </div>
@@ -363,41 +379,41 @@
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="width: 25px;" class="text-center">No</th>
+                    <th style="width: 30px;" class="text-center">No</th>
                     <th>Produk / Deskripsi</th>
                     <th style="width: 120px;">Nomor Seri (SN)</th>
-                    <th class="text-center" style="width: 50px;">Qty</th>
-                    <th class="text-right" style="width: 85px;">Estimasi Satuan</th>
-                    <th class="text-right" style="width: 95px;">Subtotal Klaim</th>
+                    <th class="text-center" style="width: 55px;">Qty</th>
+                    <th class="text-right" style="width: 90px;">Estimasi Satuan</th>
+                    <th class="text-right" style="width: 100px;">Subtotal Klaim</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($retur->items as $idx => $it)
                     <tr>
-                        <td class="text-center">{{ $idx + 1 }}</td>
+                        <td class="text-center tabular-nums">{{ $idx + 1 }}</td>
                         <td>
                             <strong style="color: #111827;">{{ $it->produk?->nama ?? "Produk #{$it->produk_id}" }}</strong>
-                            <div class="font-mono" style="font-size: 7.5pt; color: #6b7280;">
+                            <div class="font-mono" style="font-size: 12px; color: #4b5563;">
                                 SKU: {{ $it->produk?->sku ?? $it->produk?->barcode ?? '-' }}
                             </div>
                         </td>
-                        <td class="font-mono" style="font-size: 7.5pt; color: #4b5563;">
+                        <td class="font-mono" style="font-size: 12px; color: #4b5563;">
                             @php
                                 $snArr = is_array($it->nomor_seri) ? $it->nomor_seri : (!empty($it->nomor_seri) ? json_decode($it->nomor_seri, true) : []);
                             @endphp
                             {{ !empty($snArr) ? implode(', ', $snArr) : '-' }}
                         </td>
-                        <td class="text-center" style="font-weight: 700;">{{ (int) $it->jumlah }}</td>
+                        <td class="text-center tabular-nums" style="font-weight: 700;">{{ (int) $it->jumlah }}</td>
                         <td class="text-right tabular-nums">
                             Rp {{ number_format($it->harga_beli, 0, ',', '.') }}
                         </td>
-                        <td class="text-right tabular-nums font-bold" style="color: #111827;">
+                        <td class="text-right tabular-nums" style="font-weight: 700; color: #111827;">
                             Rp {{ number_format($it->subtotal, 0, ',', '.') }}
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="text-center" style="color: #6b7280; padding: 12px;">Tidak ada item retur.</td>
+                        <td colspan="6" class="text-center" style="color: #4b5563; padding: 12px;">Tidak ada item retur.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -414,20 +430,20 @@
 
             <div class="totals-table">
                 <div class="totals-row">
-                    <span style="color: #6b7280;">Total Qty:</span>
-                    <span class="font-bold">{{ (int) $retur->items->sum('jumlah') }} unit</span>
+                    <span style="color: #4b5563;">Total Qty:</span>
+                    <span style="font-weight: 700;" class="tabular-nums">{{ (int) $retur->items->sum('jumlah') }} unit</span>
                 </div>
                 @if($retur->nilai_realisasi !== null && (float) $retur->nilai_realisasi > 0)
                     <div class="totals-row">
-                        <span style="color: #6b7280;">Nilai Buku Awal:</span>
+                        <span style="color: #4b5563;">Nilai Buku Awal:</span>
                         <span class="tabular-nums">Rp {{ number_format($retur->jumlah, 0, ',', '.') }}</span>
                     </div>
                     @if((float) $retur->selisih_klaim != 0)
                         <div class="totals-row">
-                            <span style="color: {{ (float) $retur->selisih_klaim < 0 ? '#b91c1c' : '#15803d' }};">
+                            <span style="color: {{ (float) $retur->selisih_klaim < 0 ? '#b91c1c' : '#047857' }};">
                                 {{ (float) $retur->selisih_klaim < 0 ? 'Selisih Rugi Klaim:' : 'Selisih Lebih Klaim:' }}
                             </span>
-                            <span class="tabular-nums" style="font-weight: 600; color: {{ (float) $retur->selisih_klaim < 0 ? '#b91c1c' : '#15803d' }};">
+                            <span class="tabular-nums" style="font-weight: 600; color: {{ (float) $retur->selisih_klaim < 0 ? '#b91c1c' : '#047857' }};">
                                 {{ (float) $retur->selisih_klaim < 0 ? '-' : '+' }}Rp {{ number_format(abs((float) $retur->selisih_klaim), 0, ',', '.') }}
                             </span>
                         </div>
@@ -460,7 +476,7 @@
                 <div class="sig-box">
                     <div class="sig-role">Diterima Pihak Supplier</div>
                     <div class="sig-name">( ..................................... )</div>
-                    <div class="sig-date">Tgl & Cap: _______________</div>
+                    <div class="sig-date">Tgl &amp; Cap: _______________</div>
                 </div>
             </div>
         @endif

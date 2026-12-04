@@ -79,6 +79,9 @@ class Transaksi extends Model
         'discrepancy_amount' => 'decimal:2',
     ];
 
+    /**
+     * @return BelongsTo<Cabang, $this>
+     */
     public function cabang(): BelongsTo
     {
         return $this->belongsTo(Cabang::class);

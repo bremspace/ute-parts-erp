@@ -1,118 +1,139 @@
 @props([
-    'name' => null,             // Alpine model property name or event name
-    'show' => false,            // wire:model or x-model or boolean
+    'name' => null,
+    'show' => false,
     'title' => null,
     'subtitle' => null,
-    'maxWidth' => 'md',         // sm, md, lg, xl, 2xl, full
+    'maxWidth' => 'md', // sm, md, lg, xl, 2xl, 4xl, full
     'bottomSheetOnMobile' => true,
     'teleport' => true,
 ])
 
 @php
-$maxWidthClasses = match($maxWidth) {
-    'sm' => 'sm:max-w-sm',
-    'md' => 'sm:max-w-md',
-    'lg' => 'sm:max-w-lg',
-    'xl' => 'sm:max-w-xl',
-    '2xl' => 'sm:max-w-2xl',
-    'full' => 'sm:max-w-4xl',
-    default => 'sm:max-w-md',
-};
-
-// Container alignment: on mobile bottom sheet (items-end), on tablet/desktop centered (sm:items-center sm:p-4)
-$alignmentClasses = $bottomSheetOnMobile
-    ? 'items-end sm:items-center justify-center p-0 sm:p-4'
-    : 'items-center justify-center p-4';
-
-// Modal card classes: bottom sheet rounded on mobile, standard rounded on desktop
-$cardClasses = $bottomSheetOnMobile
-    ? 'rounded-t-3xl sm:rounded-2xl max-h-[90dvh] sm:max-h-[85vh]'
-    : 'rounded-2xl max-h-[85vh]';
+    $widths = [
+        'sm' => 'sm:max-w-sm',
+        'md' => 'sm:max-w-md',
+        'lg' => 'sm:max-w-lg',
+        'xl' => 'sm:max-w-xl',
+        '2xl' => 'sm:max-w-2xl',
+        '4xl' => 'sm:max-w-4xl',
+        'full' => 'sm:max-w-6xl',
+    ];
+    $maxWidthClass = $widths[$maxWidth] ?? $widths['md'];
+    $wireModel = $attributes->wire('model')->value();
 @endphp
 
-@php
-    $modalContent = '
+<div
+    @if($wireModel)
+        x-data="{
+            open: @entangle($attributes->wire('model')),
+            close() { this.open = false; }
+        }"
+    @elseif($name)
+        x-data="{
+            open: @js((bool) $show),
+            close() { this.open = false; $dispatch('close-modal', '{{ $name }}'); }
+        }"
+        x-on:open-modal.window="if ($event.detail === '{{ $name }}' || $event.detail?.name === '{{ $name }}') open = true"
+        x-on:close-modal.window="if (!$event.detail || $event.detail === '{{ $name }}' || $event.detail?.name === '{{ $name }}') open = false"
+    @else
+        x-data="{
+            open: @js((bool) $show),
+            close() { this.open = false; $dispatch('close-modal'); }
+        }"
+    @endif
+    x-on:keydown.escape.window="if (open) close()"
+    x-effect="document.documentElement.classList.toggle('overflow-hidden', open)"
+    {{ $attributes->whereDoesntStartWith('wire:model')->except(['class']) }}
+>
+    @if($teleport)
+        <template x-teleport="body">
+    @endif
+
     <div
+        x-show="open"
         x-cloak
-        ' . ($name ? "x-show=\"{$name}\"" : 'x-show="open"') . '
-        class="fixed inset-0 z-50 overflow-y-auto"
         role="dialog"
         aria-modal="true"
+        @if($title) aria-labelledby="modal-title-{{ md5((string) $title . ($name ?? '')) }}" @endif
+        class="ui-v2 fixed inset-0 z-50 flex {{ $bottomSheetOnMobile ? 'items-end sm:items-center sm:p-4' : 'items-center p-4' }} justify-center overflow-y-auto"
     >
-        <!-- Backdrop with smooth fade -->
+        {{-- Solid backdrop (no backdrop-blur for 60fps mobile scrolling/compositing) --}}
         <div
-            x-show="' . ($name ? $name : 'open') . '"
-            x-transition:enter="transition-opacity ease-out duration-200"
+            x-show="open"
+            x-transition:enter="transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
             x-transition:enter-start="opacity-0"
             x-transition:enter-end="opacity-100"
-            x-transition:leave="transition-opacity ease-in duration-150"
+            x-transition:leave="transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
             x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0"
-            class="fixed inset-0 bg-ink-950/70 dark:bg-black/80 backdrop-blur-xs transition-opacity"
-            @click="' . ($name ? "{$name} = false" : 'open = false') . '"
+            x-on:click="close()"
+            class="fixed inset-0 bg-slate-950/60"
             aria-hidden="true"
         ></div>
 
-        <!-- Dialog Container -->
-        <div class="fixed inset-0 z-10 overflow-y-auto flex ' . $alignmentClasses . ' pointer-events-none">
-            <!-- Modal Box: Emil Kowalski curve: starts at scale-96, never scale-0 -->
-            <div
-                x-show="' . ($name ? $name : 'open') . '"
-                x-transition:enter="transition-[transform,opacity] ease-out duration-200"
-                x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-                x-transition:leave="transition-[transform,opacity] ease-in duration-140"
-                x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
-                x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                class="w-full ' . $maxWidthClasses . ' ' . $cardClasses . ' bg-white dark:bg-ink-900 border border-ink-200/80 dark:border-white/10 shadow-2xl flex flex-col pointer-events-auto overflow-hidden"
-                style="transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);"
-            >
-                <!-- Drag Handle for Mobile Bottom Sheet -->
-                ' . ($bottomSheetOnMobile ? '
-                <div class="sm:hidden w-full flex items-center justify-center pt-2.5 pb-1">
-                    <div class="w-10 h-1 rounded-full bg-ink-300 dark:bg-white/20"></div>
+        {{-- Dialog Panel --}}
+        <div
+            x-show="open"
+            x-on:click.stop
+            x-transition:enter="transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-2 sm:scale-[0.98]"
+            x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+            x-transition:leave="transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
+            x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+            x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-2 sm:scale-[0.98]"
+            class="relative w-full {{ $maxWidthClass }} bg-up-bg-surface border border-up-border shadow-2xl {{ $bottomSheetOnMobile ? 'rounded-t-2xl sm:rounded-2xl max-h-[92dvh] sm:max-h-[88dvh]' : 'rounded-2xl max-h-[88dvh]' }} flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] sm:pb-0 {{ $attributes->get('class', '') }}"
+        >
+            @if($bottomSheetOnMobile)
+                <div class="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0" aria-hidden="true">
+                    <span class="w-10 h-1 rounded-full bg-up-border-strong"></span>
                 </div>
-                ' : '') . '
+            @endif
 
-                <!-- Header -->
-                ' . ($title || $subtitle || isset($header) ? '
-                <div class="flex items-center justify-between px-5 py-4 border-b border-ink-100 dark:border-white/[0.06]">
-                    <div>
-                        ' . ($title ? '<h3 class="font-semibold text-base sm:text-lg text-ink-900 dark:text-white tracking-tight">' . e($title) . '</h3>' : '') . '
-                        ' . ($subtitle ? '<p class="text-xs text-ink-500 dark:text-ink-400 mt-0.5 leading-relaxed">' . e($subtitle) . '</p>' : '') . '
+            @if(isset($header) || $title || $subtitle)
+                <div class="flex items-start justify-between gap-3 px-4 sm:px-6 py-4 border-b border-up-border-subtle shrink-0">
+                    <div class="min-w-0">
+                        @if(isset($header))
+                            {{ $header }}
+                        @else
+                            @if($title)
+                                <h2 id="modal-title-{{ md5((string) $title . ($name ?? '')) }}" class="text-base sm:text-lg font-semibold text-up-text leading-snug">
+                                    {{ $title }}
+                                </h2>
+                            @endif
+                            @if($subtitle)
+                                <p class="text-xs sm:text-sm text-up-text-secondary mt-0.5 leading-relaxed">
+                                    {{ $subtitle }}
+                                </p>
+                            @endif
+                        @endif
                     </div>
+
                     <button
                         type="button"
-                        @click="' . ($name ? "{$name} = false" : 'open = false') . '"
-                        class="p-1.5 rounded-xl text-ink-400 hover:text-ink-900 dark:hover:text-white hover:bg-ink-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
-                        title="Tutup (Esc)"
+                        x-on:click="close()"
+                        aria-label="Tutup dialog"
+                        class="shrink-0 w-11 h-11 min-h-[44px] min-w-[44px] sm:w-9 sm:h-9 sm:min-h-[36px] sm:min-w-[36px] -mr-2 -mt-1 rounded-xl flex items-center justify-center text-up-text-muted hover:text-up-text hover:bg-up-bg-hover transition-[background-color,color] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-up-primary"
                     >
-                        <svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
                     </button>
                 </div>
-                ' : '') . '
+            @endif
 
-                <!-- Body Content -->
-                <div class="p-5 overflow-y-auto flex-1">
-                    ' . $slot . '
-                </div>
-
-                <!-- Footer Slot -->
-                ' . (isset($footer) ? '
-                <div class="px-5 py-3.5 border-t border-ink-100 dark:border-white/[0.06] bg-ink-50/50 dark:bg-white/[0.02] flex items-center justify-end gap-2.5">
-                    ' . $footer . '
-                </div>
-                ' : '') . '
+            <div class="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1">
+                {{ $slot }}
             </div>
+
+            @if(isset($footer))
+                <div class="px-4 sm:px-6 py-3.5 bg-up-bg-elevated/60 border-t border-up-border-subtle flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+                    {{ $footer }}
+                </div>
+            @endif
         </div>
     </div>
-    ';
-@endphp
 
-@if($teleport)
-    <template x-teleport="body">
-        {!! $modalContent !!}
-    </template>
-@else
-    {!! $modalContent !!}
-@endif
+    @if($teleport)
+        </template>
+    @endif
+</div>

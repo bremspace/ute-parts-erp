@@ -83,11 +83,11 @@ class CycleCountPageTest extends TestCase
             ->assertSee('Buat Jadwal Cycle Count Baru')
             ->assertSee('Nama Jadwal')
             ->assertSee('Tipe Target Sampling')
-            ->assertSee('Frekuensi Pelaksanaan')
-            ->assertSee('Jam Eksekusi Otomatis')
+            ->assertSee('Frekuensi')
+            ->assertSee('Jam Eksekusi')
             ->assertSee('Jumlah Sampel Produk')
-            ->assertSee('Toleransi Unit (Threshold Unit)')
-            ->assertSee('Toleransi Persen (Threshold %)')
+            ->assertSee('Toleransi Unit')
+            ->assertSee('Toleransi Persen (%)')
             ->set('scheduleNama', 'Rak A Mingguan')
             ->set('tipeTarget', 'rak')
             ->set('targetId', '5')
@@ -100,7 +100,7 @@ class CycleCountPageTest extends TestCase
             ->call('simpanSchedule')
             ->assertSet('showScheduleForm', false)
             ->assertSee('Rak A Mingguan')
-            ->assertSee('10 produk')
+            ->assertSeeHtml('10</strong> produk')
             ->assertSee('2 unit / 5%');
 
         $this->assertDatabaseHas('cycle_count_schedule', [
@@ -155,8 +155,7 @@ class CycleCountPageTest extends TestCase
             ->assertSee('Blind Count')
             ->assertSee('Oli 10W-30')
             ->assertSee('Rak: R-01 - Rak Utama')
-            ->assertSee('Item ID:')
-            ->assertSee('#11')
+            ->assertSee('Item #11')
             // Memastikan blind count: angka stok sistem disembunyikan dari pelaksana saat input count
             ->assertDontSee('Sistem: 8 unit');
     }

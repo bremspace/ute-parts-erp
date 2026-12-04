@@ -16,6 +16,7 @@ use App\Modules\Servis\Models\TiketServis;
 use App\Support\NomorTeleponIndonesia;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -57,9 +58,9 @@ class CustomerAccount extends Component
 
     public string $alamat = '';
 
-    public $latitude = null;
+    public float|string|null $latitude = null;
 
-    public $longitude = null;
+    public float|string|null $longitude = null;
 
     // Wajib diisi bila nomor HP / email diubah (re-authentikasi, ISO 27001 A.9.4.2)
     public string $identitasPassword = '';
@@ -513,9 +514,12 @@ class CustomerAccount extends Component
             'telepon' => $teleponBaru,
             'tanggal_lahir' => ! empty($this->tanggalLahir) ? $this->tanggalLahir : null,
             'alamat' => ! empty($this->alamat) ? trim($this->alamat) : null,
-            'latitude' => $latitude,
-            'longitude' => $longitude,
         ];
+
+        if (Schema::hasColumns('pelanggan', ['latitude', 'longitude'])) {
+            $updateData['latitude'] = $latitude;
+            $updateData['longitude'] = $longitude;
+        }
 
         if ($nomorBerubah) {
             $updateData['telepon_terverifikasi_pada'] = now();

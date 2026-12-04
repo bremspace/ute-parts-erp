@@ -2,62 +2,156 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offline — Ute Parts</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Offline — Bremspace</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      font-family: "Inter", system-ui, -apple-system, sans-serif;
-      min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(1200px 600px at 20% -10%, #1a1440 0%, #0B0D17 55%);
-      color: #E6E8F2; padding: 24px;
+      font-family: "Instrument Sans", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #090D16;
+      color: #F1F5F9;
+      padding: 20px;
     }
     .card {
-      max-width: 420px; width: 100%; text-align: center;
-      background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
-      border-radius: 24px; padding: 40px 28px; backdrop-filter: blur(12px);
-      box-shadow: 0 24px 60px rgba(0,0,0,.45);
+      max-width: 420px;
+      width: 100%;
+      background-color: #0F172A;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 32px 24px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
     }
-    .logo {
-      width: 72px; height: 72px; margin: 0 auto 20px; display: block;
-      background: linear-gradient(135deg, #5B4FE9, #8B5CF6); border-radius: 20px;
-      padding: 16px; box-shadow: 0 12px 32px rgba(91,79,233,.4);
+    .badge {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #4338CA;
+      border-radius: 14px;
+      color: #FFFFFF;
     }
-    h1 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
-    p { font-size: 14px; line-height: 1.6; color: #9CA3C4; margin-bottom: 20px; }
+    .badge svg { width: 26px; height: 26px; }
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      color: #F8FAFC;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+    p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #94A3B8;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .features {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .feature {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.35;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background-color: #141E33;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #CBD5E1;
+    }
+    .feature svg { width: 15px; height: 15px; color: #34D399; flex-shrink: 0; }
     button {
-      width: 100%; padding: 14px; border: 0; border-radius: 14px; cursor: pointer;
-      background: linear-gradient(135deg, #5B4FE9, #7C3AED); color: #fff;
-      font-size: 15px; font-weight: 600; transition: opacity .2s, transform .1s;
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background-color: #4338CA;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 600;
+      touch-action: manipulation;
+      transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
     }
-    button:hover { opacity: .9; }
-    button:active { transform: scale(.98); }
-    .features { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 20px 0; }
-    .features span {
-      font-size: 12px; padding: 10px; border-radius: 12px;
-      background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
-      color: #B9BFDA;
+    @media (hover: hover) and (pointer: fine) {
+      button:hover { background-color: #3730A3; }
     }
-    .status { font-size: 12px; color: #6B7280; margin-top: 8px; }
-    .pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22C55E; margin-right: 6px; animation: pulse 1.4s infinite; }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+    button:active { transform: scale(0.98); }
+    button svg { width: 17px; height: 17px; }
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #94A3B8;
+      margin-top: 14px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #F59E0B;
+      flex-shrink: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+      button:active { transform: none; }
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-    </svg>
-    <h1>Kamu sedang offline</h1>
-    <p>Koneksi internet terputus. Periksa jaringanmu, lalu coba lagi — atau selesaikan pekerjaan berikut yang tetap bisa diakses.</p>
-    <div class="features">
-      <span>✅ Keranjang POS tersimpan</span>
-      <span>✅ Struk menunggu cetak</span>
-      <span>✅ Data produk ter-cache</span>
-      <span>✅ Auto-sinkron saat online</span>
+    <div class="badge" aria-hidden="true">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 12v4m0 4h.01" />
+      </svg>
     </div>
-    <button onclick="location.reload()">⟳ Coba Lagi</button>
-    <div class="status"><span class="pulse"></span>Menunggu koneksi…</div>
+    <h1>Koneksi Internet Terputus</h1>
+    <p>Periksa jaringan Wi-Fi atau seluler Anda, lalu muat ulang halaman. Data kasir offline yang tersimpan tetap aman.</p>
+    <div class="features">
+      <div class="feature">
+        <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <span>Keranjang POS aman</span>
+      </div>
+      <div class="feature">
+        <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <span>Antrean cetak terjaga</span>
+      </div>
+      <div class="feature">
+        <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <span>Katalog lokal aktif</span>
+      </div>
+      <div class="feature">
+        <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <span>Auto-sinkron nanti</span>
+      </div>
+    </div>
+    <button type="button" onclick="location.reload()">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+      </svg>
+      <span>Muat Ulang Halaman</span>
+    </button>
+    <div class="status"><span class="dot" aria-hidden="true"></span><span>Menunggu koneksi jaringan</span></div>
   </div>
   <script>
     window.addEventListener('online', function () { location.reload(); });

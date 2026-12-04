@@ -21,6 +21,7 @@ use App\Modules\Wms\Services\StockReservationService;
 use App\Support\NomorTeleponIndonesia;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * OrderService — checkout marketplace.
@@ -329,7 +330,7 @@ class OrderService
             // Buat record pengiriman jika metode ambil adalah pengiriman
             if ($metodeAmbil === 'pengiriman' || $metodeAmbil === 'sameday') {
                 $cabang = Cabang::find($cabangId);
-                Pengiriman::create([
+                $pengirimanData = [
                     'transaksi_id' => $transaksi->id,
                     'kurir' => $shippingData['kurir'] ?? 'Ekspedisi / Biteship',
                     'layanan' => $shippingData['layanan'] ?? 'Reguler',
@@ -337,18 +338,26 @@ class OrderService
                     'asal_cabang' => $cabang?->nama ?? 'Cabang Pusat',
                     'nama_penerima' => $shippingData['nama_penerima'] ?? $pelanggan->nama,
                     'alamat_tujuan' => $shippingData['alamat_tujuan'] ?? $pelanggan->alamat ?? '-',
-                    'kode_pos_tujuan' => $shippingData['kode_pos_tujuan'] ?? null,
-                    'latitude_tujuan' => isset($shippingData['latitude']) && $shippingData['latitude'] !== null
-                        ? (float) $shippingData['latitude']
-                        : ($pelanggan->latitude !== null ? (float) $pelanggan->latitude : null),
-                    'longitude_tujuan' => isset($shippingData['longitude']) && $shippingData['longitude'] !== null
-                        ? (float) $shippingData['longitude']
-                        : ($pelanggan->longitude !== null ? (float) $pelanggan->longitude : null),
                     'telepon_tujuan' => NomorTeleponIndonesia::standar(
                         $shippingData['telepon_tujuan'] ?? $pelanggan->telepon ?? ''
                     ) ?: '-',
                     'status' => 'pending',
-                ]);
+                ];
+
+                if (Schema::hasColumn('pengiriman', 'kode_pos_tujuan')) {
+                    $pengirimanData['kode_pos_tujuan'] = $shippingData['kode_pos_tujuan'] ?? null;
+                }
+
+                if (Schema::hasColumns('pengiriman', ['latitude_tujuan', 'longitude_tujuan'])) {
+                    $pengirimanData['latitude_tujuan'] = isset($shippingData['latitude'])
+                        ? (float) $shippingData['latitude']
+                        : ($pelanggan->latitude !== null ? (float) $pelanggan->latitude : null);
+                    $pengirimanData['longitude_tujuan'] = isset($shippingData['longitude'])
+                        ? (float) $shippingData['longitude']
+                        : ($pelanggan->longitude !== null ? (float) $pelanggan->longitude : null);
+                }
+
+                Pengiriman::create($pengirimanData);
             }
 
             // 0. Kirim order baru ke client agar kasir offline melihat & menyiapkannya.

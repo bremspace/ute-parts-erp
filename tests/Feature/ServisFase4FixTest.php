@@ -98,7 +98,7 @@ class ServisFase4FixTest extends TestCase
 
         $view->assertSee('Buka Pola Layar');
         $view->assertSee('dot-active-glow');
-        $view->assertSee('rounded-[2.5rem]');
+        $view->assertSee('rounded-3xl');
     }
 
     public function test_t15_kanban_struk_modal_spk_vs_kwitansi_dan_item_pekerjaan(): void

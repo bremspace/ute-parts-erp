@@ -1,96 +1,90 @@
 @props([
-    'headers' => [],       // Array of header names or ['label' => '...', 'align' => 'left|center|right', 'class' => '...']
-    'empty' => false,      // Boolean or count
+    'headers' => [],
+    'empty' => false,
     'emptyMessage' => 'Tidak ada data ditemukan.',
     'emptyIcon' => null,
     'stickyHeader' => true,
-    'target' => null,      // wire:target for loading state
+    'target' => null,
 ])
 
-<div class="w-full flex flex-col rounded-2xl border border-ink-200/80 dark:border-white/[0.08] bg-white dark:bg-ink-900/90 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] dark:shadow-[0_4px_16px_-2px_rgba(0,0,0,0.3)] overflow-hidden">
-    {{-- Optional Toolbar Slot --}}
-    @isset($toolbar)
-        <div class="p-3 sm:p-4 border-b border-ink-100 dark:border-white/[0.06] bg-ink-50/40 dark:bg-white/[0.01]">
+@php
+    $mobileSlot = isset($mobile) ? $mobile : (isset($mobileCards) ? $mobileCards : null);
+    $hasMobileCards = $mobileSlot !== null && $mobileSlot->isNotEmpty();
+    $isEmpty = is_bool($empty) ? $empty : (is_numeric($empty) ? ((int) $empty === 0) : empty($empty));
+@endphp
+
+<div {{ $attributes->merge([
+    'class' => 'ui-v2 bg-up-bg-surface border border-up-border rounded-2xl shadow-xs overflow-hidden relative',
+]) }}>
+    @if(isset($header) && $header->isNotEmpty())
+        <div class="px-4 sm:px-5 py-3.5 border-b border-up-border-subtle">
+            {{ $header }}
+        </div>
+    @endif
+
+    @if(isset($toolbar) && $toolbar->isNotEmpty())
+        <div class="px-4 sm:px-5 py-3 border-b border-up-border-subtle bg-up-bg-elevated/40 flex flex-wrap items-center justify-between gap-2.5">
             {{ $toolbar }}
         </div>
-    @endisset
+    @endif
 
-    {{-- Mobile View Slot (when provided, hides desktop table on small screens) --}}
-    @isset($mobile)
-        <div class="block md:hidden divide-y divide-ink-100 dark:divide-white/[0.06]">
-            @if($target)
-                <div wire:loading.delay wire:target="{{ $target }}" class="p-4 space-y-3">
-                    <x-ui.skeleton variant="card" />
-                    <x-ui.skeleton variant="card" />
-                </div>
-                <div wire:loading.remove wire:target="{{ $target }}">
-                    {{ $mobile }}
-                </div>
-            @else
-                {{ $mobile }}
-            @endif
+    @if($target)
+        <div wire:loading.delay wire:target="{{ $target }}" class="px-4 py-2 border-b border-up-border-subtle bg-up-bg-elevated text-xs text-up-text-secondary">
+            Memuat data terbaru...
         </div>
-    @endisset
+    @endif
 
-    {{-- Desktop / Standard Responsive Table Container --}}
-    <div class="{{ isset($mobile) ? 'hidden md:block' : 'block' }} w-full overflow-x-auto overflow-y-visible">
-        <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-full">
-            @if(!empty($headers))
-                <thead class="{{ $stickyHeader ? 'sticky top-0 z-10' : '' }} bg-ink-50 dark:bg-ink-950 text-ink-600 dark:text-ink-400 font-semibold border-b border-ink-200/80 dark:border-white/[0.08] select-none text-[11px] uppercase tracking-wider">
-                    <tr>
-                        @foreach($headers as $h)
-                            @php
-                                $label = is_array($h) ? ($h['label'] ?? '') : $h;
-                                $align = is_array($h) ? ($h['align'] ?? 'left') : 'left';
-                                $alignClass = match($align) {
-                                    'right' => 'text-right',
-                                    'center' => 'text-center',
-                                    default => 'text-left',
-                                };
-                                $customClass = is_array($h) ? ($h['class'] ?? '') : '';
-                            @endphp
-                            <th scope="col" class="px-4 py-3 {{ $alignClass }} {{ $customClass }}">
-                                {{ $label }}
-                            </th>
-                        @endforeach
-                    </tr>
-                </thead>
-            @endif
+    @if($isEmpty)
+        @if(isset($emptySlot) && $emptySlot->isNotEmpty())
+            {{ $emptySlot }}
+        @else
+            <x-ui.empty-state :title="$emptyMessage" :icon="$emptyIcon" />
+        @endif
+    @else
+        @if($hasMobileCards)
+            <div class="md:hidden divide-y divide-up-border-subtle">
+                {{ $mobileSlot }}
+            </div>
+        @endif
 
-            <tbody class="divide-y divide-ink-100 dark:divide-white/[0.06] text-ink-800 dark:text-ink-200">
-                @if($target)
-                    <tr wire:loading.delay.class.remove="hidden" wire:target="{{ $target }}" class="hidden">
-                        <td colspan="{{ count($headers) ?: 10 }}" class="p-6">
-                            <div class="space-y-3">
-                                <x-ui.skeleton variant="table-row" />
-                                <x-ui.skeleton variant="table-row" />
-                                <x-ui.skeleton variant="table-row" />
-                            </div>
-                        </td>
-                    </tr>
+        <div class="{{ $hasMobileCards ? 'hidden md:block' : '' }} overflow-x-auto overscroll-x-contain">
+            <table class="min-w-full divide-y divide-up-border-subtle text-left border-collapse">
+                @if(isset($thead) && $thead->isNotEmpty())
+                    <thead class="bg-up-bg-elevated {{ $stickyHeader ? 'sticky top-0 z-10' : '' }} border-b border-up-border-subtle">
+                        {{ $thead }}
+                    </thead>
+                @elseif(!empty($headers))
+                    <thead class="bg-up-bg-elevated {{ $stickyHeader ? 'sticky top-0 z-10' : '' }} border-b border-up-border-subtle">
+                        <tr>
+                            @foreach($headers as $col)
+                                @php
+                                    $label = is_array($col) ? ($col['label'] ?? '') : $col;
+                                    $align = is_array($col) ? ($col['align'] ?? 'left') : 'left';
+                                    $colClass = is_array($col) ? ($col['class'] ?? '') : '';
+                                    $alignClass = match ($align) {
+                                        'right' => 'text-right',
+                                        'center' => 'text-center',
+                                        default => 'text-left',
+                                    };
+                                @endphp
+                                <th scope="col" class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-up-text-secondary whitespace-nowrap {{ $alignClass }} {{ $colClass }}">
+                                    {{ $label }}
+                                </th>
+                            @endforeach
+                        </tr>
+                    </thead>
                 @endif
 
-                @if($empty)
-                    <tr>
-                        <td colspan="{{ count($headers) ?: 10 }}" class="py-12 text-center text-ink-400">
-                            <x-ui.empty-state
-                                :title="$emptyMessage"
-                                :description="null"
-                                :icon="$emptyIcon"
-                            />
-                        </td>
-                    </tr>
-                @else
+                <tbody class="divide-y divide-up-border-subtle text-sm text-up-text bg-up-bg-surface">
                     {{ $slot }}
-                @endif
-            </tbody>
-        </table>
-    </div>
+                </tbody>
+            </table>
+        </div>
+    @endif
 
-    {{-- Optional Pagination / Footer Slot --}}
-    @isset($pagination)
-        <div class="p-3 sm:px-4 sm:py-3 border-t border-ink-100 dark:border-white/[0.06] bg-ink-50/30 dark:bg-white/[0.01]">
+    @if(isset($pagination) && $pagination->isNotEmpty())
+        <div class="px-4 sm:px-5 py-3 border-t border-up-border-subtle bg-up-bg-elevated/40">
             {{ $pagination }}
         </div>
-    @endisset
+    @endif
 </div>

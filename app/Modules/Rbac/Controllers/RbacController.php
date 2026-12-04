@@ -8,6 +8,7 @@ use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Rbac\Services\AuditService;
 use App\Modules\Rbac\Services\DatabaseManagementService;
 use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -34,7 +35,7 @@ class RbacController extends Controller
         return $this->success($users, 'Data pengguna berhasil diambil');
     }
 
-    public function clearCache()
+    public function clearCache(): JsonResponse
     {
         try {
             $res = app(DatabaseManagementService::class)->clearServerCache();

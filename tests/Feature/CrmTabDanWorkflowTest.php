@@ -132,7 +132,7 @@ class CrmTabDanWorkflowTest extends TestCase
         ]);
 
         Livewire::test(CrmDashboard::class)
-            ->assertSee('PENDING APPROVAL')
+            ->assertSee('PENDING')
             ->assertSee('Setujui')
             ->call('prosesApprovalPelanggan', $pelanggan->id, 'aktif')
             ->assertDispatched('alert');

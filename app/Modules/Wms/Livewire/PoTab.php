@@ -50,9 +50,9 @@ class PoTab extends Component
 
     public bool $showSupplierModal = false;
 
-    public $logoUpload = null;
+    public mixed $logoUpload = null;
 
-    public $editLogoUpload = null;
+    public mixed $editLogoUpload = null;
 
     public array $supplierForm = [
         'nama' => '', 'logo' => '', 'kontak' => '', 'telepon' => '', 'email' => '', 'alamat' => '', 'termin_hari' => 30,

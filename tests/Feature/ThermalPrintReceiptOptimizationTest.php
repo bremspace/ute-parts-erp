@@ -338,8 +338,8 @@ class ThermalPrintReceiptOptimizationTest extends TestCase
         $this->assertStringNotContainsString('No. 88 -', $output);
         $this->assertStringContainsString('Cabang Sukabumi', $output);
         $this->assertStringNotContainsString('Web:', $output);
-        // Opsi B: footer_text/kebijakan/catatan tidak dicetak; hanya garansi bila ada.
-        $this->assertStringNotContainsString('Barang yang dibeli tidak dapat ditukar', $output);
+        // Klasik (#310): footer_text dicetak; kebijakan_retur & catatan_kaki tidak.
+        $this->assertStringContainsString('Barang yang dibeli tidak dapat ditukar', $output);
         $this->assertStringNotContainsString('Maksimal 3 hari kerja', $output);
         $this->assertStringNotContainsString('Wajib bawa nota fisik', $output);
         // Karena show_qr_retur = false, QR bytes dan caption QR tidak boleh dicetak

@@ -426,7 +426,7 @@ class RiwayatTransaksiIndex extends Component
             'tanggal' => $trx->created_at?->format('d/m/Y H:i:s'),
             'kasir' => $trx->kasir?->name ?? ($isOnline ? 'Sistem Online' : 'Kasir'),
             'pelanggan' => $trx->pelanggan?->nama ?? 'Pelanggan Umum',
-            'telepon' => $trx->pelanggan?->telepon ?: ($trx->pengiriman?->telepon_tujuan ?? null),
+            'telepon' => $trx->pelanggan?->telepon ?: ($trx->pengiriman?->getAttribute('telepon_tujuan') ?? null),
             'pelanggan_sync_uuid' => $trx->pelanggan?->sync_uuid,
             'metode_bayar' => $trx->metode_bayar,
             'subtotal' => (float) $trx->subtotal,

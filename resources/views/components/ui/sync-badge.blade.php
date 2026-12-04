@@ -1,0 +1,254 @@
+@props([
+    'compact' => false,
+    'detailUrl' => '',
+    'iconOnly' => false,
+])
+
+@php
+    $syncEnabled = (bool) config('sync.enabled', false);
+    $nodeRole = (string) config('sync.node_role', 'standalone');
+    $remoteUrl = trim((string) config('sync.remote_url', ''));
+    $remoteConfigured = $remoteUrl !== '';
+    $remoteReachable = \Illuminate\Support\Facades\Cache::get('hybrid_sync:remote_reachable');
+@endphp
+
+@if($syncEnabled)
+<div
+    x-data="hybridSyncBadge({
+        statusUrl: '{{ route('sync.status') }}',
+        triggerUrl: '{{ route('sync.trigger') }}',
+        syncEnabled: {{ $syncEnabled ? 'true' : 'false' }},
+        nodeRole: '{{ $nodeRole }}',
+        remoteConfigured: {{ $remoteConfigured ? 'true' : 'false' }},
+        initialRemoteReachable: {{ $remoteReachable === null ? 'null' : ($remoteReachable ? 'true' : 'false') }},
+        compact: {{ ($compact || $iconOnly) ? 'true' : 'false' }}
+    })"
+    x-init="init()"
+    {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5']) }}
+>
+    <button
+        type="button"
+        @click="triggerSync()"
+        :disabled="isSyncing || !isOnline || !syncEnabled"
+        :title="tooltipText"
+        :aria-label="tooltipText"
+        class="ui-v2 group relative inline-flex items-center justify-center rounded-xl border font-medium transition-[background-color,border-color,color] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-up-primary/40 disabled:cursor-not-allowed min-h-[36px] sm:min-h-[34px] cursor-pointer"
+        :class="[
+            {{ $iconOnly ? 'true' : 'false' }}
+                ? 'gap-1.5 px-2.5 xl:px-3 py-1.5 text-xs'
+                : (compact ? 'gap-1.5 px-2.5 py-1 text-xs' : 'gap-2 px-2.5 sm:px-3 py-1.5 text-xs'),
+            badgeClasses
+        ]"
+    >
+        <span class="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+            <span
+                class="relative inline-flex rounded-full h-2 w-2"
+                :class="dotColorClass"
+            ></span>
+        </span>
+
+        <span x-text="labelText"
+              class="truncate {{ $iconOnly ? 'hidden xl:inline max-w-[96px]' : ($compact ? 'max-w-[110px]' : 'hidden sm:inline max-w-[140px]') }}"></span>
+
+        <span x-show="!isSyncing && (failedCount > 0 || pendingCount > 0)"
+              x-text="failedCount > 0 ? failedCount : pendingCount"
+              class="{{ $iconOnly ? 'xl:hidden' : ($compact ? 'hidden' : 'sm:hidden') }} text-xs font-mono font-bold tabular-nums"></span>
+
+        <svg
+            x-show="isSyncing"
+            class="animate-spin h-3.5 w-3.5 shrink-0"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+        >
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+
+        <svg
+            x-show="!isSyncing && isOnline && syncEnabled"
+            class="h-3.5 w-3.5 opacity-70 group-hover:opacity-100 transition-opacity shrink-0"
+            :class="{ 'group-hover:rotate-180 transition-transform duration-500': !isSyncing }"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+        >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+    </button>
+
+    @if($detailUrl !== '')
+        <a href="{{ $detailUrl }}"
+           title="Buka detail & monitoring sinkronisasi"
+           aria-label="Detail sinkronisasi"
+           class="ui-v2 inline-flex items-center justify-center rounded-xl border border-up-border bg-up-bg-muted min-h-[36px] min-w-[36px] sm:min-h-[34px] sm:min-w-[34px] text-up-text-secondary hover:text-up-primary hover:border-up-primary/40 transition-colors cursor-pointer shrink-0">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+        </a>
+    @endif
+</div>
+
+@once
+    @push('scripts')
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('hybridSyncBadge', (config) => ({
+                statusUrl: config.statusUrl,
+                triggerUrl: config.triggerUrl,
+                syncEnabled: config.syncEnabled,
+                nodeRole: config.nodeRole,
+                remoteConfigured: config.remoteConfigured,
+                remoteReachable: config.initialRemoteReachable,
+                compact: config.compact,
+                isOnline: navigator.onLine,
+                isSyncing: false,
+                pendingCount: 0,
+                failedCount: 0,
+                lastSyncedAt: null,
+                pollInterval: null,
+
+                init() {
+                    window.addEventListener('online', () => {
+                        this.isOnline = true;
+                        this.fetchStatus(true);
+                    });
+                    window.addEventListener('offline', () => {
+                        this.isOnline = false;
+                    });
+
+                    if (this.syncEnabled) {
+                        this.fetchStatus(true);
+                        this.pollInterval = setInterval(() => {
+                            if (this.isOnline && document.visibilityState === 'visible') {
+                                this.fetchStatus(false);
+                            }
+                        }, 10000);
+                    }
+                },
+
+                destroy() {
+                    if (this.pollInterval) {
+                        clearInterval(this.pollInterval);
+                    }
+                },
+
+                async fetchStatus(probe = false) {
+                    if (!this.isOnline || !this.syncEnabled) return;
+                    try {
+                        const url = probe ? `${this.statusUrl}?probe=1` : this.statusUrl;
+                        const res = await fetch(url, {
+                            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                        });
+                        if (res.ok) {
+                            const json = await res.json();
+                            if (json.success && json.data) {
+                                this.syncEnabled = Boolean(json.data.enabled);
+                                this.pendingCount = json.data.pending_count ?? 0;
+                                this.failedCount = json.data.failed_count ?? 0;
+                                this.lastSyncedAt = json.data.last_synced_at;
+                                this.remoteConfigured = Boolean(json.data.remote_configured);
+                                if (json.data.remote_reachable !== undefined) {
+                                    this.remoteReachable = json.data.remote_reachable;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        // Biarkan offline/poll silent tanpa spam console
+                    }
+                },
+
+                async triggerSync() {
+                    if (!this.isOnline || !this.syncEnabled || this.isSyncing) return;
+                    this.isSyncing = true;
+                    try {
+                        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                        const res = await fetch(this.triggerUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {})
+                            }
+                        });
+                        const json = await res.json();
+                        if (res.ok && json.success) {
+                            if (json.data) {
+                                this.pendingCount = json.data.pending_count ?? 0;
+                                this.failedCount = json.data.failed_count ?? 0;
+                                this.lastSyncedAt = json.data.last_synced_at;
+                                this.remoteConfigured = Boolean(json.data.remote_configured);
+                                if (json.data.remote_reachable !== undefined) {
+                                    this.remoteReachable = json.data.remote_reachable;
+                                }
+                            }
+                            this.notify(json.message || 'Sinkronisasi berhasil dijalankan.', 'success');
+                        } else {
+                            this.notify(json.message || 'Gagal menjalankan sinkronisasi.', 'error');
+                        }
+                    } catch (e) {
+                        this.notify('Koneksi terputus saat sinkronisasi.', 'error');
+                    } finally {
+                        this.isSyncing = false;
+                    }
+                },
+
+                notify(message, type = 'info') {
+                    if (typeof window.showToast === 'function') {
+                        window.showToast(message, type);
+                    } else if (window.Livewire && typeof window.Livewire.dispatch === 'function') {
+                        window.Livewire.dispatch('alert', { type, message });
+                    }
+                },
+
+                get dotColorClass() {
+                    if (!this.syncEnabled) return 'bg-slate-400';
+                    if (!this.isOnline || this.remoteReachable === false || this.failedCount > 0) return 'bg-red-500';
+                    if (!this.remoteConfigured || this.isSyncing || this.pendingCount > 0) return 'bg-amber-500';
+                    return 'bg-emerald-500';
+                },
+
+                get badgeClasses() {
+                    if (!this.syncEnabled) {
+                        return 'border-slate-300 bg-slate-100/80 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-400';
+                    }
+                    if (!this.isOnline || this.remoteReachable === false || this.failedCount > 0) {
+                        return 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20';
+                    }
+                    if (!this.remoteConfigured || this.isSyncing || this.pendingCount > 0) {
+                        return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20';
+                    }
+                    return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20';
+                },
+
+                get labelText() {
+                    if (!this.syncEnabled) return this.compact ? 'Off' : 'Sync Nonaktif';
+                    if (!this.isOnline) return 'Offline';
+                    if (!this.remoteConfigured) return this.compact ? 'No URL' : 'Remote Belum Diatur';
+                    if (this.remoteReachable === false) return this.compact ? 'Putus' : 'Cloud Terputus';
+                    if (this.isSyncing) return 'Sinkron...';
+                    if (this.failedCount > 0) return `Gagal (${this.failedCount})`;
+                    if (this.pendingCount > 0) return `Antri (${this.pendingCount})`;
+                    return this.compact ? 'Sync OK' : 'Tersinkronisasi';
+                },
+
+                get tooltipText() {
+                    if (!this.syncEnabled) return 'Hybrid Sync tidak aktif pada node ini.';
+                    if (!this.isOnline) return 'Perangkat offline. Transaksi lokal disimpan di outbox untuk disinkronkan saat online.';
+                    if (!this.remoteConfigured) return 'URL server remote (SYNC_REMOTE_URL) belum diatur di Pengaturan Integrasi.';
+                    if (this.remoteReachable === false) return 'Server Cloud tidak terjangkau. Klik untuk mencoba sinkronisasi ulang.';
+                    if (this.failedCount > 0) return `Ada ${this.failedCount} event gagal sinkron. Klik untuk retry.`;
+                    if (this.pendingCount > 0) return `${this.pendingCount} event menunggu di outbox. Klik untuk sinkron sekarang.`;
+                    return 'Terhubung ke Cloud' + (this.lastSyncedAt ? ' · Terakhir: ' + this.lastSyncedAt : '');
+                }
+            }));
+        });
+    </script>
+    @endpush
+@endonce
+@endif

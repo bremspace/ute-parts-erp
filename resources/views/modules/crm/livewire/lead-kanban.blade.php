@@ -1,291 +1,393 @@
-{{-- F2-1 Lead Pipeline — kanban Ute Prism. Bindings: LeadKanban.php (render pass-through). --}}
-<div class="space-y-6"
-     x-data="{
-         dragId: null,
-         dragStage: null,
-         overCol: null,
-         pendingStage: null,
-         showConfirm: false,
-         confirmId: null,
-         confirmMsg: '',
-         stageLabels: @js(collect($stages)->map(fn ($s) => $s['label'])->all()),
-         moveLead(id, stage) {
-             const from = this.dragStage;
-             this.dragId = null;
-             this.dragStage = null;
-             this.overCol = null;
-             if (from === stage) return;
-             this.pendingStage = stage;
-             $wire.updateStage(id, stage);
-         },
-     }"
-     @confirm-delete.window="
-         confirmId = $event.detail.leadId;
-         confirmMsg = $event.detail.message || 'Yakin hapus lead ini? Tindakan ini tidak bisa dibatalkan.';
-         showConfirm = true;
-     "
-     @keydown.escape.window="showConfirm = false">
-
-    <!-- ===== SUBMENU & TABS NAVIGATION ===== -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-4">
-        <!-- Tab Switcher CRM -->
-        <div class="flex items-center gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/5 overflow-x-auto scrollbar-none max-w-full flex-nowrap py-1">
+{{-- F2-1 Lead Pipeline — .ui-v2. Bindings: LeadKanban.php --}}
+<div
+    class="ui-v2 space-y-6"
+    x-data="{
+        dragId: null,
+        dragStage: null,
+        overCol: null,
+        pendingStage: null,
+        showConfirm: false,
+        confirmId: null,
+        confirmMsg: '',
+        mobileStage: @js(array_key_first($stages) ?? 'baru'),
+        stageLabels: @js(collect($stages)->map(fn ($s) => $s['label'])->all()),
+        moveLead(id, stage) {
+            const from = this.dragStage;
+            this.dragId = null;
+            this.dragStage = null;
+            this.overCol = null;
+            if (from === stage) return;
+            this.pendingStage = stage;
+            $wire.updateStage(id, stage);
+        },
+    }"
+    @confirm-delete.window="
+        confirmId = $event.detail.leadId;
+        confirmMsg = $event.detail.message || 'Yakin hapus lead ini? Tindakan ini tidak bisa dibatalkan.';
+        showConfirm = true;
+    "
+    @keydown.escape.window="showConfirm = false"
+>
+    {{-- Submenu & Tabs Navigation --}}
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div class="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 overflow-x-auto scrollbar-none max-w-full flex-nowrap">
             <a
                 href="/app/crm"
-                class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer min-h-[38px] text-ink-400 hover:text-white hover:bg-white/5 whitespace-nowrap flex-shrink-0"
+                class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer min-h-[40px] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
             >
-                <span>👥</span>
-                <span>Pelanggan & Member</span>
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>Pelanggan &amp; Member</span>
             </a>
 
             <a
                 href="/app/crm?activeTab=tier"
-                class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer min-h-[38px] text-ink-400 hover:text-white hover:bg-white/5 whitespace-nowrap flex-shrink-0"
+                class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer min-h-[40px] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
             >
-                <span>🏷️</span>
-                <span>Tier Loyalty & Poin</span>
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                </svg>
+                <span>Tier Loyalty &amp; Poin</span>
             </a>
 
-            <div class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold bg-up-primary text-white shadow-lg shadow-up-primary/25 min-h-[38px] whitespace-nowrap flex-shrink-0">
-                <span>🎯</span>
+            <div class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm min-h-[40px] whitespace-nowrap shrink-0">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+                </svg>
                 <span>Lead Pipeline</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono">
+                <span class="px-2 py-0.5 rounded-full text-xs bg-white/20 text-white font-mono tabular-nums">
                     {{ $summary['total'] ?? 0 }}
                 </span>
             </div>
         </div>
 
-        <!-- Quick Submenu Links (Hubungan Modul Lain) -->
-        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none flex-nowrap py-0.5 self-start md:self-auto">
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none flex-nowrap self-start md:self-auto">
             @can('reseller.view')
-            <a href="/app/reseller" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-up-accent/10 hover:bg-up-accent/20 border border-up-accent/25 text-up-accent hover:text-white text-xs font-semibold transition active:scale-95 whitespace-nowrap min-h-[38px] cursor-pointer" title="Portal mitra reseller, saldo komisi & penarikan">
-                <span>🤝</span>
-                <span>Mitra Reseller & Agen</span>
-                <span class="text-[10px] text-up-accent/70">&rarr;</span>
-            </a>
+                <a
+                    href="/app/reseller"
+                    class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-semibold transition-colors whitespace-nowrap min-h-[40px] cursor-pointer"
+                    title="Portal mitra reseller, saldo komisi & penarikan"
+                >
+                    <span>Mitra Reseller &amp; Agen</span>
+                    <span class="text-xs" aria-hidden="true">&rarr;</span>
+                </a>
             @endcan
         </div>
     </div>
 
-    <!-- ===== HEADER + FILTERS ===== -->
-    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white/[0.02] border border-white/5 p-3 sm:p-3.5 rounded-2xl">
+    {{-- Header + Filters --}}
+    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 sm:p-3.5 rounded-xl">
         <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2.5 flex-1 min-w-0">
             <div class="flex-1 min-w-0 sm:min-w-[240px]">
-                <x-prism.barcode-scan-input placeholder="Cari nama, telepon, atau email lead..." model="search" />
+                <input
+                    type="search"
+                    wire:model.live.debounce.300ms="search"
+                    placeholder="Cari nama, telepon, atau email lead..."
+                    class="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
             </div>
             <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
-                <select wire:model.live="filterSumber" class="px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium min-h-[44px] w-full sm:w-auto">
-                    <option value="" class="bg-ink-900">Semua Sumber</option>
+                <select wire:model.live="filterSumber" class="px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 min-h-[44px] w-full sm:w-auto focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Semua Sumber</option>
                     @foreach($sumberOptions as $key => $label)
-                        <option value="{{ $key }}" class="bg-ink-900">{{ $label }}</option>
+                        <option value="{{ $key }}">{{ $label }}</option>
                     @endforeach
                 </select>
-                <select wire:model.live="filterAssignedTo" class="px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium min-h-[44px] w-full sm:w-auto">
-                    <option value="" class="bg-ink-900">Semua Penanggung Jawab</option>
+                <select wire:model.live="filterAssignedTo" class="px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 min-h-[44px] w-full sm:w-auto focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Semua Penanggung Jawab</option>
                     @foreach($salesUsers as $u)
-                        <option value="{{ $u->id }}" class="bg-ink-900">{{ $u->name }}</option>
+                        <option value="{{ $u->id }}">{{ $u->name }}</option>
                     @endforeach
                 </select>
                 @if($search !== '' || $filterSumber || $filterAssignedTo)
-                    <button
-                        type="button"
+                    <x-ui.button
+                        variant="ghost"
+                        size="sm"
                         @click="$wire.set('search', ''); $wire.set('filterSumber', null); $wire.set('filterAssignedTo', null)"
-                        class="col-span-2 sm:col-span-1 px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-ink-300 hover:text-white font-semibold text-xs transition active:scale-95 cursor-pointer min-h-[44px] whitespace-nowrap text-center"
+                        class="col-span-2 sm:col-span-1 min-h-[44px]"
                     >
-                        ✕ Reset
-                    </button>
+                        Reset
+                    </x-ui.button>
                 @endif
             </div>
         </div>
 
-        <div class="flex items-center gap-2 pt-2 xl:pt-0 border-t xl:border-t-0 border-white/5 justify-stretch sm:justify-end">
-            <button
-                type="button"
+        <div class="flex items-center gap-2 pt-2 xl:pt-0 border-t xl:border-t-0 border-slate-200 dark:border-slate-800 justify-stretch sm:justify-end">
+            <x-ui.button
                 wire:click="openCreateModal"
-                class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-up-primary hover:bg-up-primary/90 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-up-primary/20 transition active:scale-95 cursor-pointer min-h-[44px] whitespace-nowrap"
+                variant="primary"
+                class="flex-1 sm:flex-initial min-h-[44px] whitespace-nowrap"
             >
-                <span>+</span>
-                <span>Tambah Lead</span>
-            </button>
+                + Tambah Lead
+            </x-ui.button>
         </div>
     </div>
 
-    <!-- ===== SUMMARY + MINI FUNNEL ===== -->
+    {{-- Summary + Mini Funnel --}}
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
         <div class="xl:col-span-2 grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-5 gap-3">
-            <x-prism.glass-card padding="p-4">
-                <p class="text-[10px] uppercase tracking-wider text-ink-400 font-bold">Total Leads</p>
-                <p class="mt-1 text-2xl font-bold text-white tabular-nums">{{ $summary['total'] }}</p>
-            </x-prism.glass-card>
-            <x-prism.glass-card padding="p-4">
-                <p class="text-[10px] uppercase tracking-wider text-ink-400 font-bold">Total Nilai</p>
-                <p class="mt-1 text-xl font-bold text-white tabular-nums">Rp {{ number_format((float) $summary['total_nilai'], 0, ',', '.') }}</p>
-            </x-prism.glass-card>
-            <x-prism.glass-card padding="p-4">
-                <p class="text-[10px] uppercase tracking-wider text-ink-400 font-bold">Nilai Menang</p>
-                <p class="mt-1 text-xl font-bold text-up-mint tabular-nums">Rp {{ number_format((float) $summary['won_nilai'], 0, ',', '.') }}</p>
-            </x-prism.glass-card>
-            <x-prism.glass-card padding="p-4">
-                <p class="text-[10px] uppercase tracking-wider text-ink-400 font-bold">Konversi</p>
-                <p class="mt-1 text-2xl font-bold text-up-accent tabular-nums">{{ str_replace('.', ',', (string) $summary['conversion_rate']) }}%</p>
-            </x-prism.glass-card>
-            <x-prism.glass-card padding="p-4">
-                <p class="text-[10px] uppercase tracking-wider text-ink-400 font-bold">Kalah</p>
-                <p class="mt-1 text-2xl font-bold text-up-red tabular-nums">{{ $summary['lost_count'] }}</p>
-            </x-prism.glass-card>
+            <x-ui.card>
+                <p class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">Total Leads</p>
+                <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-white tabular-nums font-mono">{{ $summary['total'] }}</p>
+            </x-ui.card>
+            <x-ui.card>
+                <p class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">Total Nilai</p>
+                <p class="mt-1 text-lg font-bold text-slate-900 dark:text-white tabular-nums font-mono">Rp {{ number_format((float) $summary['total_nilai'], 0, ',', '.') }}</p>
+            </x-ui.card>
+            <x-ui.card>
+                <p class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">Nilai Menang</p>
+                <p class="mt-1 text-lg font-bold text-emerald-600 dark:text-emerald-400 tabular-nums font-mono">Rp {{ number_format((float) $summary['won_nilai'], 0, ',', '.') }}</p>
+            </x-ui.card>
+            <x-ui.card>
+                <p class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">Konversi</p>
+                <p class="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums font-mono">{{ str_replace('.', ',', (string) $summary['conversion_rate']) }}%</p>
+            </x-ui.card>
+            <x-ui.card>
+                <p class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">Kalah</p>
+                <p class="mt-1 text-2xl font-bold text-rose-600 dark:text-rose-400 tabular-nums font-mono">{{ $summary['lost_count'] }}</p>
+            </x-ui.card>
         </div>
 
-        {{-- Mini funnel: diturunkan dari kanbanData (component tidak pass prop `funnel`) --}}
-        <x-prism.glass-card title="Mini Funnel" subtitle="Distribusi tahap pipeline" :circuit="true" padding="p-5">
-            @php($maxCount = max(1, (int) collect($kanbanData)->map(fn ($c) => $c->count())->max()))
+        <x-ui.card title="Mini Funnel" subtitle="Distribusi tahap pipeline">
+            @php $maxCount = max(1, (int) collect($kanbanData)->map(fn ($c) => $c->count())->max()); @endphp
             <div class="space-y-2">
                 @foreach($stages as $stageKey => $stageMeta)
-                    @php($count = (int) ($kanbanData[$stageKey] ?? collect())->count())
-                    @php($barClass = match ($stageMeta['color']) {
-                        'primary' => 'bg-up-primary',
-                        'mint' => 'bg-up-mint',
-                        'amber' => 'bg-up-amber',
-                        'red' => 'bg-up-red',
-                        default => 'bg-ink-400',
-                    })
-                    <div class="flex items-center gap-2 text-[11px]">
-                        <span class="w-24 truncate text-ink-300">{{ $stageMeta['label'] }}</span>
-                        <div class="flex-1 h-3 rounded bg-white/5 overflow-hidden border border-white/5">
-                            <div class="h-full {{ $barClass }} transition-[width] duration-500"
-                                 style="width: {{ max(2, (int) round(($count / $maxCount) * 100)) }}%"></div>
+                    @php
+                        $count = (int) ($kanbanData[$stageKey] ?? collect())->count();
+                        $barClass = match ($stageMeta['color']) {
+                            'primary' => 'bg-indigo-600',
+                            'mint' => 'bg-emerald-500',
+                            'amber' => 'bg-amber-500',
+                            'red' => 'bg-rose-500',
+                            default => 'bg-slate-400',
+                        };
+                    @endphp
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="w-24 truncate text-slate-600 dark:text-slate-300">{{ $stageMeta['label'] }}</span>
+                        <div class="flex-1 h-3 rounded bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-200 dark:border-slate-700">
+                            <div
+                                class="h-full {{ $barClass }} transition-[width] duration-500"
+                                style="width: {{ max(2, (int) round(($count / $maxCount) * 100)) }}%"
+                            ></div>
                         </div>
-                        <span class="tabular-nums text-white font-semibold w-6 text-right">{{ $count }}</span>
+                        <span class="tabular-nums font-mono text-slate-900 dark:text-white font-semibold w-6 text-right">{{ $count }}</span>
                     </div>
                 @endforeach
             </div>
-        </x-prism.glass-card>
+        </x-ui.card>
     </div>
 
-    <!-- ===== KANBAN BOARD ===== -->
-    <x-prism.dual-scroll class="pb-2 touch-pan-x" wire:loading.class="opacity-50 pointer-events-none" wire:target="search, filterSumber, filterAssignedTo, updateLead, createLead, deleteLead, convertLead">
-        <div class="flex gap-4 min-w-max items-start px-0.5">
-            @foreach($stages as $stageKey => $stageMeta)
-                @php($colLeads = $kanbanData[$stageKey] ?? collect())
-                @php($dotClass = match ($stageMeta['color']) {
-                    'primary' => 'bg-up-primary',
-                    'mint' => 'bg-up-mint',
-                    'amber' => 'bg-up-amber',
-                    'red' => 'bg-up-red',
-                    default => 'bg-ink-400',
-                })
-                <div class="w-[82vw] sm:w-[300px] lg:w-[280px] snap-center shrink-0 flex flex-col rounded-2xl glass-panel overflow-hidden max-h-[70vh]"
-                     wire:key="col-{{ $stageKey }}"
-                     @dragover.prevent="overCol = '{{ $stageKey }}'"
-                     @dragleave="overCol = null"
-                     @drop.prevent="if (dragId) { moveLead(dragId, '{{ $stageKey }}'); }">
+    {{-- Mobile Pipeline Stage Switcher (<768px) --}}
+    <div class="md:hidden flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1" role="tablist" aria-label="Pilih tahap pipeline">
+        @foreach($stages as $stageKey => $stageMeta)
+            @php $stageCount = (int) ($kanbanData[$stageKey] ?? collect())->count(); @endphp
+            <button
+                type="button"
+                role="tab"
+                @click="mobileStage = '{{ $stageKey }}'"
+                :aria-selected="mobileStage === '{{ $stageKey }}' ? 'true' : 'false'"
+                :class="mobileStage === '{{ $stageKey }}'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold min-h-[44px] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+                <span>{{ $stageMeta['label'] }}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-xs font-mono tabular-nums bg-black/10 dark:bg-white/15">{{ $stageCount }}</span>
+            </button>
+        @endforeach
+    </div>
 
-                    <!-- Column Header -->
-                    <div class="px-4 py-3 flex items-center justify-between border-b border-white/5 transition-colors"
-                         :class="overCol === '{{ $stageKey }}' ? 'bg-up-primary/10' : 'bg-white/[0.02]'">
+    {{-- Kanban Board (Single-column switcher on <768px, full horizontal Kanban on >=768px) --}}
+    <x-ui.dual-scroll
+        class="pb-2 touch-pan-x"
+        wire:loading.class="opacity-50 pointer-events-none"
+        wire:target="search, filterSumber, filterAssignedTo, updateLead, createLead, deleteLead, convertLead"
+    >
+        <div class="flex gap-4 md:min-w-max items-start px-0.5">
+            @foreach($stages as $stageKey => $stageMeta)
+                @php
+                    $colLeads = $kanbanData[$stageKey] ?? collect();
+                    $dotClass = match ($stageMeta['color']) {
+                        'primary' => 'bg-indigo-600',
+                        'mint' => 'bg-emerald-500',
+                        'amber' => 'bg-amber-500',
+                        'red' => 'bg-rose-500',
+                        default => 'bg-slate-400',
+                    };
+                @endphp
+                <div
+                    :class="mobileStage === '{{ $stageKey }}' ? 'flex w-full md:w-[290px]' : 'hidden md:flex md:w-[290px]'"
+                    class="snap-center shrink-0 flex-col rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[72vh]"
+                    wire:key="col-{{ $stageKey }}"
+                    @dragover.prevent="overCol = '{{ $stageKey }}'"
+                    @dragleave="overCol = null"
+                    @drop.prevent="if (dragId) { moveLead(dragId, '{{ $stageKey }}'); }"
+                >
+                    {{-- Column Header --}}
+                    <div
+                        class="px-4 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 transition-colors"
+                        :class="overCol === '{{ $stageKey }}' ? 'bg-indigo-500/10' : 'bg-slate-50 dark:bg-slate-800/50'"
+                    >
                         <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-2 h-2 rounded-full flex-shrink-0 {{ $dotClass }}"></span>
-                            <h3 class="text-xs font-bold text-white uppercase tracking-wider truncate">{{ $stageMeta['label'] }}</h3>
+                            <span class="w-2 h-2 rounded-full shrink-0 {{ $dotClass }}"></span>
+                            <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider truncate">{{ $stageMeta['label'] }}</h3>
                         </div>
-                        <div class="flex items-center gap-1.5 flex-shrink-0">
-                            <span class="text-[10px] text-ink-400 tabular-nums font-mono bg-white/5 px-1.5 py-0.5 rounded"
-                                  title="Total nilai: Rp {{ number_format((float) $colLeads->sum('nilai_estimasi'), 0, ',', '.') }}">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span
+                                class="text-xs text-slate-600 dark:text-slate-300 tabular-nums font-mono bg-slate-200/70 dark:bg-slate-700/70 px-1.5 py-0.5 rounded"
+                                title="Total nilai: Rp {{ number_format((float) $colLeads->sum('nilai_estimasi'), 0, ',', '.') }}"
+                            >
                                 Rp {{ number_format((float) $colLeads->sum('nilai_estimasi'), 0, ',', '.') }}
                             </span>
-                            <span class="text-[10px] font-mono text-ink-300 tabular-nums bg-white/5 px-1.5 py-0.5 rounded">{{ $colLeads->count() }}</span>
+                            <span class="text-xs font-mono text-slate-700 dark:text-slate-200 tabular-nums bg-slate-200/70 dark:bg-slate-700/70 px-1.5 py-0.5 rounded">{{ $colLeads->count() }}</span>
                         </div>
                     </div>
 
-                    <!-- Column Cards -->
+                    {{-- Column Cards --}}
                     <div class="flex-1 overflow-y-auto p-2.5 space-y-2.5">
                         @forelse($colLeads as $lead)
-                            @php($ownerName = $lead->assignedTo?->name)
-                            @php($initials = $ownerName ? collect(preg_split('/\s+/', trim($ownerName)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') : '')
-                            @php($sumberClass = match ($lead->sumber) {
-                                'referral' => 'text-up-accent bg-up-accent/10 border-up-accent/30',
-                                'marketplace' => 'text-up-primary bg-up-primary/10 border-up-primary/30',
-                                'social_media' => 'text-up-mint bg-up-mint/10 border-up-mint/30',
-                                'website' => 'text-up-amber bg-up-amber/10 border-up-amber/30',
-                                default => 'text-ink-300 bg-white/5 border-white/10',
-                            })
-                            <div class="group glass-panel glass-panel-hover rounded-xl p-3 cursor-grab select-none active:cursor-grabbing"
-                                 draggable="true"
-                                 @dragstart="dragId = {{ $lead->id }}; dragStage = '{{ $lead->stage }}'; $event.dataTransfer.setData('text/plain', '{{ $lead->id }}'); $event.dataTransfer.effectAllowed = 'move'"
-                                 @dragend="dragId = null; dragStage = null; overCol = null"
-                                 wire:key="lead-{{ $lead->id }}">
-
-                                <!-- Nama + Sumber -->
+                            @php
+                                $ownerName = $lead->assignedTo?->name;
+                                $initials = $ownerName
+                                    ? collect(preg_split('/\s+/', trim($ownerName)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('')
+                                    : '';
+                                $sumberVariant = match ($lead->sumber) {
+                                    'referral' => 'warning',
+                                    'marketplace' => 'info',
+                                    'social_media' => 'success',
+                                    'website' => 'warning',
+                                    default => 'default',
+                                };
+                                $rawTel = preg_replace('/[^0-9+]/', '', (string) ($lead->telepon ?? ''));
+                                $waDigits = preg_replace('/[^0-9]/', '', (string) ($lead->telepon ?? ''));
+                                if (str_starts_with($waDigits, '0')) {
+                                    $waDigits = '62' . substr($waDigits, 1);
+                                }
+                            @endphp
+                            <div
+                                class="group rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40 hover:border-indigo-400/60 p-3 cursor-grab select-none active:cursor-grabbing transition-colors"
+                                draggable="true"
+                                @dragstart="dragId = {{ $lead->id }}; dragStage = '{{ $lead->stage }}'; $event.dataTransfer.setData('text/plain', '{{ $lead->id }}'); $event.dataTransfer.effectAllowed = 'move'"
+                                @dragend="dragId = null; dragStage = null; overCol = null"
+                                wire:key="lead-{{ $lead->id }}"
+                            >
+                                {{-- Nama + Sumber --}}
                                 <div class="flex items-start justify-between gap-2 mb-1.5">
-                                    <h4 class="font-bold text-white text-xs truncate" title="{{ $lead->nama }}">{{ $lead->nama }}</h4>
-                                    <span class="text-[9px] font-bold uppercase whitespace-nowrap border px-1.5 py-0.5 rounded-full flex-shrink-0 {{ $sumberClass }}">
+                                    <h4 class="font-bold text-slate-900 dark:text-white text-sm truncate" title="{{ $lead->nama }}">{{ $lead->nama }}</h4>
+                                    <x-ui.badge :variant="$sumberVariant" class="shrink-0">
                                         {{ $lead->sumber_label }}
-                                    </span>
+                                    </x-ui.badge>
                                 </div>
 
-                                <!-- Kontak -->
-                                <p class="text-[10px] font-mono text-ink-400 truncate">{{ $lead->telepon ?: '-' }}</p>
+                                {{-- Kontak --}}
+                                <p class="text-xs font-mono text-slate-600 dark:text-slate-300 truncate">{{ $lead->telepon ?: '-' }}</p>
                                 @if($lead->email)
-                                    <p class="text-[10px] font-mono text-ink-500 truncate">{{ $lead->email }}</p>
+                                    <p class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">{{ $lead->email }}</p>
                                 @endif
 
-                                <!-- Nilai estimasi + PIC -->
+                                {{-- Nilai Estimasi + PIC --}}
                                 <div class="flex items-center justify-between gap-2 mt-2.5">
-                                    <span class="text-sm font-bold tabular-nums {{ $lead->stage === 'won' ? 'text-up-mint' : ($lead->stage === 'lost' ? 'text-up-red' : 'text-up-amber') }}">
+                                    <span class="text-sm font-bold tabular-nums font-mono {{ $lead->stage === 'won' ? 'text-emerald-600 dark:text-emerald-400' : ($lead->stage === 'lost' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400') }}">
                                         Rp {{ number_format((float) $lead->nilai_estimasi, 0, ',', '.') }}
                                     </span>
                                     @if($ownerName)
                                         <span class="flex items-center gap-1.5 min-w-0" title="PIC: {{ $ownerName }}">
-                                            <span class="w-5 h-5 rounded-full bg-up-primary/20 border border-up-primary/40 text-up-primary text-[9px] font-bold flex items-center justify-center flex-shrink-0">{{ $initials }}</span>
-                                            <span class="text-[10px] text-ink-300 truncate max-w-[90px]">{{ $ownerName }}</span>
+                                            <span class="w-5 h-5 rounded-full bg-indigo-500/15 border border-indigo-500/40 text-indigo-600 dark:text-indigo-300 text-xs font-bold flex items-center justify-center shrink-0">{{ $initials }}</span>
+                                            <span class="text-xs text-slate-600 dark:text-slate-300 truncate max-w-[90px]">{{ $ownerName }}</span>
                                         </span>
                                     @else
-                                        <span class="text-[10px] text-ink-500">Belum ada PIC</span>
+                                        <span class="text-xs text-slate-400">Belum ada PIC</span>
                                     @endif
                                 </div>
 
-                                <!-- Badge: alasan kalah / relasi pelanggan -->
+                                {{-- Badge: Alasan Kalah / Relasi Pelanggan --}}
                                 @if($lead->stage === 'lost' && $lead->lost_reason)
-                                    <p class="mt-2 text-[9px] font-semibold text-up-red bg-up-red/10 border border-up-red/30 px-1.5 py-0.5 rounded-full inline-block">
-                                        Alasan: {{ $lostReasonOptions[$lead->lost_reason] ?? $lead->lost_reason }}
-                                    </p>
+                                    <div class="mt-2">
+                                        <x-ui.badge variant="danger">
+                                            Alasan: {{ $lostReasonOptions[$lead->lost_reason] ?? $lead->lost_reason }}
+                                        </x-ui.badge>
+                                    </div>
                                 @endif
                                 @if($lead->pelanggan_id)
-                                    <a href="/app/crm?search={{ urlencode($lead->kontak_nama) }}"
-                                       class="mt-2 text-[9px] font-semibold text-up-mint hover:text-white bg-up-mint/10 hover:bg-up-mint/20 border border-up-mint/30 px-2 py-0.5 rounded-full inline-flex items-center gap-1 transition"
-                                       title="Buka profil pelanggan 360° di CRM">
-                                        <span>✓ Terhubung Pelanggan #{{ $lead->pelanggan_id }}</span>
-                                        <span>&rarr;</span>
+                                    <a
+                                        href="/app/crm?search={{ urlencode($lead->kontak_nama) }}"
+                                        class="mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-1 rounded-full inline-flex items-center gap-1 transition-colors"
+                                        title="Buka profil pelanggan 360 di CRM"
+                                    >
+                                        <span>Terhubung Pelanggan #{{ $lead->pelanggan_id }}</span>
+                                        <span aria-hidden="true">&rarr;</span>
                                     </a>
                                 @endif
 
-                                <!-- Konversi (won, belum punya pelanggan) -->
-                                @if($lead->stage === 'won' && ! $lead->pelanggan_id)
-                                    <button type="button"
-                                            wire:click="confirmConvert({{ $lead->id }})"
-                                            class="w-full mt-2.5 py-1.5 rounded-lg bg-up-mint/10 hover:bg-up-mint/20 border border-up-mint/30 text-up-mint font-bold text-[10px] transition-[background-color,transform] duration-100 active:scale-[0.98] cursor-pointer">
-                                        ⇄ Konversi ke Pelanggan
-                                    </button>
+                                {{-- Quick Contact WhatsApp & Telepon (>=44px touch target) --}}
+                                @if($waDigits !== '' || $rawTel !== '')
+                                    <div class="grid grid-cols-2 gap-1.5 mt-2.5">
+                                        @if($waDigits !== '')
+                                            <a
+                                                href="https://wa.me/{{ $waDigits }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="min-h-[44px] px-2.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                                            >
+                                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                                </svg>
+                                                <span>WhatsApp</span>
+                                            </a>
+                                        @endif
+                                        @if($rawTel !== '')
+                                            <a
+                                                href="tel:{{ $rawTel }}"
+                                                class="min-h-[44px] px-2.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                                            >
+                                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                                </svg>
+                                                <span>Telepon</span>
+                                            </a>
+                                        @endif
+                                    </div>
                                 @endif
 
-                                <!-- Aksi -->
-                                <div class="flex items-center justify-end gap-1.5 pt-2 mt-2 border-t border-white/5">
-                                    <button type="button"
-                                            wire:click="openEditModal({{ $lead->id }})"
-                                            @click="pendingStage = null"
-                                            class="px-2 py-1 rounded-md bg-white/5 hover:bg-up-primary/20 hover:text-white text-ink-300 font-semibold text-[10px] transition-[background-color,color] duration-140 cursor-pointer active:scale-95"
-                                            title="Edit lead">
-                                        ✎ Edit
-                                    </button>
-                                    <button type="button"
-                                            wire:click="confirmDelete({{ $lead->id }})"
-                                            class="px-2 py-1 rounded-md bg-white/5 hover:bg-up-red/20 hover:text-up-red text-ink-400 font-semibold text-[10px] transition-[background-color,color] duration-140 cursor-pointer active:scale-95"
-                                            title="Hapus lead">
-                                        🗑 Hapus
-                                    </button>
+                                {{-- Konversi (won, belum punya pelanggan) --}}
+                                @if($lead->stage === 'won' && ! $lead->pelanggan_id)
+                                    <x-ui.button
+                                        wire:click="confirmConvert({{ $lead->id }})"
+                                        variant="success"
+                                        size="sm"
+                                        class="w-full mt-2.5 min-h-[44px]"
+                                    >
+                                        Konversi ke Pelanggan
+                                    </x-ui.button>
+                                @endif
+
+                                {{-- Aksi --}}
+                                <div class="flex items-center justify-end gap-1.5 pt-2 mt-2 border-t border-slate-200 dark:border-slate-700">
+                                    <x-ui.button
+                                        wire:click="openEditModal({{ $lead->id }})"
+                                        @click="pendingStage = null"
+                                        variant="ghost"
+                                        size="sm"
+                                        class="min-h-[44px] md:min-h-[34px]"
+                                        title="Edit lead"
+                                    >
+                                        Edit
+                                    </x-ui.button>
+                                    <x-ui.button
+                                        wire:click="confirmDelete({{ $lead->id }})"
+                                        variant="danger"
+                                        size="sm"
+                                        class="min-h-[44px] md:min-h-[34px]"
+                                        title="Hapus lead"
+                                    >
+                                        Hapus
+                                    </x-ui.button>
                                 </div>
                             </div>
                         @empty
-                            <div class="text-center py-8 px-2 text-[10px] text-ink-500">
-                                <svg class="w-6 h-6 mx-auto mb-1.5 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div class="text-center py-8 px-2 text-xs text-slate-400">
+                                <svg class="w-6 h-6 mx-auto mb-1.5 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                                 </svg>
                                 <p>Kosong — tarik kartu<br>ke kolom ini</p>
@@ -295,232 +397,269 @@
                 </div>
             @endforeach
         </div>
-    </x-prism.dual-scroll>
+    </x-ui.dual-scroll>
 
-    <!-- ===== MODAL: TAMBAH LEAD ===== -->
+    {{-- Modal Tambah Lead --}}
     @if($showCreateModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <div class="w-full max-w-lg glass-panel p-6 rounded-3xl border border-white/10 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-                <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
-                    <h3 class="text-lg font-bold text-white">Tambah Lead Baru</h3>
-                    <button wire:click="$set('showCreateModal', false)" class="text-ink-400 hover:text-white">✕</button>
-                </div>
+        @teleport('body')
+            <div
+                class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Tambah Lead Baru"
+            >
+                <x-ui.card title="Tambah Lead Baru" class="w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
+                    <x-slot:action>
+                        <x-ui.button wire:click="$set('showCreateModal', false)" variant="ghost" size="sm" class="min-h-11 min-w-11" aria-label="Tutup">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </x-ui.button>
+                    </x-slot:action>
 
-                <div class="space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama <span class="text-up-red">*</span></label>
-                            <input type="text" wire:model="createForm.nama" placeholder="Nama lead / calon pelanggan" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium" />
-                            @error('createForm.nama')<p class="text-[10px] text-up-red mt-1">{{ $message }}</p>@enderror
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nama <span class="text-rose-600 dark:text-rose-400">*</span></label>
+                                <input type="text" wire:model="createForm.nama" placeholder="Nama lead / calon pelanggan" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                @error('createForm.nama')<p class="text-xs text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Telepon</label>
+                                <input type="text" wire:model="createForm.telepon" placeholder="08xx-xxxx-xxxx" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                @error('createForm.telepon')<p class="text-xs text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Email</label>
+                                <input type="email" wire:model="createForm.email" placeholder="lead@email.com" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                @error('createForm.email')<p class="text-xs text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Sumber</label>
+                                <select wire:model="createForm.sumber" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    @foreach($sumberOptions as $key => $label)
+                                        <option value="{{ $key }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nilai Estimasi (Rp)</label>
+                                <input type="text" inputmode="numeric" x-format-number wire:model="createForm.nilai_estimasi" placeholder="0" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                @error('createForm.nilai_estimasi')<p class="text-xs text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Penanggung Jawab</label>
+                                <select wire:model="createForm.assigned_to" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="">-- Belum ditugaskan --</option>
+                                    @foreach($salesUsers as $u)
+                                        <option value="{{ $u->id }}">{{ $u->name }}</option>
+                                    @endforeach
+                                </select>
+                                @error('createForm.assigned_to')<p class="text-xs text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                            </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Telepon</label>
-                            <input type="text" wire:model="createForm.telepon" placeholder="08xx-xxxx-xxxx" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium" />
-                            @error('createForm.telepon')<p class="text-[10px] text-up-red mt-1">{{ $message }}</p>@enderror
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Email</label>
-                            <input type="email" wire:model="createForm.email" placeholder="lead@email.com" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium" />
-                            @error('createForm.email')<p class="text-[10px] text-up-red mt-1">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Sumber</label>
-                            <select wire:model="createForm.sumber" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium">
-                                @foreach($sumberOptions as $key => $label)
-                                    <option value="{{ $key }}" class="bg-ink-900">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nilai Estimasi (Rp)</label>
-                            <input type="text" inputmode="numeric" x-format-number wire:model="createForm.nilai_estimasi" placeholder="0" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-bold tabular-nums" />
-                            @error('createForm.nilai_estimasi')<p class="text-[10px] text-up-red mt-1">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Penanggung Jawab</label>
-                            <select wire:model="createForm.assigned_to" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium">
-                                <option value="" class="bg-ink-900">— Belum ditugaskan —</option>
-                                @foreach($salesUsers as $u)
-                                    <option value="{{ $u->id }}" class="bg-ink-900">{{ $u->name }}</option>
-                                @endforeach
-                            </select>
-                            @error('createForm.assigned_to')<p class="text-[10px] text-up-red mt-1">{{ $message }}</p>@enderror
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tahap Awal</label>
-                        <select wire:model="createForm.stage" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium">
-                            @foreach($stages as $stageKey => $stageMeta)
-                                <option value="{{ $stageKey }}" class="bg-ink-900">{{ $stageMeta['label'] }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Catatan</label>
-                        <textarea wire:model="createForm.catatan" rows="2" placeholder="Kebutuhan, minat, atau kontak awal..." class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium"></textarea>
-                    </div>
-                </div>
-
-                <div class="flex gap-3 pt-4 border-t border-white/5 mt-5">
-                    <button wire:click="$set('showCreateModal', false)" class="flex-1 py-3 rounded-xl bg-white/5 text-ink-300 font-semibold text-xs cursor-pointer min-h-[44px]">Batal</button>
-                    <button wire:click="createLead" class="flex-1 py-3 rounded-xl bg-up-primary text-white font-bold text-xs shadow-lg shadow-up-primary/25 cursor-pointer min-h-[44px]">Simpan Lead</button>
-                </div>
-            </div>
-        </div>
-    @endif
-
-    <!-- ===== MODAL: EDIT LEAD ===== -->
-    @if($editingLeadId && $editForm)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <div class="w-full max-w-lg glass-panel p-6 rounded-3xl border border-white/10 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-                <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
-                    <div>
-                        <h3 class="text-lg font-bold text-white">Edit Lead</h3>
-                        <p class="text-xs text-ink-400 mt-0.5">{{ $editForm['nama'] ?? '-' }} · #{{ $editingLeadId }}</p>
-                    </div>
-                    <button @click="pendingStage = null; $wire.set('editingLeadId', null)" class="text-ink-400 hover:text-white">✕</button>
-                </div>
-
-                {{-- Banner konfirmasi drag-drop: stage sudah di-set ke kolom tujuan, persist saat Simpan --}}
-                <div x-show="pendingStage !== null" x-cloak x-transition.opacity
-                     class="mb-4 p-3 rounded-xl bg-up-amber/10 border border-up-amber/30 text-[11px] text-up-amber leading-relaxed">
-                    Kartu dipindahkan ke tahap <strong x-text="stageLabels[pendingStage] ?? pendingStage"></strong>.
-                    Periksa data di bawah, lalu klik <strong>Simpan Perubahan</strong> untuk konfirmasi.
-                </div>
-
-                <div class="space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama <span class="text-up-red">*</span></label>
-                            <input type="text" wire:model="editForm.nama" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium" />
-                            @error('editForm.nama')<p class="text-[10px] text-up-red mt-1">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Telepon</label>
-                            <input type="text" wire:model="editForm.telepon" placeholder="08xx-xxxx-xxxx" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium" />
-                            @error('editForm.telepon')<p class="text-[10px] text-up-red mt-1">{{ $message }}</p>@enderror
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Email</label>
-                            <input type="email" wire:model="editForm.email" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium" />
-                            @error('editForm.email')<p class="text-[10px] text-up-red mt-1">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Sumber</label>
-                            <select wire:model="editForm.sumber" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium">
-                                @foreach($sumberOptions as $key => $label)
-                                    <option value="{{ $key }}" class="bg-ink-900">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tahap (Stage)</label>
-                            <select wire:model.live="editForm.stage" @change="pendingStage = null" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Tahap Awal</label>
+                            <select wire:model="createForm.stage" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 @foreach($stages as $stageKey => $stageMeta)
-                                    <option value="{{ $stageKey }}" class="bg-ink-900">{{ $stageMeta['label'] }}</option>
+                                    <option value="{{ $stageKey }}">{{ $stageMeta['label'] }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nilai Estimasi (Rp)</label>
-                            <input type="text" inputmode="numeric" x-format-number wire:model="editForm.nilai_estimasi" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-bold tabular-nums" />
-                            @error('editForm.nilai_estimasi')<p class="text-[10px] text-up-red mt-1">{{ $message }}</p>@enderror
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Catatan</label>
+                            <textarea wire:model="createForm.catatan" rows="2" placeholder="Kebutuhan, minat, atau kontak awal..." class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
                         </div>
                     </div>
 
-                    @if(($editForm['stage'] ?? '') === 'lost')
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Alasan Kalah</label>
-                            <select wire:model="editForm.lost_reason" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium">
-                                <option value="" class="bg-ink-900">— Pilih alasan —</option>
-                                @foreach($lostReasonOptions as $key => $label)
-                                    <option value="{{ $key }}" class="bg-ink-900">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    @endif
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Penanggung Jawab</label>
-                            <select wire:model="editForm.assigned_to" class="w-full px-3 py-2.5 rounded-xl glass-input text-base sm:text-xs font-medium">
-                                <option value="" class="bg-ink-900">— Belum ditugaskan —</option>
-                                @foreach($salesUsers as $u)
-                                    <option value="{{ $u->id }}" class="bg-ink-900">{{ $u->name }}</option>
-                                @endforeach
-                            </select>
-                            @error('editForm.assigned_to')<p class="text-[10px] text-up-red mt-1">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Catatan</label>
-                            <textarea wire:model="editForm.catatan" rows="2" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium"></textarea>
-                        </div>
+                    <div class="flex gap-3 pt-4 border-t border-slate-200 dark:border-slate-700 mt-5">
+                        <x-ui.button wire:click="$set('showCreateModal', false)" variant="ghost" class="flex-1 min-h-11">Batal</x-ui.button>
+                        <x-ui.button wire:click="createLead" variant="primary" class="flex-1 min-h-11">Simpan Lead</x-ui.button>
                     </div>
-                </div>
-
-                <div class="flex gap-3 pt-4 border-t border-white/5 mt-5">
-                    <button @click="pendingStage = null; $wire.set('editingLeadId', null)"
-                            class="flex-1 py-3 rounded-xl bg-white/5 text-ink-300 font-semibold text-xs cursor-pointer min-h-[44px]">Batal</button>
-                    <button wire:click="updateLead" @click="pendingStage = null"
-                            class="flex-1 py-3 rounded-xl bg-up-primary text-white font-bold text-xs shadow-lg shadow-up-primary/25 cursor-pointer min-h-[44px]">Simpan Perubahan</button>
-                </div>
+                </x-ui.card>
             </div>
-        </div>
+        @endteleport
     @endif
 
-    <!-- ===== MODAL: KONVERSI KE PELANGGAN (won) ===== -->
-    @if($showConvertModal)
-        @php($convertLead = collect($kanbanData)->flatten()->firstWhere('id', $convertLeadId))
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <div class="w-full max-w-md glass-panel p-6 rounded-3xl border border-white/10 shadow-2xl relative">
-                <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
-                    <h3 class="text-lg font-bold text-white">Konversi ke Pelanggan</h3>
-                    <button wire:click="$set('showConvertModal', false)" class="text-ink-400 hover:text-white">✕</button>
-                </div>
+    {{-- Modal Edit Lead --}}
+    @if($editingLeadId && $editForm)
+        @teleport('body')
+            <div
+                class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Edit Lead"
+            >
+                <x-ui.card
+                    title="Edit Lead"
+                    :subtitle="($editForm['nama'] ?? '-') . ' · #' . $editingLeadId"
+                    class="w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl"
+                >
+                    <x-slot:action>
+                        <x-ui.button @click="pendingStage = null; $wire.set('editingLeadId', null)" variant="ghost" size="sm" class="min-h-11 min-w-11" aria-label="Tutup">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </x-ui.button>
+                    </x-slot:action>
 
-                <div class="space-y-3">
-                    <p class="text-xs text-ink-200 leading-relaxed">
-                        Lead <strong class="text-white">{{ $convertLead->nama ?? '#' . $convertLeadId }}</strong>
-                        @if($convertLead)
-                            <span class="tabular-nums">dengan estimasi <strong class="text-up-mint">Rp {{ number_format((float) $convertLead->nilai_estimasi, 0, ',', '.') }}</strong></span>
+                    <div
+                        x-show="pendingStage !== null"
+                        x-cloak
+                        x-transition.opacity
+                        class="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300 leading-relaxed"
+                    >
+                        Kartu dipindahkan ke tahap <strong x-text="stageLabels[pendingStage] ?? pendingStage"></strong>.
+                        Periksa data di bawah, lalu klik <strong>Simpan Perubahan</strong> untuk konfirmasi.
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nama <span class="text-rose-600 dark:text-rose-400">*</span></label>
+                                <input type="text" wire:model="editForm.nama" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                @error('editForm.nama')<p class="text-xs text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Telepon</label>
+                                <input type="text" wire:model="editForm.telepon" placeholder="08xx-xxxx-xxxx" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                @error('editForm.telepon')<p class="text-xs text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Email</label>
+                                <input type="email" wire:model="editForm.email" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                @error('editForm.email')<p class="text-xs text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Sumber</label>
+                                <select wire:model="editForm.sumber" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    @foreach($sumberOptions as $key => $label)
+                                        <option value="{{ $key }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Tahap (Stage)</label>
+                                <select wire:model.live="editForm.stage" @change="pendingStage = null" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    @foreach($stages as $stageKey => $stageMeta)
+                                        <option value="{{ $stageKey }}">{{ $stageMeta['label'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nilai Estimasi (Rp)</label>
+                                <input type="text" inputmode="numeric" x-format-number wire:model="editForm.nilai_estimasi" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                @error('editForm.nilai_estimasi')<p class="text-xs text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+
+                        @if(($editForm['stage'] ?? '') === 'lost')
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Alasan Kalah</label>
+                                <select wire:model="editForm.lost_reason" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="">-- Pilih alasan --</option>
+                                    @foreach($lostReasonOptions as $key => $label)
+                                        <option value="{{ $key }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
                         @endif
-                        akan dibuatkan data <strong class="text-up-mint">Pelanggan</strong> baru. Setelah dikonversi, lead ini tidak bisa dikonversi ulang.
-                    </p>
-                    <div class="p-3 rounded-xl bg-up-mint/10 border border-up-mint/30 text-[11px] text-up-mint">
-                        Pelanggan baru langsung bisa dipakai di POS, Servis, dan loyalti.
-                    </div>
-                </div>
 
-                <div class="flex gap-3 pt-4 border-t border-white/5 mt-5">
-                    <button wire:click="$set('showConvertModal', false)" class="flex-1 py-3 rounded-xl bg-white/5 text-ink-300 font-semibold text-xs cursor-pointer min-h-[44px]">Batal</button>
-                    <button wire:click="convertLead" class="flex-1 py-3 rounded-xl bg-up-mint text-ink-950 font-bold text-xs shadow-lg shadow-up-mint/20 cursor-pointer min-h-[44px]">Ya, Konversi</button>
-                </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Penanggung Jawab</label>
+                                <select wire:model="editForm.assigned_to" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="">-- Belum ditugaskan --</option>
+                                    @foreach($salesUsers as $u)
+                                        <option value="{{ $u->id }}">{{ $u->name }}</option>
+                                    @endforeach
+                                </select>
+                                @error('editForm.assigned_to')<p class="text-xs text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Catatan</label>
+                                <textarea wire:model="editForm.catatan" rows="2" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 pt-4 border-t border-slate-200 dark:border-slate-700 mt-5">
+                        <x-ui.button @click="pendingStage = null; $wire.set('editingLeadId', null)" variant="ghost" class="flex-1 min-h-11">Batal</x-ui.button>
+                        <x-ui.button wire:click="updateLead" @click="pendingStage = null" variant="primary" class="flex-1 min-h-11">Simpan Perubahan</x-ui.button>
+                    </div>
+                </x-ui.card>
             </div>
-        </div>
+        @endteleport
     @endif
 
-    <!-- ===== CONFIRM HAPUS LEAD (Alpine — event `confirm-delete` dari component) ===== -->
-    <div x-show="showConfirm" x-cloak x-transition.opacity
-         class="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div x-transition class="w-full max-w-sm glass-panel p-6 rounded-3xl border border-white/10 shadow-2xl relative">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
-                <h3 class="text-lg font-bold text-white">Hapus Lead</h3>
-                <button @click="showConfirm = false" class="text-ink-400 hover:text-white">✕</button>
+    {{-- Modal Konversi ke Pelanggan (won) --}}
+    @if($showConvertModal)
+        @php $convertLead = collect($kanbanData)->flatten()->firstWhere('id', $convertLeadId); @endphp
+        @teleport('body')
+            <div
+                class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Konversi ke Pelanggan"
+            >
+                <x-ui.card title="Konversi ke Pelanggan" class="w-full max-w-md shadow-xl">
+                    <x-slot:action>
+                        <x-ui.button wire:click="$set('showConvertModal', false)" variant="ghost" size="sm" class="min-h-11 min-w-11" aria-label="Tutup">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </x-ui.button>
+                    </x-slot:action>
+
+                    <div class="space-y-3">
+                        <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                            Lead <strong class="text-slate-900 dark:text-white">{{ $convertLead->nama ?? '#' . $convertLeadId }}</strong>
+                            @if($convertLead)
+                                <span class="tabular-nums font-mono">dengan estimasi <strong class="text-emerald-600 dark:text-emerald-400">Rp {{ number_format((float) $convertLead->nilai_estimasi, 0, ',', '.') }}</strong></span>
+                            @endif
+                            akan dibuatkan data <strong class="text-emerald-600 dark:text-emerald-400">Pelanggan</strong> baru. Setelah dikonversi, lead ini tidak bisa dikonversi ulang.
+                        </p>
+                        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-300">
+                            Pelanggan baru langsung bisa dipakai di POS, Servis, dan loyalti.
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 pt-4 border-t border-slate-200 dark:border-slate-700 mt-5">
+                        <x-ui.button wire:click="$set('showConvertModal', false)" variant="ghost" class="flex-1 min-h-11">Batal</x-ui.button>
+                        <x-ui.button wire:click="convertLead" variant="success" class="flex-1 min-h-11">Ya, Konversi</x-ui.button>
+                    </div>
+                </x-ui.card>
             </div>
-            <p class="text-xs text-ink-200 leading-relaxed" x-text="confirmMsg"></p>
-            <div class="flex gap-3 pt-4 border-t border-white/5 mt-5">
-                <button @click="showConfirm = false" class="flex-1 py-3 rounded-xl bg-white/5 text-ink-300 font-semibold text-xs cursor-pointer min-h-[44px]">Batal</button>
-                <button @click="$wire.deleteLead(confirmId); showConfirm = false"
-                        class="flex-1 py-3 rounded-xl bg-up-red text-white font-bold text-xs shadow-lg shadow-up-red/25 cursor-pointer min-h-[44px]">Ya, Hapus</button>
-            </div>
+        @endteleport
+    @endif
+
+    {{-- Confirm Hapus Lead --}}
+    @teleport('body')
+        <div
+            x-show="showConfirm"
+            x-cloak
+            x-transition.opacity
+            class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Hapus Lead"
+        >
+            <x-ui.card title="Hapus Lead" class="w-full max-w-sm shadow-xl">
+                <x-slot:action>
+                    <x-ui.button @click="showConfirm = false" variant="ghost" size="sm" class="min-h-11 min-w-11" aria-label="Tutup">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </x-ui.button>
+                </x-slot:action>
+
+                <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed" x-text="confirmMsg"></p>
+
+                <div class="flex gap-3 pt-4 border-t border-slate-200 dark:border-slate-700 mt-5">
+                    <x-ui.button @click="showConfirm = false" variant="ghost" class="flex-1 min-h-11">Batal</x-ui.button>
+                    <x-ui.button @click="$wire.deleteLead(confirmId); showConfirm = false" variant="danger" class="flex-1 min-h-11">Ya, Hapus</x-ui.button>
+                </div>
+            </x-ui.card>
         </div>
-    </div>
+    @endteleport
 </div>

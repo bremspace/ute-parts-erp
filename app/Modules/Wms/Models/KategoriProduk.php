@@ -88,7 +88,7 @@ class KategoriProduk extends Model
         });
 
         static::deleting(function (self $model) {
-            if ($model->is_default || $model->slug === 'umum') {
+            if ($model->getAttribute('is_default') || $model->slug === 'umum') {
                 throw new \DomainException("Kategori '{$model->nama}' adalah kategori default sistem dan tidak dapat dihapus.");
             }
 

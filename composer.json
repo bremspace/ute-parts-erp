@@ -81,7 +81,8 @@
         "qa-auto": "@php scripts/qa-auto.php",
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
-            "@php artisan package:discover --ansi"
+            "@php artisan package:discover --ansi",
+            "@php -r \"if (is_dir('.git') && is_dir('.githooks')) { @exec('git config core.hooksPath .githooks'); }\""
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"

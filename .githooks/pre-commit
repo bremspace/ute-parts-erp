@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Git Pre-Commit Auto-Heal Hook (Bremspace ERP)
+set -e
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+# 1. Blokir conflict marker yang tertinggal di file staged
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -n "$STAGED_FILES" ]; then
+    if echo "$STAGED_FILES" | xargs -r grep -nE "^(<<<<<<< |>>>>>>> )" >/dev/null 2>&1; then
+        echo "❌ [PRE-COMMIT] Terdeteksi marker merge conflict (<<<<<<< / >>>>>>>) di file staged!" >&2
+        exit 1
+    fi
+fi
+
+# 2. Auto-format file PHP staged memakai Laravel Pint lalu re-stage
+STAGED_PHP=$(git diff --cached --name-only --diff-filter=ACMR -- '*.php')
+if [ -n "$STAGED_PHP" ] && [ -f "$REPO_ROOT/vendor/bin/pint" ]; then
+    echo "🧹 [PRE-COMMIT] Auto-heal format PHP via Laravel Pint..."
+    echo "$STAGED_PHP" | xargs -r php "$REPO_ROOT/vendor/bin/pint" --quiet
+    echo "$STAGED_PHP" | xargs -r git add
+fi
+
+exit 0

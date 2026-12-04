@@ -1469,7 +1469,7 @@ class PosKasir extends Component
         $konversiDipakai = null;
         if ($produk->satuanKonversi && $produk->satuanKonversi->isNotEmpty()) {
             foreach ($produk->satuanKonversi as $sk) {
-                $bisaJual = ($sk->is_satuan_jual === null || (bool) $sk->is_satuan_jual || $sk->satuan_kode === $satuanTarget);
+                $bisaJual = ($sk->getAttribute('is_satuan_jual') === null || (bool) $sk->is_satuan_jual || $sk->satuan_kode === $satuanTarget);
                 if ($bisaJual) {
                     $fKonv = max(0.0001, (float) $sk->faktor_konversi);
                     $hargaKonv = $sk->harga_jual > 0

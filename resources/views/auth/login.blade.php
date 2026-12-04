@@ -9,7 +9,7 @@
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
 
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:600,700,800|instrument-sans:400,500,600,700|jetbrains-mono:400,500,600&display=swap" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -18,18 +18,16 @@
     <div class="w-full max-w-md relative z-10">
         <!-- Logo & Title -->
         <div class="text-center mb-8 flex justify-center">
-            <x-prism.logo size="lg" layout="vertical" mode="dark" subtitle="Sistem ERP, Kasir POS & Manajemen Multi-Gudang" />
+            <x-ui.logo size="lg" layout="vertical" mode="dark" subtitle="Sistem ERP, Kasir POS & Manajemen Multi-Gudang" />
         </div>
 
-        <!-- Glass Card -->
-        <div class="bg-[#0F172A]/90 backdrop-blur-2xl p-8 rounded-3xl relative overflow-hidden border border-white/10 shadow-2xl">
-            <div class="circuit-line absolute top-0 left-0 w-full h-[2px]"></div>
+        <div class="ui-v2 bg-[#0F172A] p-6 sm:p-8 rounded-2xl relative overflow-hidden border border-white/10 shadow-2xl">
 
-            <h2 class="text-lg font-semibold text-white mb-6">Masuk ke Backoffice</h2>
+            <h2 class="text-xl font-display font-bold text-white mb-6">Masuk ke Backoffice</h2>
 
             @if(session('error'))
-                <div class="mb-5 p-3.5 rounded-xl bg-up-red/15 border border-up-red/30 text-up-red text-xs font-medium flex items-center gap-2">
-                    <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <div class="mb-5 pl-3.5 py-2.5 border-l-2 border-up-red bg-up-red/[0.08] text-rose-300 text-xs font-medium flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0 text-up-red" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                         <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
                     </svg>
                     <span>{{ session('error') }}</span>
@@ -37,7 +35,7 @@
             @endif
 
             @if($errors->any())
-                <div class="mb-5 p-3.5 rounded-xl bg-up-red/15 border border-up-red/30 text-up-red text-xs font-medium">
+                <div class="mb-5 pl-3.5 py-2.5 border-l-2 border-up-red bg-up-red/[0.08] text-rose-300 text-xs font-medium">
                     {{ $errors->first() }}
                 </div>
             @endif
@@ -74,7 +72,7 @@
                             <button
                                 type="button"
                                 @click="clearHistory"
-                                class="text-[10px] text-ink-400 hover:text-up-red transition-colors cursor-pointer"
+                                class="text-[11px] text-ink-400 hover:text-up-red transition-colors cursor-pointer"
                                 title="Hapus riwayat email di perangkat ini"
                             >
                                 Hapus riwayat
@@ -126,7 +124,7 @@
                 <div class="pt-2">
                     <button
                         type="submit"
-                        class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 hover:from-up-primary-dark hover:to-indigo-700 text-white font-semibold text-sm shadow-lg shadow-up-primary/30 transition-[transform,background-color] duration-150 cursor-pointer border border-white/10 active:scale-[0.97] min-h-[44px]"
+                        class="w-full py-3.5 px-4 rounded-xl bg-up-primary hover:bg-up-primary-dark text-up-primary-fg font-semibold text-sm shadow-sm transition-[transform,background-color] duration-150 cursor-pointer border border-transparent active:scale-[0.98] min-h-[44px]"
                     >
                         Masuk Sistem
                     </button>
