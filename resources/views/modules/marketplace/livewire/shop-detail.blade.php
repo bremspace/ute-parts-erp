@@ -271,11 +271,14 @@
             <div class="lg:col-span-6 space-y-6">
                 <!-- Badges header -->
                 <div class="space-y-3 min-w-0">
+                    @php
+                        $detailBadgeCfg = is_array($webConfig['catalog_badges'] ?? null) ? $webConfig['catalog_badges'] : [];
+                    @endphp
                     <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                         <span class="text-[10px] uppercase tracking-wider font-bold text-up-primary bg-up-primary/10 dark:bg-up-primary/20 px-2.5 py-1 rounded-full max-w-full truncate">
                             {{ ($produk->relationLoaded('kategoriRelasi') && $produk->kategoriRelasi) ? $produk->kategoriRelasi->nama_lengkap : (is_array($produk->kategori) ? implode(', ', $produk->kategori) : (string) $produk->kategori) }}
                         </span>
-                        @if($produk->kondisi)
+                        @if(($detailBadgeCfg['kondisi'] ?? true) && $produk->kondisi)
                             <span class="text-[10px] uppercase tracking-wider font-bold text-ink-600 dark:text-ink-300 bg-ink-100 dark:bg-white/10 px-2.5 py-1 rounded-full flex-shrink-0">
                                 {{ $produk->kondisi }}
                             </span>
@@ -285,12 +288,21 @@
                                 {{ $produk->brand->nama }}
                             </span>
                         @endif
-                        @if(($produk->relationLoaded('kualitas') ? $produk->kualitas : null) || $produk->kualitas)
+                        @if(($detailBadgeCfg['kualitas'] ?? true) && ($produk->relationLoaded('kualitas') ? $produk->kualitas : null))
                             <span class="text-[10px] uppercase tracking-wider font-bold text-up-mint bg-up-mint/10 dark:bg-up-mint/20 px-2.5 py-1 rounded-full flex-shrink-0">
                                 {{ $produk->kualitas->nama }}
                             </span>
                         @endif
                     </div>
+
+                    @php
+                        $detailBadgeCfg = is_array($webConfig['catalog_badges'] ?? null) ? $webConfig['catalog_badges'] : [];
+                        // Kualitas & kondisi sudah tampil sebagai tag di atas — jangan dobel.
+                        $detailBadgeCfgForCard = array_merge($detailBadgeCfg, ['kualitas' => false, 'kondisi' => false]);
+                        $detailBadges = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)
+                            ->productBadges($produk, $hargaInfo, (int) $stokTotal, $detailBadgeCfgForCard);
+                    @endphp
+                    <x-marketplace.product-badges :badges="$detailBadges" />
 
                     <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black text-ink-900 dark:text-white tracking-tight leading-tight break-words">
                         {{ $produk->nama }}
