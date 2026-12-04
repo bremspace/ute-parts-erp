@@ -107,23 +107,40 @@ class WebKonsumenService
             }
         }
 
-        if ($on('box_price') && $produk->relationLoaded('satuanKonversi')) {
-            $box = $produk->satuanKonversi->firstWhere('satuan_kode', 'box');
-            if ($box && (float) $box->harga_jual > 0) {
-                $boxPrice = (float) $box->harga_jual;
-                $faktor = max(1.0, (float) ($box->faktor_konversi ?? 1));
-                $regular = (float) ($price['harga'] ?? 0) * $faktor;
-                $hemat = $regular - $boxPrice;
+        return $badges;
+    }
 
-                $label = 'Rp '.number_format($boxPrice, 0, ',', '.').' / box';
-                if ($hemat > 0 && $on('box_saving')) {
-                    $label .= ' · Hemat Rp '.number_format($hemat, 0, ',', '.');
-                }
-                $badges[] = ['label' => $label, 'tone' => 'emerald'];
-            }
+    /**
+     * Harga kemasan (box) ditempatkan dekat harga satuan, bukan di deretan
+     * badge. Dihitung dari `satuanKonversi` produk yang sudah ada.
+     *
+     * @param  array{harga: float, harga_dasar: float, diskon_nominal: float, tier: string|null}  $price
+     * @param  array<string, mixed>|null  $cfgOverride
+     * @return array{label: string, hemat: float}|null
+     */
+    public function boxPriceInfo(Produk $produk, array $price, ?array $cfgOverride = null): ?array
+    {
+        $cfg = $cfgOverride ?? $this->get('catalog_badges', []);
+        $cfg = is_array($cfg) ? $cfg : [];
+        if (! ($cfg['box_price'] ?? true) || ! $produk->relationLoaded('satuanKonversi')) {
+            return null;
         }
 
-        return $badges;
+        $box = $produk->satuanKonversi->firstWhere('satuan_kode', 'box');
+        if (! $box || (float) $box->harga_jual <= 0) {
+            return null;
+        }
+
+        $boxPrice = (float) $box->harga_jual;
+        $faktor = max(1.0, (float) ($box->faktor_konversi ?? 1));
+        $hemat = max(0.0, (float) ($price['harga'] ?? 0) * $faktor - $boxPrice);
+
+        $label = 'Rp '.number_format($boxPrice, 0, ',', '.').' / box';
+        if ($hemat > 0 && ($cfg['box_saving'] ?? true)) {
+            $label .= ' · Hemat Rp '.number_format($hemat, 0, ',', '.');
+        }
+
+        return ['label' => $label, 'hemat' => $hemat];
     }
 
     /**

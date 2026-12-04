@@ -73,8 +73,15 @@ class CatalogProductBadgesTest extends TestCase
 
         $this->assertContains('Original Test Badge', $labels);
         $this->assertContains('Baru', $labels);
-        $this->assertContains('Rp 90.000 / box · Hemat Rp 10.000', $labels);
         $this->assertNotContains('Garansi Toko', $labels);
+
+        $box = app(WebKonsumenService::class)->boxPriceInfo($produk, [
+            'harga' => 10000.0,
+            'harga_dasar' => 12000.0,
+            'diskon_nominal' => 2000.0,
+            'tier' => 'retail',
+        ]);
+        $this->assertSame('Rp 90.000 / box · Hemat Rp 10.000', $box['label'] ?? null);
     }
 
     public function test_semua_badge_bisa_dimatikan(): void
