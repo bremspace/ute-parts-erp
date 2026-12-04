@@ -301,3 +301,15 @@ Skrip akan:
 5. Tulis log ke `one-click-update.log`.
 
 `.env.client` tidak pernah ditimpa, jadi node ID/secret/password admin tetap tersimpan.
+
+### Versi aplikasi (GUI)
+
+Double-click **`UPDATE-CLIENT-GUI.bat`** untuk membuka jendela updater:
+
+- **Cek Update** — menampilkan commit yang sedang dipakai container vs commit terbaru GitHub.
+- **Update Sekali Klik** — menjalankan `one-click-update.ps1` dengan progres & log langsung di jendela.
+- **Buka Log** — membuka `one-click-update.log` di Notepad.
+
+Tombol di dalam UI aplikasi `/app/sync` sengaja tidak melakukan update: container
+tidak punya Docker socket/privilese host. GUI ini berjalan di **host** Windows dan
+memanggil skrip yang sama dengan `UPDATE-CLIENT.bat`.
