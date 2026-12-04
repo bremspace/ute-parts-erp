@@ -4681,6 +4681,51 @@
                     </x-prism.glass-card>
                     @endif
 
+                    @if($waShowAll || $waTab === 'template')
+                    <x-prism.glass-card title="Penerima Broadcast Masuk Barang" subtitle="Centang user dan/atau role yang akan menerima notifikasi. Kirim tetap lewat antrean WA + in-app.">
+                        <div class="space-y-4">
+                            @foreach([
+                                'barang_baru' => 'Barang Baru',
+                                'stok_masuk' => 'Penambahan Stok',
+                            ] as $eventKey => $eventLabel)
+                                <div class="p-3 rounded-xl bg-white/[0.02] border border-white/10 space-y-3">
+                                    <div class="text-xs font-bold text-white">{{ $eventLabel }}</div>
+                                    <div>
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-ink-400 mb-1.5">Role</p>
+                                        <div class="flex flex-wrap gap-x-4 gap-y-1.5">
+                                            @foreach($broadcastRoleOptions as $roleOpt)
+                                                <label class="flex items-center gap-1.5 text-[11px] text-ink-300 cursor-pointer">
+                                                    <input type="checkbox" value="{{ $roleOpt['value'] }}" wire:model.live="broadcastPenerimaForm.{{ $eventKey }}.roles" class="rounded border-white/20 text-up-primary focus:ring-0">
+                                                    <span>{{ $roleOpt['label'] }}</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-ink-400 mb-1.5">User</p>
+                                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 max-h-40 overflow-y-auto pr-1">
+                                            @foreach($broadcastUserOptions as $userOpt)
+                                                <label class="flex items-center gap-1.5 text-[11px] text-ink-300 cursor-pointer">
+                                                    <input type="checkbox" value="{{ $userOpt['value'] }}" wire:model.live="broadcastPenerimaForm.{{ $eventKey }}.user_ids" class="rounded border-white/20 text-up-primary focus:ring-0">
+                                                    <span class="truncate">{{ $userOpt['label'] }}</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                            <button
+                                type="button"
+                                wire:click="simpanBroadcastMasukBarang"
+                                wire:loading.attr="disabled"
+                                class="px-4 py-2 rounded-xl bg-up-primary hover:opacity-95 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                            >
+                                Simpan Penerima
+                            </button>
+                        </div>
+                    </x-prism.glass-card>
+                    @endif
+
                     @if($waShowAll || $waTab === 'log')
                     <x-prism.glass-card title="Log Pengiriman WA" subtitle="40 pesan terakhir. Nama & nomor penerima ditampilkan lengkap. Yang gagal / tertahan bisa dikirim ulang.">
                         <div class="space-y-3">
