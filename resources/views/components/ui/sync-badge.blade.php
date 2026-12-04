@@ -2,6 +2,7 @@
     'compact' => false,
     'detailUrl' => '',
     'iconOnly' => false,
+    'nodeLabel' => '',
 ])
 
 @php
@@ -10,6 +11,7 @@
     $remoteUrl = trim((string) config('sync.remote_url', ''));
     $remoteConfigured = $remoteUrl !== '';
     $remoteReachable = \Illuminate\Support\Facades\Cache::get('hybrid_sync:remote_reachable');
+    $isFullWidth = str_contains((string) $attributes->get('class', ''), 'w-full');
 @endphp
 
 @if($syncEnabled)
@@ -24,7 +26,7 @@
         compact: {{ ($compact || $iconOnly) ? 'true' : 'false' }}
     })"
     x-init="init()"
-    {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5']) }}
+    {{ $attributes->merge(['class' => 'ui-v2 inline-flex items-center rounded-xl border border-up-border bg-up-bg-surface p-0.5 gap-0.5 shadow-xs']) }}
 >
     <button
         type="button"
@@ -32,61 +34,80 @@
         :disabled="isSyncing || !isOnline || !syncEnabled"
         :title="tooltipText"
         :aria-label="tooltipText"
-        class="ui-v2 group relative inline-flex items-center justify-center rounded-xl border font-medium transition-[background-color,border-color,color] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-up-primary/40 disabled:cursor-not-allowed min-h-[36px] sm:min-h-[34px] cursor-pointer"
-        :class="[
-            {{ $iconOnly ? 'true' : 'false' }}
-                ? 'gap-1.5 px-2.5 xl:px-3 py-1.5 text-xs'
-                : (compact ? 'gap-1.5 px-2.5 py-1 text-xs' : 'gap-2 px-2.5 sm:px-3 py-1.5 text-xs'),
-            badgeClasses
-        ]"
+        class="group relative inline-flex items-center rounded-[10px] font-semibold transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-up-primary/40 disabled:cursor-not-allowed min-h-[32px] cursor-pointer {{ $isFullWidth ? 'flex-1 justify-between px-3 py-1.5 text-xs' : ($iconOnly ? 'justify-center gap-1.5 px-2.5 py-1 text-xs' : ($compact ? 'justify-center gap-1.5 px-2.5 py-1 text-xs' : 'justify-center gap-2 px-2.5 sm:px-3 py-1 text-xs')) }}"
+        :class="badgeClasses"
     >
-        <span class="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+        <span class="inline-flex items-center gap-1.5 min-w-0">
+            <span class="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span
+                    x-show="isSyncing || pendingCount > 0"
+                    class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-60"
+                    :class="dotColorClass"
+                ></span>
+                <span
+                    class="relative inline-flex rounded-full h-2 w-2"
+                    :class="dotColorClass"
+                ></span>
+            </span>
+
             <span
-                class="relative inline-flex rounded-full h-2 w-2"
-                :class="dotColorClass"
+                x-text="labelText"
+                class="truncate {{ $isFullWidth ? '' : ($iconOnly ? 'hidden xl:inline max-w-[96px]' : ($compact ? 'max-w-[104px]' : 'hidden sm:inline max-w-[130px]')) }}"
             ></span>
         </span>
 
-        <span x-text="labelText"
-              class="truncate {{ $iconOnly ? 'hidden xl:inline max-w-[96px]' : ($compact ? 'max-w-[110px]' : 'hidden sm:inline max-w-[140px]') }}"></span>
+        <span class="inline-flex items-center gap-1.5 shrink-0">
+            <span
+                x-show="!isSyncing && (failedCount > 0 || pendingCount > 0)"
+                x-text="failedCount > 0 ? failedCount : pendingCount"
+                class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold tabular-nums leading-none"
+                :class="failedCount > 0 ? 'bg-up-red/20 text-up-red' : 'bg-up-amber/20 text-up-amber'"
+            ></span>
 
-        <span x-show="!isSyncing && (failedCount > 0 || pendingCount > 0)"
-              x-text="failedCount > 0 ? failedCount : pendingCount"
-              class="{{ $iconOnly ? 'xl:hidden' : ($compact ? 'hidden' : 'sm:hidden') }} text-xs font-mono font-bold tabular-nums"></span>
+            <svg
+                x-show="isSyncing"
+                class="animate-spin h-3.5 w-3.5 shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+            >
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
 
-        <svg
-            x-show="isSyncing"
-            class="animate-spin h-3.5 w-3.5 shrink-0"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-        >
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-        </svg>
-
-        <svg
-            x-show="!isSyncing && isOnline && syncEnabled"
-            class="h-3.5 w-3.5 opacity-70 group-hover:opacity-100 transition-opacity shrink-0"
-            :class="{ 'group-hover:rotate-180 transition-transform duration-500': !isSyncing }"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-        >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
+            <svg
+                x-show="!isSyncing && isOnline && syncEnabled"
+                class="h-3.5 w-3.5 opacity-70 group-hover:opacity-100 transition-opacity duration-150 shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+            >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+        </span>
     </button>
 
+    @if($nodeLabel !== '')
+        <span
+            class="hidden lg:inline-flex items-center px-2 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider max-w-[120px] truncate border-l border-up-border-subtle {{ $nodeRole === 'primary_store' ? 'text-up-primary' : 'text-sky-600 dark:text-sky-400' }}"
+            title="Node: {{ config('sync.node_id') }} ({{ $nodeRole }})"
+        >
+            {{ $nodeLabel }}
+        </span>
+    @endif
+
     @if($detailUrl !== '')
-        <a href="{{ $detailUrl }}"
-           title="Buka detail & monitoring sinkronisasi"
-           aria-label="Detail sinkronisasi"
-           class="ui-v2 inline-flex items-center justify-center rounded-xl border border-up-border bg-up-bg-muted min-h-[36px] min-w-[36px] sm:min-h-[34px] sm:min-w-[34px] text-up-text-secondary hover:text-up-primary hover:border-up-primary/40 transition-colors cursor-pointer shrink-0">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+        <a
+            href="{{ $detailUrl }}"
+            title="Buka detail & monitoring sinkronisasi"
+            aria-label="Detail sinkronisasi"
+            class="inline-flex items-center justify-center rounded-[10px] border-l border-up-border-subtle min-h-[32px] min-w-[32px] text-up-text-secondary hover:text-up-primary hover:bg-up-bg-hover active:scale-[0.97] transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer shrink-0"
+        >
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
             </svg>
         </a>
@@ -207,23 +228,23 @@
                 },
 
                 get dotColorClass() {
-                    if (!this.syncEnabled) return 'bg-slate-400';
-                    if (!this.isOnline || this.remoteReachable === false || this.failedCount > 0) return 'bg-red-500';
-                    if (!this.remoteConfigured || this.isSyncing || this.pendingCount > 0) return 'bg-amber-500';
-                    return 'bg-emerald-500';
+                    if (!this.syncEnabled) return 'bg-up-text-muted';
+                    if (!this.isOnline || this.remoteReachable === false || this.failedCount > 0) return 'bg-up-red';
+                    if (!this.remoteConfigured || this.isSyncing || this.pendingCount > 0) return 'bg-up-amber';
+                    return 'bg-up-mint';
                 },
 
                 get badgeClasses() {
                     if (!this.syncEnabled) {
-                        return 'border-slate-300 bg-slate-100/80 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-400';
+                        return 'text-up-text-muted hover:bg-up-bg-hover';
                     }
                     if (!this.isOnline || this.remoteReachable === false || this.failedCount > 0) {
-                        return 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20';
+                        return 'bg-up-red/10 text-up-red hover:bg-up-red/18';
                     }
                     if (!this.remoteConfigured || this.isSyncing || this.pendingCount > 0) {
-                        return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20';
+                        return 'bg-up-amber/10 text-up-amber hover:bg-up-amber/18';
                     }
-                    return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20';
+                    return 'bg-up-mint/10 text-up-mint hover:bg-up-mint/18';
                 },
 
                 get labelText() {
@@ -232,9 +253,9 @@
                     if (!this.remoteConfigured) return this.compact ? 'No URL' : 'Remote Belum Diatur';
                     if (this.remoteReachable === false) return this.compact ? 'Putus' : 'Cloud Terputus';
                     if (this.isSyncing) return 'Sinkron...';
-                    if (this.failedCount > 0) return `Gagal (${this.failedCount})`;
-                    if (this.pendingCount > 0) return `Antri (${this.pendingCount})`;
-                    return this.compact ? 'Sync OK' : 'Tersinkronisasi';
+                    if (this.failedCount > 0) return 'Gagal';
+                    if (this.pendingCount > 0) return 'Antri';
+                    return this.compact ? 'Sync OK' : 'Tersinkron';
                 },
 
                 get tooltipText() {

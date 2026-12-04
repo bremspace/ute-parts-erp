@@ -1,11 +1,11 @@
 <!-- Asymmetric Hybrid Sync Card -->
 <x-ui.card class="p-5 space-y-4">
     <div>
-        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Asymmetric Hybrid Sync (Lokal &lt;-&gt; Cloud VPS)</h3>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Sinkronisasi offline-first otomatis antara Server Toko Fisik dan Toko Online VPS.</p>
+        <h3 class="text-sm font-bold text-up-text">Asymmetric Hybrid Sync (Lokal &lt;-&gt; Cloud VPS)</h3>
+        <p class="text-xs text-up-text-secondary mt-0.5">Sinkronisasi offline-first otomatis antara Server Toko Fisik dan Toko Online VPS.</p>
     </div>
 
-    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 space-y-2 text-xs">
+    <div class="p-3.5 rounded-2xl bg-up-bg-muted border border-up-border space-y-3 text-xs">
         <div class="flex flex-wrap items-center gap-2">
             <x-ui.badge :variant="config('sync.enabled') ? 'success' : 'neutral'">
                 {{ config('sync.enabled') ? 'Sync AKTIF' : 'Sync NONAKTIF' }}
@@ -14,43 +14,43 @@
                 {{ ($syncStatus['connected'] ?? false) ? 'TERSAMBUNG' : 'TERPUTUS' }}
             </x-ui.badge>
             <x-ui.badge variant="info" class="font-mono">{{ config('sync.node_role') }}</x-ui.badge>
-            <span class="text-slate-500 dark:text-slate-400 font-mono">NODE: {{ config('sync.node_id') }}</span>
-            <span class="text-slate-500 dark:text-slate-400">Remote: {{ config('sync.remote_url') ?: '-' }}</span>
-            <x-ui.button type="button" variant="ghost" size="sm" wire:click="refreshSyncStatus" wire:loading.attr="disabled" class="ml-auto">
+            <span class="text-up-text-muted font-mono">NODE: {{ config('sync.node_id') }}</span>
+            <span class="text-up-text-muted truncate max-w-xs">Remote: {{ config('sync.remote_url') ?: '-' }}</span>
+            <x-ui.button type="button" variant="ghost" size="sm" wire:click="refreshSyncStatus" wire:loading.attr="disabled" class="ml-auto min-h-[36px] active:scale-[0.97]">
                 <span wire:loading.remove wire:target="refreshSyncStatus">Cek Ulang</span>
                 <span wire:loading wire:target="refreshSyncStatus">Mengecek...</span>
             </x-ui.button>
         </div>
 
-        <div class="text-slate-600 dark:text-slate-300">
-            Status: <span class="font-semibold text-slate-900 dark:text-white">{{ $syncStatus['message'] ?? '-' }}</span>
-            <span class="text-slate-500">&middot; dicek {{ $syncStatus['checked_at'] ?? '-' }}</span>
+        <div class="text-up-text-secondary">
+            Status: <span class="font-semibold text-up-text">{{ $syncStatus['message'] ?? '-' }}</span>
+            <span class="text-up-text-muted">&middot; dicek {{ $syncStatus['checked_at'] ?? '-' }}</span>
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-            <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60">
-                <div class="text-xs text-slate-500 dark:text-slate-400">Outbox pending</div>
-                <div class="font-mono font-bold text-slate-900 dark:text-white tabular-nums">{{ $syncStatus['local_pending'] ?? 0 }}</div>
+            <div class="px-3 py-2 rounded-xl bg-up-bg-surface border border-up-border-subtle">
+                <div class="text-[11px] text-up-text-muted">Outbox pending</div>
+                <div class="font-mono font-bold text-up-text tabular-nums mt-0.5">{{ $syncStatus['local_pending'] ?? 0 }}</div>
             </div>
-            <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60">
-                <div class="text-xs text-slate-500 dark:text-slate-400">Outbox gagal</div>
-                <div class="font-mono font-bold tabular-nums {{ ($syncStatus['local_failed'] ?? 0) > 0 ? 'text-rose-500' : 'text-slate-900 dark:text-white' }}">{{ $syncStatus['local_failed'] ?? 0 }}</div>
+            <div class="px-3 py-2 rounded-xl bg-up-bg-surface border border-up-border-subtle">
+                <div class="text-[11px] text-up-text-muted">Outbox gagal</div>
+                <div class="font-mono font-bold tabular-nums mt-0.5 {{ ($syncStatus['local_failed'] ?? 0) > 0 ? 'text-up-red' : 'text-up-text' }}">{{ $syncStatus['local_failed'] ?? 0 }}</div>
             </div>
-            <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60">
-                <div class="text-xs text-slate-500 dark:text-slate-400">Event tersinkron</div>
-                <div class="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ $syncStatus['local_synced'] ?? 0 }}</div>
+            <div class="px-3 py-2 rounded-xl bg-up-bg-surface border border-up-border-subtle">
+                <div class="text-[11px] text-up-text-muted">Event tersinkron</div>
+                <div class="font-mono font-bold text-up-mint tabular-nums mt-0.5">{{ $syncStatus['local_synced'] ?? 0 }}</div>
             </div>
-            <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60">
-                <div class="text-xs text-slate-500 dark:text-slate-400">Sinkron terakhir</div>
-                <div class="font-mono font-bold text-slate-900 dark:text-white">{{ $syncStatus['last_synced_at'] ?? '-' }}</div>
+            <div class="px-3 py-2 rounded-xl bg-up-bg-surface border border-up-border-subtle">
+                <div class="text-[11px] text-up-text-muted">Sinkron terakhir</div>
+                <div class="font-mono font-bold text-up-text tabular-nums mt-0.5">{{ $syncStatus['last_synced_at'] ?? '-' }}</div>
             </div>
         </div>
 
         @if(!empty($syncStatus['remote']))
-            <div class="pt-2 border-t border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400">
-                Remote: role <span class="font-mono text-slate-900 dark:text-white">{{ $syncStatus['remote']['node_role'] ?? '-' }}</span>,
-                pending <span class="font-mono text-slate-900 dark:text-white">{{ $syncStatus['remote']['pending_count'] ?? 0 }}</span>,
-                server time <span class="font-mono text-slate-900 dark:text-white">{{ $syncStatus['remote']['server_time'] ?? '-' }}</span>
+            <div class="pt-2 border-t border-up-border-subtle text-up-text-muted">
+                Remote: role <span class="font-mono text-up-text">{{ $syncStatus['remote']['node_role'] ?? '-' }}</span>,
+                pending <span class="font-mono text-up-text tabular-nums">{{ $syncStatus['remote']['pending_count'] ?? 0 }}</span>,
+                server time <span class="font-mono text-up-text tabular-nums">{{ $syncStatus['remote']['server_time'] ?? '-' }}</span>
             </div>
         @endif
     </div>

@@ -105,12 +105,15 @@
     <div
         x-show="!$store.posOffline.isOnline || $store.posOffline.pendingCount > 0"
         x-cloak
-        class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl border text-xs transition-colors duration-150"
-        :class="!$store.posOffline.isOnline ? 'bg-amber-500/12 border-amber-500/30 text-amber-800 dark:text-amber-300' : 'bg-up-primary/12 border-up-primary/30 text-up-text'"
+        class="ui-v2 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border text-xs transition-[background-color,border-color] duration-150"
+        :class="!$store.posOffline.isOnline ? 'bg-up-amber/12 border-up-amber/30 text-up-amber' : 'bg-up-primary/10 border-up-primary/25 text-up-text'"
     >
         <div class="flex items-center gap-2 min-w-0">
-            <span class="w-2 h-2 rounded-full shrink-0" :class="!$store.posOffline.isOnline ? 'bg-amber-500' : 'bg-emerald-500'" aria-hidden="true"></span>
-            <span class="font-medium truncate" x-text="!$store.posOffline.isOnline ? 'Mode Kasir Offline Mandiri: Transaksi tersimpan lokal di perangkat' : 'Koneksi Pulih: Ada antrean yang siap disinkronkan'"></span>
+            <span class="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-60" :class="!$store.posOffline.isOnline ? 'bg-up-amber' : 'bg-up-mint'"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2" :class="!$store.posOffline.isOnline ? 'bg-up-amber' : 'bg-up-mint'"></span>
+            </span>
+            <span class="font-semibold truncate" x-text="!$store.posOffline.isOnline ? 'Mode Kasir Offline Mandiri: Transaksi tersimpan lokal di perangkat' : 'Koneksi Pulih: Ada antrean yang siap disinkronkan'"></span>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
             <template x-if="!$store.posOffline.isOnline">
@@ -144,12 +147,12 @@
             <button
                 type="button"
                 @click="$store.posOffline.toggleDrawer()"
-                class="min-h-[36px] px-2.5 py-1 rounded-lg bg-up-bg-muted hover:bg-up-border text-up-text font-semibold cursor-pointer flex items-center gap-1.5 border border-up-border"
+                class="min-h-[36px] px-3 py-1 rounded-xl bg-up-bg-surface hover:bg-up-bg-hover text-up-text font-semibold cursor-pointer flex items-center gap-1.5 border border-up-border active:scale-[0.97] transition-[background-color,transform] duration-150"
             >
                 <span>Antrean Outbox</span>
                 <span
-                    class="px-1.5 py-0.5 rounded-full text-[11px] font-bold leading-snug"
-                    :class="$store.posOffline.pendingCount > 0 ? 'bg-up-red text-white' : 'bg-up-mint text-slate-950'"
+                    class="px-1.5 py-0.5 rounded-md text-[11px] font-mono font-bold tabular-nums leading-none"
+                    :class="$store.posOffline.pendingCount > 0 ? 'bg-up-red/20 text-up-red' : 'bg-up-mint/20 text-up-mint'"
                     x-text="$store.posOffline.pendingCount"
                 ></span>
             </button>
@@ -158,7 +161,7 @@
                     type="button"
                     @click="$store.posOffline.triggerAutoSync()"
                     :disabled="$store.posOffline.isSyncing"
-                    class="min-h-[36px] px-3 py-1 rounded-lg bg-up-primary hover:bg-up-primary-dark text-white font-semibold cursor-pointer disabled:opacity-50"
+                    class="min-h-[36px] px-3 py-1 rounded-xl bg-up-primary hover:bg-up-primary-dark text-white font-semibold cursor-pointer active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
                 >
                     <span x-text="$store.posOffline.isSyncing ? 'Sinkronisasi...' : 'Sinkronkan Sekarang'"></span>
                 </button>
@@ -173,8 +176,9 @@
         role="dialog"
         aria-modal="true"
         aria-label="Antrean Transaksi Offline"
-        class="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/65"
+        class="ui-v2 fixed inset-0 z-50 flex items-center justify-end bg-slate-950/65"
         @click.self="$store.posOffline.drawerOpen = false"
+        @keydown.escape.window="if ($store.posOffline.drawerOpen) $store.posOffline.drawerOpen = false"
     >
         <div class="w-full max-w-md h-full bg-up-bg-surface border-l border-up-border p-4 flex flex-col gap-3 shadow-2xl">
             <div class="flex items-center justify-between pb-3 border-b border-up-border">
@@ -404,7 +408,7 @@
                         </a>
                     @endcanany
                     <div class="flex items-center">
-                        <x-ui.sync-badge :compact="true" class="w-full" />
+                        <x-ui.sync-badge :compact="true" :detail-url="route('sync.dashboard')" class="w-full" />
                     </div>
                 </div>
             </div>

@@ -293,7 +293,7 @@
                 @endif
             </button>
 
-            <x-ui.sync-badge class="shrink-0" />
+            <x-ui.sync-badge :compact="true" :detail-url="route('sync.dashboard')" class="shrink-0" />
         </div>
 
         {{-- Desktop Right Customer Summary & Shortcut Badges --}}

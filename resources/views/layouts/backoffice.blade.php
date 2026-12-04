@@ -853,12 +853,12 @@
                     @endcan
 
                     @if(config('sync.enabled'))
-                        <x-ui.sync-badge :icon-only="true" :detail-url="route('sync.dashboard')" class="shrink-0" />
-
-                        <!-- Hybrid Sync Node Role Badge -->
-                        <div class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-semibold uppercase tracking-wider max-w-[140px] truncate {{ config('sync.node_role') === 'primary_store' ? 'bg-up-primary/10 text-up-primary border-up-primary/25' : 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/25' }}" title="Node: {{ config('sync.node_id') }} ({{ config('sync.node_role') }})">
-                            <span class="truncate">{{ config('sync.node_role') === 'primary_store' ? 'Client · '.strtoupper((string) config('sync.node_id')) : 'Cloud · '.strtoupper((string) config('app.name', 'BREMSPACE')) }}</span>
-                        </div>
+                        <x-ui.sync-badge
+                            :icon-only="true"
+                            :detail-url="route('sync.dashboard')"
+                            :node-label="config('sync.node_role') === 'primary_store' ? 'Client · '.strtoupper((string) config('sync.node_id')) : 'Cloud'"
+                            class="shrink-0"
+                        />
                     @endif
 
                     @can('pengaturan.manage')
@@ -868,7 +868,7 @@
                                 @click="clear()"
                                 :disabled="busy"
                                 title="Bersihkan cache aplikasi, rute, view, konfigurasi, dan OPcache server"
-                                class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-up-amber/10 hover:bg-up-amber/20 text-up-amber border border-up-amber/30 text-[11px] font-bold transition flex-shrink-0 disabled:opacity-60">
+                                class="hidden md:flex items-center gap-1.5 px-2.5 min-h-[36px] rounded-xl bg-up-amber/10 hover:bg-up-amber/20 text-up-amber border border-up-amber/30 text-[11px] font-bold active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] flex-shrink-0 cursor-pointer disabled:opacity-60">
                             <svg class="w-3.5 h-3.5" :class="{ 'animate-spin': busy }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                             </svg>
