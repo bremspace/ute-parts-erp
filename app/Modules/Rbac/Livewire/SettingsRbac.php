@@ -12,6 +12,7 @@ use App\Modules\Marketplace\Services\DuitkuService;
 use App\Modules\Marketplace\Services\WebKonsumenService;
 use App\Modules\Notifikasi\Jobs\KirimNotifikasiJob;
 use App\Modules\Notifikasi\Models\NotifikasiKeluar;
+use App\Modules\Notifikasi\Services\BroadcastMasukBarangService;
 use App\Modules\Notifikasi\Services\OpenWaManagerService;
 use App\Modules\Notifikasi\Services\WaTemplateService;
 use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
@@ -443,6 +444,16 @@ class SettingsRbac extends Component
 
     /** @var array<int, array<string, mixed>> Riwayat WA terbaru untuk panel status. */
     public array $waRecentLogs = [];
+
+    /** Penerima broadcast masuk barang: checklist user + role per event. */
+    public array $broadcastPenerimaForm = [
+        'barang_baru' => ['roles' => [], 'user_ids' => []],
+        'stok_masuk' => ['roles' => [], 'user_ids' => []],
+    ];
+
+    public array $broadcastRoleOptions = [];
+
+    public array $broadcastUserOptions = [];
 
     /** Sub-tab integrasi (?sub=wa/duitku/...), disimpan agar tidak hilang saat Livewire update. */
     public string $integrasiSub = '';
@@ -1677,6 +1688,20 @@ class SettingsRbac extends Component
         $this->previewWaTemplate($this->waTemplatePreviewEvent);
         $this->refreshWaRecentLogs();
 
+        // Penerima broadcast masuk barang.
+        $broadcast = app(BroadcastMasukBarangService::class);
+        foreach (array_keys($this->broadcastPenerimaForm) as $eventKey) {
+            $this->broadcastPenerimaForm[$eventKey] = $broadcast->penerima($eventKey);
+        }
+        $this->broadcastRoleOptions = Role::query()->orderBy('name')
+            ->get(['name'])
+            ->map(fn ($r): array => ['value' => (string) $r->name, 'label' => (string) $r->name])
+            ->all();
+        $this->broadcastUserOptions = User::query()->where('is_active', true)->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($u): array => ['value' => (string) $u->id, 'label' => (string) $u->name])
+            ->all();
+
         $this->refreshSyncStatus();
     }
 
@@ -2012,6 +2037,27 @@ class SettingsRbac extends Component
         $this->waTemplatePreviewEvent = $key;
         $template = (string) ($this->waTemplateForm['events'][$key]['template'] ?? $service->templateFor($key));
         $this->waTemplatePreview = $service->preview($key, $template);
+    }
+
+    public function simpanBroadcastMasukBarang(): void
+    {
+        if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin mengatur penerima broadcast.')) {
+            return;
+        }
+
+        $broadcast = app(BroadcastMasukBarangService::class);
+        foreach (array_keys($this->broadcastPenerimaForm) as $eventKey) {
+            $penerima = is_array($this->broadcastPenerimaForm[$eventKey] ?? null)
+                ? $this->broadcastPenerimaForm[$eventKey]
+                : [];
+            $broadcast->simpanPenerima(
+                $eventKey,
+                (array) ($penerima['roles'] ?? []),
+                (array) ($penerima['user_ids'] ?? [])
+            );
+        }
+
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Penerima broadcast masuk barang disimpan.']);
     }
 
     public function simpanWaTemplate(): void

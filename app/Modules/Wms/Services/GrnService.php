@@ -8,6 +8,7 @@ use App\Modules\Akunting\Models\JurnalHeader;
 use App\Modules\Akunting\Models\Utang;
 use App\Modules\Akunting\Services\JurnalService;
 use App\Modules\Akunting\Services\PajakService;
+use App\Modules\Notifikasi\Services\BroadcastMasukBarangService;
 use App\Modules\Notifikasi\Services\NotificationService;
 use App\Modules\Rbac\Services\TransactionActivityLogService;
 use App\Modules\Wms\Models\Grn;
@@ -545,6 +546,7 @@ class GrnService
         // exclusive / tanpa PPN → 1 (harga masuk sudah neto).
         $rasioNeto = ($totalHpp > 0 && $ppnMasukan > 0) ? ($dpp / $totalHpp) : 1.0;
         $itemsSimpan = [];
+        $totalQtyMasuk = 0;
 
         foreach ($grn->item_qty_received ?? [] as $item) {
             $qty = (int) ($item['qty_received'] ?? 0);
@@ -558,6 +560,7 @@ class GrnService
             $qtyDasar = (int) round($qty * $konversi);
 
             $this->tambahStok($grn, $item, $qtyDasar, $actionedBy, $noPo);
+            $totalQtyMasuk += $qtyDasar;
 
             $produkId = (int) $item['produk_id'];
             $hargaBeliMasuk = (float) ($item['harga_beli'] ?? 0);
@@ -616,6 +619,13 @@ class GrnService
         }
 
         $grn->update(['status' => 'terima', 'item_qty_received' => $itemsSimpan]);
+
+        app(BroadcastMasukBarangService::class)->kirimRingkasan(
+            'stok_masuk',
+            count($itemsSimpan),
+            $totalQtyMasuk,
+            $grn->cabang_id ? (int) $grn->cabang_id : null
+        );
 
         // [F1-4] Catat log aktivitas penerimaan GRN berbasis Transaction-Centric + Dual-Indexing di metadata
         app(TransactionActivityLogService::class)->catatGrn($grn);
