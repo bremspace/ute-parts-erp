@@ -409,7 +409,7 @@
                                         class="inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] sm:text-xs font-bold transition duration-150 cursor-pointer active:scale-95 {{ $isSelected ? 'border-up-primary bg-up-primary text-white' : 'border-ink-200/80 dark:border-white/15 bg-white/5 text-ink-800 dark:text-ink-200 hover:border-up-primary/60 hover:text-up-primary' }}"
                                         title="Lihat semua produk kompatibel {{ $thpNama }} (semua kategori)"
                                     >
-                                        <span class="truncate max-w-[200px] sm:max-w-none">Fit: {{ $thp->model }}</span>
+                                        <span class="truncate max-w-[200px] sm:max-w-none">{{ $thpNama }}</span>
                                     </a>
                                 @endforeach
                             </div>
