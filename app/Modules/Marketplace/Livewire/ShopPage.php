@@ -39,6 +39,7 @@ use Livewire\WithPagination;
  * @property-read int $catalogPerPage
  * @property-read string|null $fotoDefault
  * @property-read mixed $products
+ * @property-read Collection<int, Produk> $relatedProducts
  * @property-read Produk|null $productDetail
  * @property-read array<string, mixed> $stokSummary
  * @property-read array<int, mixed> $stokPerCabang
@@ -964,6 +965,139 @@ class ShopPage extends Component
         ]);
     }
 
+    /**
+     * Produk terkait untuk halaman detail: tipe HP kompatibel yang sama lebih dulu,
+     * lalu dilengkapi kategori dari CMS (atau kategori default).
+     *
+     * @return Collection<int, Produk>
+     */
+    public function getRelatedProductsProperty(): Collection
+    {
+        $produk = $this->productDetail;
+        if (! $produk) {
+            return collect();
+        }
+
+        $cfg = (array) app(WebKonsumenService::class)->get('related_products', []);
+        if (! (bool) ($cfg['active'] ?? true)) {
+            return collect();
+        }
+
+        $mode = in_array($cfg['mode'] ?? null, ['compatible', 'kategori', 'both'], true) ? $cfg['mode'] : 'both';
+        $limit = max(4, min(12, (int) ($cfg['limit'] ?? 8)));
+
+        $produk->loadMissing('tipeHps');
+        $tipeIds = $produk->tipeHps->pluck('id')->filter()->unique()->values()->all();
+        $modelNames = $produk->tipeHps->pluck('model')->filter()->unique()->values()->all();
+        if (empty($modelNames) && ! empty($produk->model_kompatibel)) {
+            $modelNames = array_values(array_filter(array_map('trim', explode(',', (string) $produk->model_kompatibel))));
+        }
+        $familyNames = [];
+        foreach ($modelNames as $modelName) {
+            if (preg_match('/^([A-Za-z]+\s+\d+)/', $modelName, $m)) {
+                $familyNames[] = $m[1];
+            }
+        }
+        $familyNames = array_values(array_unique($familyNames));
+
+        $kategoriIds = array_values(array_filter(array_map('strval', (array) ($cfg['kategori'] ?? []))));
+        if (empty($kategoriIds)) {
+            $defaultNames = [
+                'LCD TOUCHSREEN',
+                'TOUCHSCREEN (hanya touchscreen)',
+                'PCB CHARGER / BOARD CHARGER / PAPAN CAS',
+                'BATTERY',
+                'FLEXIBLE',
+                'CAMERA',
+                'IC & Chipset',
+            ];
+            $kategoriIds = KategoriProduk::query()
+                ->where('is_active', true)
+                ->whereIn('nama', $defaultNames)
+                ->pluck('id')
+                ->map(fn ($id): string => (string) $id)
+                ->all();
+        }
+        if ($produk->kategori_id) {
+            $kategoriIds[] = (string) $produk->kategori_id;
+        }
+        $kategoriIds = array_values(array_unique(array_filter($kategoriIds)));
+
+        $baseQuery = fn () => Produk::query()
+            ->select('produk.*')
+            ->where('produk.is_active', true)
+            ->where('produk.id', '!=', $produk->id)
+            ->withSum('stokItems', 'jumlah')
+            ->with(['tipeHps', 'kualitas']);
+
+        $applyCompatible = function ($q) use ($tipeIds, $modelNames, $familyNames): void {
+            if (! empty($tipeIds)) {
+                $q->whereHas('tipeHps', fn ($hq) => $hq->whereIn('tipe_hp.id', $tipeIds));
+            }
+            foreach (array_merge($modelNames, $familyNames) as $model) {
+                $needle = '%'.$model.'%';
+                $q->orWhere('produk.model_kompatibel', 'like', $needle)
+                    ->orWhere('produk.nama', 'like', $needle)
+                    ->orWhere('produk.kompatibilitas_hp', 'like', $needle);
+            }
+        };
+
+        $compatibleItems = collect();
+        $categoryItems = collect();
+
+        if ($mode !== 'kategori') {
+            $compatibleItems = $baseQuery()
+                ->where($applyCompatible)
+                ->orderByRaw('COALESCE(stok_items_sum_jumlah, 0) > 0 DESC')
+                ->limit($limit)
+                ->get();
+        }
+
+        if ($mode !== 'compatible' && ! empty($kategoriIds)) {
+            $categoryItems = $baseQuery()
+                ->whereIn('produk.kategori_id', $kategoriIds)
+                ->whereNotIn('produk.id', $compatibleItems->pluck('id')->all())
+                ->orderByRaw('COALESCE(stok_items_sum_jumlah, 0) > 0 DESC')
+                ->limit($limit)
+                ->get();
+        }
+
+        return $compatibleItems
+            ->concat($categoryItems)
+            ->unique('id')
+            ->map(function (Produk $p) use ($tipeIds, $modelNames, $familyNames, $kategoriIds): array {
+                $score = 0;
+                if (! empty($tipeIds) && $p->tipeHps->contains(fn ($t) => in_array($t->id, $tipeIds, true))) {
+                    $score += 100;
+                }
+                $hay = strtolower(trim(
+                    (string) $p->model_kompatibel.' '.(string) $p->nama.' '.(string) json_encode($p->kompatibilitas_hp)
+                ));
+                foreach ($modelNames as $modelName) {
+                    if ($hay !== '' && str_contains($hay, strtolower($modelName))) {
+                        $score += 50;
+                    }
+                }
+                foreach ($familyNames as $familyName) {
+                    if ($hay !== '' && str_contains($hay, strtolower($familyName))) {
+                        $score += 25;
+                    }
+                }
+                if ($p->kategori_id && in_array((string) $p->kategori_id, $kategoriIds, true)) {
+                    $score += 10;
+                }
+                if ((int) ($p->stok_items_sum_jumlah ?? 0) > 0) {
+                    $score += 5;
+                }
+
+                return ['produk' => $p, 'score' => $score];
+            })
+            ->sortByDesc('score')
+            ->take($limit)
+            ->pluck('produk')
+            ->values();
+    }
+
     public function render()
     {
         if ($this->slug) {
@@ -984,6 +1118,8 @@ class ShopPage extends Component
                 'webConfig' => $webService->getAll(),
                 'reviews' => $reviews,
                 'fotoDefault' => $this->fotoDefault,
+                'relatedProducts' => $this->relatedProducts,
+                'relatedTitle' => trim((string) (app(WebKonsumenService::class)->get('related_products', [])['judul'] ?? '')) ?: 'Produk Terkait',
             ])->layout('layouts.marketplace', ['title' => $this->productDetail?->nama ?? 'Produk']);
         }
 
