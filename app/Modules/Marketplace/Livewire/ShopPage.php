@@ -993,24 +993,22 @@ class ShopPage extends Component
 
         $featuredIds = array_values(array_filter(array_map('strval', (array) ($webConfig['featured_categories'] ?? []))));
         if (! array_key_exists('featured_categories', $webConfig)) {
-            // Belum pernah diatur dari CMS: pakai kategori yang paling sering dicari.
+            // Belum pernah diatur dari CMS: pakai kategori utama yang paling sering dicari.
+            $featuredNames = [
+                'LCD & Touchscreen',
+                'Fleksibel & Board',
+                'Baterai',
+                'Tempered Glass',
+                'Kabel Data & Charger',
+                'Tools & Servis',
+                'Kamera',
+                'IC & Chipset',
+            ];
             $featuredIds = KategoriProduk::query()
                 ->where('is_active', true)
-                ->where(function ($q) {
-                    $q->whereNull('parent_id')->orWhere('parent_id', 0);
-                })
-                ->where(function ($q) {
-                    $q->where('nama', 'like', '%LCD%')
-                        ->orWhere('nama', 'like', '%BOARD CHARGER%')
-                        ->orWhere('nama', 'like', '%PCB CHARGER%')
-                        ->orWhere('nama', 'like', '%BOARD%')
-                        ->orWhere('nama', 'like', '%FLEKSIBEL%')
-                        ->orWhere('nama', 'like', '%BATERAI%')
-                        ->orWhere('nama', 'like', '%BATTERY%')
-                        ->orWhere('nama', 'like', '%TEMPERED%');
-                })
-                ->orderBy('urutan')
-                ->limit(8)
+                ->whereIn('nama', $featuredNames)
+                ->get(['id', 'nama'])
+                ->sortBy(fn ($k) => array_search($k->nama, $featuredNames, true))
                 ->pluck('id')
                 ->map(fn ($id): string => (string) $id)
                 ->all();
