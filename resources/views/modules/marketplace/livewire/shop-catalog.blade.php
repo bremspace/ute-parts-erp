@@ -1031,7 +1031,7 @@
 
                             <!-- Badges top row -->
                             <div class="absolute top-2 inset-x-2 z-30 flex items-center justify-between pointer-events-none overflow-hidden gap-1">
-                                @if($stok <= 0 && ($badgeCfg['stok'] ?? true))
+                                @if($stok <= 0)
                                     <span class="text-[9px] font-bold bg-up-red text-white px-2 py-0.5 rounded-full shadow-sm">
                                         Habis
                                     </span>
