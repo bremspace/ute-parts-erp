@@ -1031,16 +1031,20 @@
 
                             <!-- Badges top row -->
                             <div class="absolute top-2 inset-x-2 z-30 flex items-center justify-between pointer-events-none overflow-hidden gap-1">
-                                <span></span>
-
                                 @if($stok <= 0 && ($badgeCfg['stok'] ?? true))
                                     <span class="text-[9px] font-bold bg-up-red text-white px-2 py-0.5 rounded-full shadow-sm">
                                         Habis
                                     </span>
-                                @elseif($price['diskon_nominal'] > 0 && ($badgeCfg['diskon'] ?? true))
+                                @else
+                                    <span></span>
+                                @endif
+
+                                @if($price['diskon_nominal'] > 0 && ($badgeCfg['diskon'] ?? true))
                                     <span class="text-[9px] font-bold bg-up-accent text-white px-2 py-0.5 rounded-full shadow-sm tabular-nums">
                                         -{{ number_format($price['diskon_nominal'] / $price['harga_dasar'] * 100, 0) }}%
                                     </span>
+                                @else
+                                    <span></span>
                                 @endif
                             </div>
                         </a>
@@ -1094,8 +1098,6 @@
                                                 title="Tambah ke Keranjang">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
                                         </button>
-                                    @else
-                                        <span class="text-[10px] font-semibold text-up-red flex-shrink-0">Habis</span>
                                     @endif
                                 </div>
 
@@ -1105,15 +1107,17 @@
                                     </div>
                                 @endif
 
-                                <div class="flex items-center justify-between gap-1 mt-1 sm:mt-1.5 text-[9px] sm:text-[10px] min-w-0">
-                                    <span class="inline-flex items-center gap-1.5 font-medium truncate {{ $stockInfo['is_available'] ? ($stockInfo['is_low'] ? 'text-amber-500 font-semibold' : 'text-up-mint') : 'text-up-red' }}">
-                                        <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 {{ $stockInfo['is_available'] ? ($stockInfo['is_low'] ? 'bg-amber-500 animate-pulse' : 'bg-up-mint') : 'bg-up-red' }}"></span>
-                                        <span class="truncate">{{ $stockInfo['label'] }}</span>
-                                    </span>
-                                    @if(($webConfig['show_sold_counter'] ?? true) && (int) ($p->total_terjual ?? 0) > 0)
-                                        <span class="text-ink-400 tabular-nums hidden xs:inline flex-shrink-0">{{ $p->total_terjual }} terjual</span>
-                                    @endif
-                                </div>
+                                @if($stok > 0)
+                                    <div class="flex items-center justify-between gap-1 mt-1 sm:mt-1.5 text-[9px] sm:text-[10px] min-w-0">
+                                        <span class="inline-flex items-center gap-1.5 font-medium truncate {{ $stockInfo['is_low'] ? 'text-amber-500 font-semibold' : 'text-up-mint' }}">
+                                            <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 {{ $stockInfo['is_low'] ? 'bg-amber-500 animate-pulse' : 'bg-up-mint' }}"></span>
+                                            <span class="truncate">{{ $stockInfo['label'] }}</span>
+                                        </span>
+                                        @if(($webConfig['show_sold_counter'] ?? true) && (int) ($p->total_terjual ?? 0) > 0)
+                                            <span class="text-ink-400 tabular-nums hidden xs:inline flex-shrink-0">{{ $p->total_terjual }} terjual</span>
+                                        @endif
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>
