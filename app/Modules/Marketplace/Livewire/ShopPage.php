@@ -997,9 +997,13 @@ class ShopPage extends Component
             $featuredIds = KategoriProduk::query()
                 ->where('is_active', true)
                 ->where(function ($q) {
+                    $q->whereNull('parent_id')->orWhere('parent_id', 0);
+                })
+                ->where(function ($q) {
                     $q->where('nama', 'like', '%LCD%')
                         ->orWhere('nama', 'like', '%BOARD CHARGER%')
                         ->orWhere('nama', 'like', '%PCB CHARGER%')
+                        ->orWhere('nama', 'like', '%BOARD%')
                         ->orWhere('nama', 'like', '%FLEKSIBEL%')
                         ->orWhere('nama', 'like', '%BATERAI%')
                         ->orWhere('nama', 'like', '%BATTERY%')
