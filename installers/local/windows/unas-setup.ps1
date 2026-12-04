@@ -905,22 +905,9 @@ if ($syncAktif) {
         -RedirectStandardOutput $bootLog -RedirectStandardError $bootLog -PassThru | Out-Null
     Write-Host " [OK] Bootstrap berjalan. Buka /app/client-bootstrap untuk melihat progres." -ForegroundColor Green
 } else {
-    Write-Host " Menjalankan data seeder bawaan (RBAC, Akun Admin, COA)..." -ForegroundColor Gray
-    $seedOut = & $phpExe $artisan db:seed --force --no-interaction 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host " [PERINGATAN] Seeder database menghasilkan catatan:" -ForegroundColor Yellow
-        $seedOut | ForEach-Object { Write-Host "   $_" -ForegroundColor DarkYellow }
-    } else {
-        Write-Host " [OK] Data seeder awal berhasil dimuat." -ForegroundColor Green
-    }
-
-    $finishSetupScript = Join-Path $scriptDir 'finish-setup.php'
-    if (Test-Path $finishSetupScript) {
-        & $phpExe $finishSetupScript 2>$null | Out-Null
-    }
-    $installedLock = Join-Path $projectRoot 'storage\installed.lock'
-    Set-Content -Path $installedLock -Value (Get-Date).ToString("yyyy-MM-dd HH:mm:ss") -Encoding ASCII
-    Write-Host " [OK] Setup wizard operasional toko ditandai selesai (storage/installed.lock siap)." -ForegroundColor Green
+    # Tidak ada seeder sama sekali. Untuk instalasi mandiri, wizard yang akan
+    # membuat data awal secara eksplisit — bukan seeder otomatis.
+    Write-Host " [INFO] Seeder bawaan tidak dijalankan. Wizard setup menunggu di /app/setup-wizard." -ForegroundColor Cyan
 }
 
 # 6g. Symlink Berkas Publik

@@ -53,13 +53,14 @@ class ClientBootstrap extends Component
 
         // Setelah secret tersimpan atau proses pernah dimulai, reload halaman
         // harus melanjutkan progres — bukan menampilkan form lagi.
-        $isClient = config('sync.node_role') === 'primary_store' && (bool) config('sync.client_mode');
-        if ($isClient || $punyaSecret || $this->progress !== null) {
+        // Form kunci harus muncul bila secret belum ada. Jangan paksa started
+        // hanya karena node ini client — itu menyembunyikan input key.
+        if ($punyaSecret || $this->progress !== null) {
             $this->started = true;
         }
 
         if ($this->syncDone) {
-            $this->redirectRoute('dashboard');
+            $this->redirectRoute(auth()->check() ? 'dashboard' : 'login');
         }
     }
 
@@ -349,6 +350,14 @@ class ClientBootstrap extends Component
 
     private function bisaKelola(): bool
     {
+        // Client belum tersinkron: belum ada user lokal sama sekali. Form key
+        // harus bisa dipakai tanpa login agar tidak terjadi deadlock.
+        if (config('sync.node_role') === 'primary_store'
+            && (bool) config('sync.client_mode')
+            && ! File::exists(storage_path('.synced_from_cloud'))) {
+            return true;
+        }
+
         $user = auth()->user();
 
         return $user !== null

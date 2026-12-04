@@ -27,4 +27,15 @@ class ClientNoLocalSeedTest extends TestCase
 
         $this->assertSame(0, HybridSyncOutbox::where('event_type', 'kategori_produk.upsert')->count());
     }
+
+    public function test_halaman_bootstrap_bisa_dibuka_tanpa_login_sebelum_sync(): void
+    {
+        config([
+            'sync.enabled' => true,
+            'sync.node_role' => 'primary_store',
+            'sync.client_mode' => true,
+        ]);
+
+        $this->get('/app/client-bootstrap')->assertOk()->assertSee('Shared Secret');
+    }
 }
