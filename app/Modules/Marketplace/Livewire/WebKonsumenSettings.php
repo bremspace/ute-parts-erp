@@ -10,6 +10,7 @@ use App\Modules\Marketplace\Models\WebReview;
 use App\Modules\Marketplace\Services\WebKonsumenService;
 use App\Modules\Rbac\Services\AuditService;
 use App\Modules\Servis\Models\JenisServis;
+use App\Modules\Wms\Models\KategoriProduk;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Services\SmartSearchService;
 use Illuminate\Support\Facades\Auth;
@@ -90,6 +91,15 @@ class WebKonsumenSettings extends Component
         'hero_features' => [],
         'hero_stats' => [],
     ];
+
+    /** Kategori unggulan yang tampil sebagai pill cepat di atas filter katalog. */
+    public array $featuredCategories = [];
+
+    /** Urutan manual ID kategori unggulan (dipisah koma). */
+    public string $featuredOrder = '';
+
+    /** Daftar kategori utama yang bisa dipilih sebagai unggulan. */
+    public array $kategoriPilihan = [];
 
     /** Badge pada kartu produk katalog. Semarik-marik bisa dimatikan per item dari CMS. */
     public array $badgeForm = [
@@ -346,6 +356,22 @@ class WebKonsumenSettings extends Component
         $savedBadges = $asArray($settings['catalog_badges'] ?? null, []);
         $this->badgeForm = array_merge($this->badgeForm, $savedBadges);
 
+        // Populate Kategori Unggulan
+        $this->featuredCategories = array_values(array_filter(
+            array_map('strval', $asArray($settings['featured_categories'] ?? null, []))
+        ));
+        $this->featuredOrder = implode(',', $this->featuredCategories);
+        $this->kategoriPilihan = KategoriProduk::query()
+            ->where(function ($q) {
+                $q->whereNull('parent_id')->orWhere('parent_id', 0);
+            })
+            ->where('is_active', true)
+            ->orderBy('urutan')
+            ->orderBy('nama')
+            ->get(['id', 'nama'])
+            ->map(fn ($k): array => ['value' => (string) $k->id, 'label' => (string) $k->nama])
+            ->all();
+
         // Populate Contact & Popup
         $this->contactForm['wa_floating_active'] = (bool) ($settings['wa_floating_active'] ?? true);
         $this->contactForm['wa_number'] = $settings['wa_number'] ?? ($settings['store_phone'] ?? '');
@@ -505,6 +531,28 @@ class WebKonsumenSettings extends Component
         $this->dispatch('alert', ['type' => 'success', 'message' => 'Supplier dihapus. Klik Simpan Perubahan.']);
     }
 
+    /** Gabungkan urutan manual dengan checkbox unggulan tanpa duplikat. */
+    private function featuredCategoriesOrdered(): array
+    {
+        $selected = array_values(array_filter(array_map('strval', $this->featuredCategories)));
+        $ordered = [];
+
+        foreach (explode(',', $this->featuredOrder) as $id) {
+            $id = trim($id);
+            if ($id !== '' && in_array($id, $selected, true) && ! in_array($id, $ordered, true)) {
+                $ordered[] = $id;
+            }
+        }
+
+        foreach ($selected as $id) {
+            if (! in_array($id, $ordered, true)) {
+                $ordered[] = $id;
+            }
+        }
+
+        return $ordered;
+    }
+
     public function save(WebKonsumenService $service, AuditService $audit): void
     {
         // Semua upload gambar wajib divalidasi di server. accept="image/*" di HTML
@@ -624,6 +672,9 @@ class WebKonsumenSettings extends Component
 
             // Product card badges
             'catalog_badges' => $this->badgeForm,
+
+            // Kategori unggulan (urutan manual menang, sisanya dari checkbox)
+            'featured_categories' => $this->featuredCategoriesOrdered(),
 
             // Contact & Popup
             'wa_floating_active' => $this->contactForm['wa_floating_active'],
