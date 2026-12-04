@@ -101,9 +101,10 @@ class WebKonsumenService
         }
 
         if ($on('kompatibilitas') && $produk->relationLoaded('tipeHps') && $produk->tipeHps->isNotEmpty()) {
+            // Cukup satu tipe utama di kartu — daftar lengkap ada di halaman detail.
             $model = (string) ($produk->tipeHps->first()?->model ?? '');
             if ($model !== '') {
-                $badges[] = ['label' => 'Fit: '.$model, 'tone' => 'slate'];
+                $badges[] = ['label' => $model, 'tone' => 'slate'];
             }
         }
 
