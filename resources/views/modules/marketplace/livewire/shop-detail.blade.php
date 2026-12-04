@@ -297,8 +297,13 @@
 
                     @php
                         $detailBadgeCfg = is_array($webConfig['catalog_badges'] ?? null) ? $webConfig['catalog_badges'] : [];
-                        // Kualitas & kondisi sudah tampil sebagai tag di atas — jangan dobel.
-                        $detailBadgeCfgForCard = array_merge($detailBadgeCfg, ['kualitas' => false, 'kondisi' => false]);
+                        // Kualitas & kondisi sudah tampil sebagai tag di atas, dan
+                        // kompatibilitas sudah punya daftar chip khusus di bawah — jangan dobel.
+                        $detailBadgeCfgForCard = array_merge($detailBadgeCfg, [
+                            'kualitas' => false,
+                            'kondisi' => false,
+                            'kompatibilitas' => false,
+                        ]);
                         $detailBadges = app(\App\Modules\Marketplace\Services\WebKonsumenService::class)
                             ->productBadges($produk, $hargaInfo, (int) $stokTotal, $detailBadgeCfgForCard);
                     @endphp
