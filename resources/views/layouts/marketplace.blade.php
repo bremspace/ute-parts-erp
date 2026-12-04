@@ -16,9 +16,14 @@
         (function () {
             var pref = null;
             try { pref = localStorage.getItem('ute-theme-marketplace'); } catch (e) {}
+            // Toko publik selalu terang kecuali pengguna memilih 'dark' secara eksplisit.
+            if (window.UTE_ZONE === 'marketplace' && pref !== 'dark') {
+                pref = 'light';
+                try { localStorage.setItem('ute-theme-marketplace', 'light'); } catch (e) {}
+            }
             if (!pref) pref = window.UTE_THEME;
             if (!pref) pref = window.UTE_ZONE === 'marketplace' ? 'light' : 'dark';
-            var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            var dark = pref === 'dark';
             var root = document.documentElement;
             root.dataset.theme = dark ? 'dark' : 'light';
             root.classList.toggle('dark', dark);
