@@ -65,6 +65,33 @@ class HybridSyncOutboxService
         return $outbox;
     }
 
+    /** Enqueue event sistem tanpa model Eloquent (mis. dataset wilayah). */
+    public function enqueueSystemEvent(string $eventType, array $payload): ?HybridSyncOutbox
+    {
+        if (SyncExecutionGuard::isSuppressed() || ! config('sync.enabled')) {
+            return null;
+        }
+
+        app(SyncSchemaService::class)->ensureTables();
+
+        $outbox = HybridSyncOutbox::create([
+            'sync_uuid' => (string) Str::uuid(),
+            'event_type' => $eventType,
+            'entity_type' => 'system',
+            'entity_id' => 0,
+            'cabang_id' => null,
+            'payload' => $payload,
+            'status' => 'pending',
+            'attempts' => 0,
+        ]);
+
+        if (! empty(config('sync.remote_url'))) {
+            PushHybridSyncJob::dispatch($outbox->id);
+        }
+
+        return $outbox;
+    }
+
     /**
      * Get pending or failed items for retry/pull.
      */

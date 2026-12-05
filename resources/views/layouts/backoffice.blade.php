@@ -682,13 +682,14 @@
                             </div>
                         </div>
 
-                        <div x-data="{ open: {{ (in_array(request('tab'), ['database', 'jaringan', 'tema', 'keamanan']) || request()->is('app/audit-log*')) ? 'true' : 'false' }} }">
+                        <div x-data="{ open: {{ (in_array(request('tab'), ['database', 'wilayah', 'jaringan', 'tema', 'keamanan']) || request()->is('app/audit-log*')) ? 'true' : 'false' }} }">
                             <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-ink-500 dark:text-ink-300 hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer">
                                 <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>Sistem &amp; Keamanan</span>
                                 <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-90': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                             </button>
                             <div x-show="open" x-collapse class="ml-3 pl-3 border-l border-black/10 dark:border-white/10 space-y-0.5">
                                 <a href="/app/pengaturan?tab=database" class="{{ $subLinkClass }} {{ request('tab') === 'database' ? $subLinkActive : $subLinkIdle }}">Database &amp; Backup</a>
+                                <a href="/app/pengaturan?tab=wilayah" class="{{ $subLinkClass }} {{ request('tab') === 'wilayah' ? $subLinkActive : $subLinkIdle }}">Data Wilayah &amp; Kode Pos</a>
                                 <a href="/app/pengaturan?tab=jaringan" class="{{ $subLinkClass }} {{ request('tab') === 'jaringan' ? $subLinkActive : $subLinkIdle }}">Jaringan &amp; Domain</a>
                                 <a href="/app/pengaturan?tab=tema" class="{{ $subLinkClass }} {{ request('tab') === 'tema' ? $subLinkActive : $subLinkIdle }}">Tema &amp; Palet</a>
                                 <a href="/app/pengaturan?tab=keamanan" class="{{ $subLinkClass }} {{ request('tab') === 'keamanan' ? $subLinkActive : $subLinkIdle }}">Keamanan &amp; 2FA</a>

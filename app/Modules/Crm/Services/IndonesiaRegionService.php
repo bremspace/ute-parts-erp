@@ -2,6 +2,7 @@
 
 namespace App\Modules\Crm\Services;
 
+use App\Modules\Sync\Services\SyncExecutionGuard;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -182,6 +183,7 @@ class IndonesiaRegionService
             'source' => self::SOURCE_LABEL,
             'refreshed_at' => $meta['refreshed_at'] ?? null,
             'source_commit' => $meta['source_commit'] ?? null,
+            'checksums' => $meta['checksums'] ?? [],
             'is_runtime' => is_file($metaPath),
             'provinces' => $provinces,
             'districts' => $districts,
@@ -193,9 +195,16 @@ class IndonesiaRegionService
      * Tarik dataset terbaru dari sumber, rebuild file lokal, lalu pakai versi baru.
      * File bawaan repo tidak diubah; runtime memakai storage/app/wilayah.
      */
-    public function refresh(): array
+    public function refresh(?string $commit = null): array
     {
         if (function_exists('set_time_limit')) { set_time_limit(0); }
+        $commit = $commit !== null && preg_match('/^[0-9a-f]{40}$/i', $commit) ? $commit : null;
+        $treeUrl = $commit !== null
+            ? 'https://api.github.com/repos/open-admin-data/indonesia-administrative-divisions/git/trees/'.$commit.'?recursive=1'
+            : self::TREE_API;
+        $rawBase = $commit !== null
+            ? 'https://raw.githubusercontent.com/open-admin-data/indonesia-administrative-divisions/'.$commit.'/'
+            : self::RAW_BASE;
 
         $runtimeDir = storage_path('app/wilayah');
         if (! is_dir($runtimeDir) && ! mkdir($runtimeDir, 0775, true) && ! is_dir($runtimeDir)) {
@@ -209,7 +218,7 @@ class IndonesiaRegionService
             throw new \RuntimeException('Folder cache sumber tidak bisa dibuat.');
         }
 
-        $treeRaw = $this->httpGet(self::TREE_API);
+        $treeRaw = $this->httpGet($treeUrl);
         $tree = $treeRaw !== null ? json_decode($treeRaw, true) : null;
         if (! is_array($tree['tree'] ?? null)) {
             throw new \RuntimeException('Gagal mengambil daftar sumber data wilayah.');
@@ -234,7 +243,7 @@ class IndonesiaRegionService
         foreach ($files as $path => $sha) {
             $local = $sourceDir.'/'.str_replace('/', '__', $path);
             if (is_file($local) && ($knownSha[$path] ?? '') === $sha) { continue; }
-            $raw = $this->httpGet(self::RAW_BASE.$path);
+            $raw = $this->httpGet($rawBase.$path);
             if ($raw === null || json_decode($raw, true) === null) {
                 throw new \RuntimeException('Gagal mengunduh '.$path.'. Data lama tetap dipakai.');
             }
@@ -306,10 +315,17 @@ class IndonesiaRegionService
             copy($runtimeDir.'/'.$name, $backupDir.'/'.$name);
         }
 
+        $regionJson = json_encode(['attribution' => self::SOURCE_LABEL, 'data' => $regions], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $zipJson = json_encode(['attribution' => self::SOURCE_LABEL, 'by_code' => $byCode, 'by_district' => $byDistrict], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $checksums = [
+            'wilayah-indonesia.json' => hash('sha256', (string) $regionJson),
+            'wilayah-kodepos.json' => hash('sha256', (string) $zipJson),
+        ];
         $newMeta = [
             'source' => self::SOURCE_LABEL,
             'refreshed_at' => now()->toIso8601String(),
             'source_commit' => (string) ($tree['sha'] ?? ''),
+            'checksums' => $checksums,
             'files' => $files,
             'counts' => [
                 'provinces' => $levels[1],
@@ -325,15 +341,27 @@ class IndonesiaRegionService
         Cache::forget(self::ZIP_CACHE_KEY);
         $this->pruneBackups($runtimeDir.'/backup');
 
-        return [
+        $result = [
             'refreshed_at' => $newMeta['refreshed_at'],
             'source_commit' => $newMeta['source_commit'],
+            'checksums' => $checksums,
             'downloaded' => $downloaded,
             'provinces' => $levels[1],
             'regencies' => $levels[2],
             'districts' => $levels[3],
             'zip_codes' => count($byCode),
         ];
+
+        if (! SyncExecutionGuard::isSuppressed() && config('sync.enabled')) {
+            app(\App\Modules\Sync\Services\HybridSyncOutboxService::class)->enqueueSystemEvent('wilayah.upsert', [
+                'source_commit' => $result['source_commit'],
+                'checksums' => $checksums,
+                'counts' => $result,
+                '_meta' => ['timestamp' => $result['refreshed_at']],
+            ]);
+        }
+
+        return $result;
     }
 
     private function dataPath(string $name): string

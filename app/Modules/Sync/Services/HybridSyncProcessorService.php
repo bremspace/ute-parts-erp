@@ -11,6 +11,7 @@ use App\Modules\Akunting\Services\JurnalService;
 use App\Modules\Akunting\Services\PajakService;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Models\TierMembership;
+use App\Modules\Crm\Services\IndonesiaRegionService;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Hr\Models\Karyawan;
 use App\Modules\Hr\Models\PayrollKomisiDetail;
@@ -541,6 +542,7 @@ class HybridSyncProcessorService
             'produk_satuan_konversi.upsert' => $this->handleProdukSatuanKonversiUpsert($payload),
             'produk_barcode.sync' => $this->handleProdukBarcodeSync($payload),
             'konfigurasi.upsert' => $this->handleKonfigurasiUpsert($payload),
+            'wilayah.upsert' => $this->handleWilayahUpsert($payload),
             default => $this->handleGenericBackofficeEvent($eventType, $payload),
         };
     }
@@ -3561,6 +3563,29 @@ class HybridSyncProcessorService
 
         app(KonfigurasiService::class)->flushMemoryCache();
         Cache::forget('crm-konfigurasi:'.$kunci);
+    }
+
+    /** Samakan dataset wilayah antar node memakai commit + checksum sumber yang sama. */
+    protected function handleWilayahUpsert(array $payload): void
+    {
+        $service = app(IndonesiaRegionService::class);
+        $commit = (string) ($payload['source_commit'] ?? '');
+        $checksums = (array) ($payload['checksums'] ?? []);
+        if ($commit === '' || $checksums === []) {
+            return;
+        }
+
+        $status = $service->status();
+        if (($status['source_commit'] ?? '') === $commit && ($status['checksums'] ?? []) === $checksums) {
+            return;
+        }
+
+        SyncExecutionGuard::runWithoutSync(function () use ($service, $commit, $checksums): void {
+            $result = $service->refresh($commit);
+            if (($result['checksums'] ?? []) !== $checksums) {
+                throw new \RuntimeException('Checksum dataset wilayah tidak cocok setelah sinkronisasi.');
+            }
+        });
     }
 
     /**
