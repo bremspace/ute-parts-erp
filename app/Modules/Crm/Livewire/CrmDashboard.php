@@ -40,8 +40,8 @@ class CrmDashboard extends Component
 {
     use ParsesNominal;
     use PunyaRiwayatAktivitas;
-    use WithPagination;
     use WithFileUploads;
+    use WithPagination;
 
     public string $search = '';
 
@@ -238,7 +238,9 @@ class CrmDashboard extends Component
 
     // Kirim data member via WA dengan template + password opsional
     public bool $showKirimWaModal = false;
+
     public ?int $kirimWaPelangganId = null;
+
     public array $kirimWaForm = ['password' => '', 'catatan' => ''];
 
     // [T-04] Tambah pelanggan dari CRM (CRM-06)
@@ -256,6 +258,7 @@ class CrmDashboard extends Component
     ];
 
     public $fotoKtpBaru;
+
     public $fotoSelfieBaru;
 
     public bool $showEditPelangganModal = false;
@@ -274,6 +277,7 @@ class CrmDashboard extends Component
     ];
 
     public $fotoKtpEdit;
+
     public $fotoSelfieEdit;
 
     // Aktivasi akun member tanpa kata sandi (kode 6 digit untuk disampaikan ke member)
@@ -331,7 +335,7 @@ class CrmDashboard extends Component
             $this->pelangganBaruForm = [
                 'nama' => '', 'nama_toko' => '', 'kode_member' => '', 'telepon' => '', 'email' => '',
                 'alamat' => '', 'provinsi' => '', 'kota' => '', 'kecamatan' => '', 'kode_pos' => '',
-        'provinsi_id' => '', 'kota_id' => '', 'kecamatan_id' => '',
+                'provinsi_id' => '', 'kota_id' => '', 'kecamatan_id' => '',
                 'latitude' => '', 'longitude' => '',
                 'tempat_lahir' => '', 'tanggal_lahir' => '', 'jenis_kelamin' => '',
                 'no_identitas' => '', 'jenis_identitas' => 'ktp',

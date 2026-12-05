@@ -2,6 +2,7 @@
 
 namespace App\Modules\Crm\Services;
 
+use App\Modules\Sync\Services\HybridSyncOutboxService;
 use App\Modules\Sync\Services\SyncExecutionGuard;
 use Illuminate\Support\Facades\Cache;
 
@@ -12,9 +13,13 @@ use Illuminate\Support\Facades\Cache;
 class IndonesiaRegionService
 {
     private const CACHE_KEY = 'crm:wilayah-indonesia:v2';
+
     private const ZIP_CACHE_KEY = 'crm:wilayah-kodepos:v1';
+
     private const SOURCE_LABEL = 'Open Admin Data (CC-BY-4.0)';
+
     private const TREE_API = 'https://api.github.com/repos/open-admin-data/indonesia-administrative-divisions/git/trees/main?recursive=1';
+
     private const RAW_BASE = 'https://raw.githubusercontent.com/open-admin-data/indonesia-administrative-divisions/main/';
 
     public function all(): array
@@ -71,6 +76,7 @@ class IndonesiaRegionService
             if ($level !== null && (int) $row['level'] !== $level) {
                 continue;
             }
+
             return (string) $row['id'];
         }
 
@@ -175,8 +181,12 @@ class IndonesiaRegionService
         $provinces = 0;
         $districts = 0;
         foreach ($regions as $row) {
-            if ((int) ($row['level'] ?? 0) === 1) { $provinces++; }
-            if ((int) ($row['level'] ?? 0) === 3) { $districts++; }
+            if ((int) ($row['level'] ?? 0) === 1) {
+                $provinces++;
+            }
+            if ((int) ($row['level'] ?? 0) === 3) {
+                $districts++;
+            }
         }
 
         return [
@@ -197,7 +207,9 @@ class IndonesiaRegionService
      */
     public function refresh(?string $commit = null): array
     {
-        if (function_exists('set_time_limit')) { set_time_limit(0); }
+        if (function_exists('set_time_limit')) {
+            set_time_limit(0);
+        }
         $commit = $commit !== null && preg_match('/^[0-9a-f]{40}$/i', $commit) ? $commit : null;
         $treeUrl = $commit !== null
             ? 'https://api.github.com/repos/open-admin-data/indonesia-administrative-divisions/git/trees/'.$commit.'?recursive=1'
@@ -227,7 +239,9 @@ class IndonesiaRegionService
         $files = [];
         foreach ($tree['tree'] as $node) {
             $path = (string) ($node['path'] ?? '');
-            if (($node['type'] ?? '') !== 'blob') { continue; }
+            if (($node['type'] ?? '') !== 'blob') {
+                continue;
+            }
             if ($path === 'data/all-flat.json' || str_starts_with($path, 'data/village-by-province/') && str_ends_with($path, '.json')) {
                 $files[$path] = (string) ($node['sha'] ?? '');
             }
@@ -242,7 +256,9 @@ class IndonesiaRegionService
         $downloaded = 0;
         foreach ($files as $path => $sha) {
             $local = $sourceDir.'/'.str_replace('/', '__', $path);
-            if (is_file($local) && ($knownSha[$path] ?? '') === $sha) { continue; }
+            if (is_file($local) && ($knownSha[$path] ?? '') === $sha) {
+                continue;
+            }
             $raw = $this->httpGet($rawBase.$path);
             if ($raw === null || json_decode($raw, true) === null) {
                 throw new \RuntimeException('Gagal mengunduh '.$path.'. Data lama tetap dipakai.');
@@ -262,7 +278,9 @@ class IndonesiaRegionService
         $levels = [1 => 0, 2 => 0, 3 => 0];
         foreach ($flat['data'] as $row) {
             $level = (int) ($row['level'] ?? 0);
-            if (isset($levels[$level])) { $levels[$level]++; }
+            if (isset($levels[$level])) {
+                $levels[$level]++;
+            }
             $regions[] = [
                 'id' => (string) $row['id'],
                 'level' => $level,
@@ -277,10 +295,14 @@ class IndonesiaRegionService
         $byDistrict = [];
         foreach (glob($sourceDir.'/data__village-by-province__*.json') as $file) {
             $villages = json_decode((string) file_get_contents($file), true);
-            if (! is_array($villages)) { continue; }
+            if (! is_array($villages)) {
+                continue;
+            }
             foreach ($villages as $village) {
                 $zips = $village['zip_codes'] ?? [];
-                if (! is_array($zips) || $zips === []) { continue; }
+                if (! is_array($zips) || $zips === []) {
+                    continue;
+                }
                 $ids = [];
                 foreach (($village['ancestors'] ?? []) as $ancestor) {
                     $ids[(int) ($ancestor['level'] ?? 0)] = (string) ($ancestor['id'] ?? '');
@@ -298,7 +320,9 @@ class IndonesiaRegionService
                 }
                 foreach ($zips as $zip) {
                     $zip = preg_replace('/\D/', '', (string) $zip);
-                    if ($zip !== '' && ! isset($byCode[$zip])) { $byCode[$zip] = $entry; }
+                    if ($zip !== '' && ! isset($byCode[$zip])) {
+                        $byCode[$zip] = $entry;
+                    }
                 }
             }
         }
@@ -310,8 +334,12 @@ class IndonesiaRegionService
         $stamp = date('Ymd_His');
         $backupDir = $runtimeDir.'/backup/'.$stamp;
         foreach (['wilayah-indonesia.json', 'wilayah-kodepos.json', 'wilayah-meta.json'] as $name) {
-            if (! is_file($runtimeDir.'/'.$name)) { continue; }
-            if (! is_dir($backupDir)) { mkdir($backupDir, 0775, true); }
+            if (! is_file($runtimeDir.'/'.$name)) {
+                continue;
+            }
+            if (! is_dir($backupDir)) {
+                mkdir($backupDir, 0775, true);
+            }
             copy($runtimeDir.'/'.$name, $backupDir.'/'.$name);
         }
 
@@ -353,7 +381,7 @@ class IndonesiaRegionService
         ];
 
         if (! SyncExecutionGuard::isSuppressed() && config('sync.enabled')) {
-            app(\App\Modules\Sync\Services\HybridSyncOutboxService::class)->enqueueSystemEvent('wilayah.upsert', [
+            app(HybridSyncOutboxService::class)->enqueueSystemEvent('wilayah.upsert', [
                 'source_commit' => $result['source_commit'],
                 'checksums' => $checksums,
                 'counts' => $result,
@@ -373,7 +401,9 @@ class IndonesiaRegionService
 
     private function httpGet(string $url): ?string
     {
-        if (! function_exists('curl_init')) { return null; }
+        if (! function_exists('curl_init')) {
+            return null;
+        }
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
@@ -401,11 +431,15 @@ class IndonesiaRegionService
 
     private function pruneBackups(string $dir): void
     {
-        if (! is_dir($dir)) { return; }
+        if (! is_dir($dir)) {
+            return;
+        }
         $folders = glob($dir.'/*', GLOB_ONLYDIR);
         rsort($folders);
         foreach (array_slice($folders, 3) as $old) {
-            foreach (glob($old.'/*') as $file) { @unlink($file); }
+            foreach (glob($old.'/*') as $file) {
+                @unlink($file);
+            }
             @rmdir($old);
         }
     }

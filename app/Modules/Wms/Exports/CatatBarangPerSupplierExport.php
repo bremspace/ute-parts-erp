@@ -27,7 +27,7 @@ class CatatBarangPerSupplierExport implements Export, WithMultipleSheets
     {
         $sheets = [new RingkasanSupplierSheet($this->groups)];
         foreach ($this->groups as $nama => $rows) {
-            $sheets[] = new class((string) $nama, $rows, $this->headings, $this->identitas, $this->kop) implements FromCollection, WithHeadings, ShouldAutoSize, WithTitle
+            $sheets[] = new class((string) $nama, $rows, $this->headings, $this->identitas, $this->kop) implements FromCollection, ShouldAutoSize, WithHeadings, WithTitle
             {
                 use Exportable;
 
@@ -75,7 +75,7 @@ class CatatBarangPerSupplierExport implements Export, WithMultipleSheets
     }
 }
 
-class RingkasanSupplierSheet implements FromCollection, WithHeadings, ShouldAutoSize, WithTitle
+class RingkasanSupplierSheet implements FromCollection, ShouldAutoSize, WithHeadings, WithTitle
 {
     use Exportable;
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Modules\Rbac\Models\Cabang;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,7 +19,7 @@ class KontakGrup extends Model
 
     public function cabang(): BelongsTo
     {
-        return $this->belongsTo(\App\Modules\Rbac\Models\Cabang::class);
+        return $this->belongsTo(Cabang::class);
     }
 
     public function user(): BelongsTo
