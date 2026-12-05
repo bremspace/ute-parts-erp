@@ -7,7 +7,6 @@ use App\Models\CatatBarangHeader;
 use App\Modules\Wms\Exports\CatatBarangExport;
 use App\Modules\Wms\Models\StokItem;
 use App\Modules\Wms\Services\ScanResolverService;
-use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -20,16 +19,17 @@ class CatatBarangPage extends Component
         'nama_barang' => 'Nama Barang',
         'jumlah' => 'Jumlah',
         'harga_beli' => 'Harga Beli',
+        'subtotal' => 'Subtotal',
         'supplier' => 'Supplier',
         'rak' => 'No Rak',
         'tujuan' => 'Tujuan',
+        'catatan' => 'Catatan',
+        'operator' => 'Operator',
     ];
 
     public ?int $activeHeaderId = null;
 
     public string $keterangan = '';
-
-    public array $kolomExport = [];
 
     public string $barcode = '';
 
@@ -49,9 +49,15 @@ class CatatBarangPage extends Component
 
     public string $statusPesan = '';
 
+    public bool $showExportModal = false;
+
+    public ?int $exportHeaderId = null;
+
+    public array $exportColumns = [];
+
     public function mount(): void
     {
-        $this->kolomExport = $this->defaultKolom();
+        $this->exportColumns = $this->defaultExportColumns();
     }
 
     public function updatedBarcode(): void
@@ -71,6 +77,21 @@ class CatatBarangPage extends Component
         }
     }
 
+    public function updatedGabungkan(): void
+    {
+        if ($this->gabungkan) {
+            return;
+        }
+        $header = $this->header();
+        if (! $header || $header->status === 'selesai') {
+            return;
+        }
+        foreach ($header->details()->where('jumlah', '>', 1)->get() as $detail) {
+            $this->pecahBaris($detail);
+        }
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Barang berjumlah lebih dari satu dipecah per satuan.']);
+    }
+
     public function buatHeader(): void
     {
         $this->validate(['keterangan' => 'required|string|max:1000'], [
@@ -83,7 +104,7 @@ class CatatBarangPage extends Component
             'keterangan' => trim($this->keterangan),
             'tanggal' => now(),
             'status' => 'draft',
-            'kolom_export' => array_keys($this->defaultKolom()),
+            'kolom_export' => array_keys(self::KOLOM),
         ]);
 
         $this->activeHeaderId = $header->id;
@@ -102,11 +123,8 @@ class CatatBarangPage extends Component
             'keterangan.required' => 'Keterangan wajib diisi.',
         ]);
 
-        $header->update([
-            'keterangan' => trim($this->keterangan),
-            'kolom_export' => $this->selectedColumns(),
-        ]);
-        $this->dispatch('alert', ['type' => 'success', 'message' => 'Catatan & kolom export disimpan.']);
+        $header->update(['keterangan' => trim($this->keterangan)]);
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Catatan disimpan.']);
     }
 
     public function bukaHeader(int $id): void
@@ -114,7 +132,6 @@ class CatatBarangPage extends Component
         $header = CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))->findOrFail($id);
         $this->activeHeaderId = $header->id;
         $this->keterangan = $header->keterangan;
-        $this->kolomExport = $this->normalizeKolom($header->kolom_export ?? []);
         $this->resetScan();
     }
 
@@ -122,7 +139,8 @@ class CatatBarangPage extends Component
     {
         $this->activeHeaderId = null;
         $this->keterangan = '';
-        $this->kolomExport = $this->defaultKolom();
+        $this->showExportModal = false;
+        $this->exportHeaderId = null;
         $this->resetScan();
     }
 
@@ -146,26 +164,30 @@ class CatatBarangPage extends Component
         ]);
 
         $barcode = trim($this->barcode);
-        $resolver = app(ScanResolverService::class);
-        $this->hasil = $resolver->resolveProduct($barcode);
-        $produk = $this->hasil['found'] ?? false ? $this->hasil['produk'] : null;
-
+        $this->hasil = app(ScanResolverService::class)->resolveProduct($barcode);
+        $produk = ($this->hasil['found'] ?? false) ? $this->hasil['produk'] : null;
         $this->namaTerdeteksi = $produk?->nama ?: '';
-        $hargaBeli = (float) ($produk?->harga_beli ?? 0);
-        $supplierId = $produk?->supplier_id ? (int) $produk->supplier_id : null;
-        $rakId = $produk
-            ? StokItem::where('produk_id', $produk->id)->whereNotNull('rak_id')->value('rak_id')
-            : null;
-        $nama = $produk?->nama ?: $barcode;
-        $tujuan = trim($this->tujuan) ?: null;
-        $catatan = $this->gabungkan ? null : (trim($this->catatanBarang) ?: null);
+
+        $atribut = [
+            'catat_barang_header_id' => $header->id,
+            'cabang_id' => $header->cabang_id,
+            'user_id' => auth()->id(),
+            'produk_id' => $produk?->id,
+            'supplier_id' => $produk?->supplier_id ? (int) $produk->supplier_id : null,
+            'rak_id' => $produk ? StokItem::where('produk_id', $produk->id)->whereNotNull('rak_id')->value('rak_id') : null,
+            'tujuan' => trim($this->tujuan) ?: null,
+            'barcode' => $barcode,
+            'nama_barang' => $produk?->nama ?: $barcode,
+            'harga_beli' => (float) ($produk?->harga_beli ?? 0),
+        ];
+        $catatan = trim($this->catatanBarang) ?: null;
 
         if ($this->gabungkan) {
             $existing = CatatBarang::where('catat_barang_header_id', $header->id)
                 ->where('barcode', $barcode)
-                ->whereRaw('supplier_id <=> ?', [$supplierId])
-                ->whereRaw('rak_id <=> ?', [$rakId])
-                ->whereRaw('tujuan <=> ?', [$tujuan])
+                ->whereRaw('supplier_id <=> ?', [$atribut['supplier_id']])
+                ->whereRaw('rak_id <=> ?', [$atribut['rak_id']])
+                ->whereRaw('tujuan <=> ?', [$atribut['tujuan']])
                 ->first();
             if ($existing) {
                 $existing->increment('jumlah', (float) $this->jumlah);
@@ -176,23 +198,30 @@ class CatatBarangPage extends Component
             }
         }
 
-        CatatBarang::create([
-            'catat_barang_header_id' => $header->id,
-            'cabang_id' => $header->cabang_id,
-            'user_id' => auth()->id(),
-            'produk_id' => $produk?->id,
-            'supplier_id' => $supplierId,
-            'rak_id' => $rakId,
-            'tujuan' => $tujuan,
-            'barcode' => $barcode,
-            'nama_barang' => $nama,
-            'jumlah' => (float) $this->jumlah,
-            'harga_beli' => $hargaBeli,
-            'catatan' => $catatan,
-        ]);
+        $bagianList = $this->gabungkan
+            ? [(float) $this->jumlah]
+            : $this->pecahanJumlah((float) $this->jumlah);
+        foreach ($bagianList as $bagian) {
+            CatatBarang::create(array_merge($atribut, ['jumlah' => $bagian, 'catatan' => $this->gabungkan ? null : $catatan]));
+        }
 
         $this->resetScan();
         $this->dispatch('alert', ['type' => 'success', 'message' => 'Barang tercatat.']);
+    }
+
+    public function updateCatatan(int $id, string $nilai): void
+    {
+        $header = $this->header();
+        if (! $header || $header->status === 'selesai') {
+            return;
+        }
+        $nilai = trim($nilai);
+        if (strlen($nilai) > 500) {
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Catatan maksimal 500 karakter.']);
+
+            return;
+        }
+        $header->details()->where('id', $id)->update(['catatan' => $nilai !== '' ? $nilai : null]);
     }
 
     public function hapusDetail(int $id): void
@@ -204,23 +233,6 @@ class CatatBarangPage extends Component
         $header->details()->where('id', $id)->delete();
     }
 
-    public function updateCatatan(int $id, string $nilai): void
-    {
-        $header = $this->header();
-        if (! $header || $header->status === 'selesai') {
-            return;
-        }
-
-        $nilai = trim($nilai);
-        if (strlen($nilai) > 500) {
-            $this->dispatch('alert', ['type' => 'error', 'message' => 'Catatan maksimal 500 karakter.']);
-
-            return;
-        }
-
-        $header->details()->where('id', $id)->update(['catatan' => $nilai !== '' ? $nilai : null]);
-    }
-
     public function hapusHeader(int $id): void
     {
         if (! function_exists('isSuperAdminOrOwner') || ! isSuperAdminOrOwner()) {
@@ -228,7 +240,6 @@ class CatatBarangPage extends Component
 
             return;
         }
-
         $header = CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))->findOrFail($id);
         $header->details()->delete();
         $header->delete();
@@ -249,41 +260,103 @@ class CatatBarangPage extends Component
         $this->dispatch('alert', ['type' => 'success', 'message' => 'Catatan selesai.']);
     }
 
+    public function bukaExport(int $id): void
+    {
+        $header = CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))->findOrFail($id);
+        $this->exportHeaderId = $id;
+        $saved = $header->kolom_export ?? [];
+        foreach ($this->exportColumns as &$col) {
+            $col['aktif'] = $saved === [] ? true : in_array($col['key'], $saved, true);
+        }
+        unset($col);
+        $this->showExportModal = true;
+    }
+
+    public function tutupExport(): void
+    {
+        $this->showExportModal = false;
+        $this->exportHeaderId = null;
+    }
+
+    public function reorderKolomExport(array $order): void
+    {
+        if ($order === []) {
+            return;
+        }
+        $peta = collect($this->exportColumns)->keyBy('key');
+        $sorted = [];
+        foreach ($order as $key) {
+            if ($peta->has($key)) {
+                $sorted[] = $peta->get($key);
+            }
+        }
+        foreach ($this->exportColumns as $col) {
+            if (! in_array($col['key'], $order, true)) {
+                $sorted[] = $col;
+            }
+        }
+        $this->exportColumns = $sorted;
+    }
+
     public function exportExcel()
     {
-        $header = $this->header();
+        $header = $this->exportHeader();
         if (! $header) {
             return null;
         }
 
-        $kolom = $this->selectedColumns();
-        $headings = [];
-        foreach ($kolom as $key) {
-            $headings[] = self::KOLOM[$key] ?? $key;
+        $aktif = array_values(array_filter($this->exportColumns, fn ($c) => (bool) $c['aktif']));
+        $headings = array_map(fn ($c) => $c['label'], $aktif);
+        $rows = $header->details()->with(['supplier', 'rak', 'user'])->get()
+            ->map(function ($d) use ($aktif) {
+                $nilai = $this->exportRow($d);
+                $out = [];
+                foreach ($aktif as $c) {
+                    $out[$c['key']] = $nilai[$c['key']] ?? '-';
+                }
+
+                return $out;
+            });
+
+        $header->update(['kolom_export' => array_column($aktif, 'key')]);
+
+        return Excel::download(new CatatBarangExport($rows, $headings), 'catat-barang-'.$header->id.'-'.now()->format('Ymd-His').'.xlsx');
+    }
+
+    private function exportHeader(): ?CatatBarangHeader
+    {
+        if (! $this->exportHeaderId) {
+            return null;
         }
-        $rows = $header->details()->with(['supplier', 'rak'])->get()->map(function ($d) use ($kolom) {
-            $values = [
-                'tanggal' => optional($d->created_at)->format('d M Y H:i'),
-                'barcode' => $d->barcode,
-                'nama_barang' => $d->nama_barang,
-                'jumlah' => (float) $d->jumlah,
-                'harga_beli' => (float) $d->harga_beli,
-                'supplier' => $d->supplier?->nama ?: '-',
-                'rak' => $d->rak?->nama ?: '-',
-                'tujuan' => $d->tujuan ?: '-',
-            ];
-            $out = [];
-            foreach ($kolom as $key) {
-                $out[$key] = $values[$key] ?? '-';
-            }
 
-            return $out;
-        });
+        return CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))->find($this->exportHeaderId);
+    }
 
-        return Excel::download(
-            new CatatBarangExport($rows, $headings),
-            'catat-barang-'.$header->id.'-'.now()->format('Ymd-His').'.xlsx'
-        );
+    private function exportRow(CatatBarang $d): array
+    {
+        return [
+            'tanggal' => optional($d->created_at)->format('d M Y H:i'),
+            'barcode' => $d->barcode,
+            'nama_barang' => $d->nama_barang,
+            'jumlah' => $this->formatAngka($d->jumlah),
+            'harga_beli' => $this->formatAngka($d->harga_beli),
+            'subtotal' => $this->formatAngka((float) $d->jumlah * (float) $d->harga_beli),
+            'supplier' => $d->supplier?->nama ?: '-',
+            'rak' => $d->rak?->nama ?: '-',
+            'tujuan' => $d->tujuan ?: '-',
+            'catatan' => $d->catatan ?: '-',
+            'operator' => $d->user?->name ?: '-',
+        ];
+    }
+
+    private function defaultExportColumns(): array
+    {
+        $out = [];
+        foreach (self::KOLOM as $key => $label) {
+            $out[] = ['key' => $key, 'label' => $label, 'aktif' => true];
+        }
+
+        return $out;
     }
 
     private function header(): ?CatatBarangHeader
@@ -296,33 +369,35 @@ class CatatBarangPage extends Component
             ->find($this->activeHeaderId);
     }
 
-    private function defaultKolom(): array
+    private function pecahanJumlah(float $jumlah): array
     {
-        $out = [];
-        foreach (array_keys(self::KOLOM) as $key) {
-            $out[$key] = true;
+        $bagian = [];
+        $bulat = (int) floor($jumlah);
+        for ($i = 0; $i < $bulat; $i++) {
+            $bagian[] = 1.0;
+        }
+        $sisa = $jumlah - $bulat;
+        if ($sisa > 0.004) {
+            $bagian[] = $sisa;
         }
 
-        return $out;
+        return $bagian === [] ? [1.0] : $bagian;
     }
 
-    private function normalizeKolom(array $kolom): array
+    private function pecahBaris(CatatBarang $detail): void
     {
-        $out = $this->defaultKolom();
-        if ($kolom !== [] && array_is_list($kolom)) {
-            foreach ($out as $key => $v) {
-                $out[$key] = in_array($key, $kolom, true);
-            }
-
-            return $out;
+        $bagian = $this->pecahanJumlah((float) $detail->jumlah);
+        if (count($bagian) <= 1) {
+            return;
         }
-
-        return array_merge($out, $kolom);
-    }
-
-    private function selectedColumns(): array
-    {
-        return array_values(array_filter($this->kolomExport, fn ($v) => (bool) $v));
+        $atribut = $detail->only([
+            'catat_barang_header_id', 'cabang_id', 'user_id', 'produk_id', 'supplier_id', 'rak_id',
+            'tujuan', 'barcode', 'nama_barang', 'harga_beli', 'catatan',
+        ]);
+        $detail->delete();
+        foreach ($bagian as $jumlah) {
+            CatatBarang::create(array_merge($atribut, ['jumlah' => $jumlah]));
+        }
     }
 
     private function formatAngka(mixed $value): string
@@ -348,17 +423,22 @@ class CatatBarangPage extends Component
             ->when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))
             ->latest()->limit(100)->get();
         $header = $this->header();
-        $details = $header
-            ? $header->details()->with(['supplier', 'rak', 'user'])->latest()->get()
+        $details = $header ? $header->details()->with(['supplier', 'rak', 'user'])->latest()->get() : collect();
+        $exportHeader = $this->exportHeader();
+        $preview = $exportHeader
+            ? $exportHeader->details()->with(['supplier', 'rak', 'user'])->latest()->limit(5)->get()
+                ->map(fn ($d) => $this->exportRow($d))
             : collect();
 
         return view('modules.wms.livewire.catat-barang', [
             'headers' => $headers,
             'header' => $header,
             'details' => $details,
+            'totalItem' => $details->count(),
             'totalJumlah' => $this->formatAngka($details->sum('jumlah')),
             'totalNilai' => $this->formatAngka($details->sum(fn ($d) => (float) $d->jumlah * (float) $d->harga_beli)),
-            'kolomTersedia' => self::KOLOM,
+            'exportHeader' => $exportHeader,
+            'preview' => $preview,
         ])->layout('layouts.backoffice', ['header' => 'Catat Barang']);
     }
 }
