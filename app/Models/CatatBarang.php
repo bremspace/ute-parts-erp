@@ -12,6 +12,7 @@ class CatatBarang extends Model
     protected $table = 'catat_barang';
 
     protected $fillable = [
+        'catat_barang_header_id',
         'cabang_id',
         'user_id',
         'produk_id',
@@ -21,12 +22,19 @@ class CatatBarang extends Model
         'barcode',
         'nama_barang',
         'jumlah',
+        'harga_beli',
         'catatan',
     ];
 
     protected $casts = [
         'jumlah' => 'decimal:2',
+        'harga_beli' => 'decimal:2',
     ];
+
+    public function header(): BelongsTo
+    {
+        return $this->belongsTo(CatatBarangHeader::class, 'catat_barang_header_id');
+    }
 
     public function produk(): BelongsTo
     {

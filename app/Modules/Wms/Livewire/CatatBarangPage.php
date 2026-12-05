@@ -3,110 +3,149 @@
 namespace App\Modules\Wms\Livewire;
 
 use App\Models\CatatBarang;
+use App\Models\CatatBarangHeader;
 use App\Modules\Wms\Exports\CatatBarangExport;
-use App\Modules\Wms\Models\Rak;
-use App\Modules\Wms\Models\Supplier;
+use App\Modules\Wms\Models\StokItem;
 use App\Modules\Wms\Services\ScanResolverService;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 
-/** Catat cepat barang: scan/ketik barcode, jumlah, supplier, rak asal, tujuan retur. */
+/** Catat barang model header–detail: header keterangan/operator, detail hasil scan. */
 class CatatBarangPage extends Component
 {
+    public const KOLOM = [
+        'tanggal' => 'Waktu',
+        'barcode' => 'Barcode',
+        'nama_barang' => 'Nama Barang',
+        'jumlah' => 'Jumlah',
+        'harga_beli' => 'Harga Beli',
+        'supplier' => 'Supplier',
+        'rak' => 'No Rak',
+        'tujuan' => 'Tujuan',
+    ];
+
+    public ?int $activeHeaderId = null;
+
+    public string $keterangan = '';
+
+    public array $kolomExport = [];
+
     public string $barcode = '';
-
-    public string $konteks = '';
-
-    public string $namaTerdeteksi = '';
 
     public float|string $jumlah = 1;
 
-    public ?int $supplierId = null;
-
-    public ?int $rakId = null;
+    public bool $gabungkan = true;
 
     public string $tujuan = 'catat';
 
-    public string $catatan = '';
-
-    public bool $gabungkan = true;
-
     public array $hasil = ['found' => false];
+
+    public string $namaTerdeteksi = '';
 
     public string $statusPesan = '';
 
-    public string $search = '';
-
-    public ?int $filterSupplier = null;
-
-    public string $filterTujuan = '';
-
-    public ?int $filterRak = null;
-
-    public string $dariTanggal = '';
-
-    public string $sampaiTanggal = '';
-
-    public function updatedBarcode(): void
+    public function mount(): void
     {
-        if (strlen(trim($this->barcode)) >= 3) {
-            $this->resolveBarcode();
-        }
+        $this->kolomExport = $this->defaultKolom();
     }
 
-    public function resolveBarcode(): void
+    public function buatHeader(): void
     {
-        $this->hasil = app(ScanResolverService::class)->resolveProduct($this->barcode);
-        if ($this->hasil['found'] ?? false) {
-            $this->namaTerdeteksi = $this->hasil['produk']?->nama ?: '';
-            if (! empty($this->hasil['produk']?->supplier_id)) {
-                $this->supplierId = (int) $this->hasil['produk']->supplier_id;
-            }
-            $this->statusPesan = 'Barang dikenali: '.$this->namaTerdeteksi;
-        } else {
-            $this->namaTerdeteksi = '';
-            $this->statusPesan = 'Barcode belum terdaftar. Isi catatan/lokasi barang.';
-        }
+        $this->validate(['keterangan' => 'required|string|max:1000'], [
+            'keterangan.required' => 'Keterangan wajib diisi.',
+        ]);
+
+        $header = CatatBarangHeader::create([
+            'cabang_id' => session('cabang_id'),
+            'user_id' => auth()->id(),
+            'keterangan' => trim($this->keterangan),
+            'tanggal' => now(),
+            'status' => 'draft',
+            'kolom_export' => array_keys($this->defaultKolom()),
+        ]);
+
+        $this->activeHeaderId = $header->id;
+        $this->resetScan();
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Catatan baru dibuat. Silakan scan barang.']);
     }
 
-    public function tambah(): void
+    public function simpanHeader(): void
     {
+        $header = $this->header();
+        if (! $header || $header->status === 'selesai') {
+            return;
+        }
+
+        $this->validate(['keterangan' => 'required|string|max:1000'], [
+            'keterangan.required' => 'Keterangan wajib diisi.',
+        ]);
+
+        $header->update([
+            'keterangan' => trim($this->keterangan),
+            'kolom_export' => $this->selectedColumns(),
+        ]);
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Catatan & kolom export disimpan.']);
+    }
+
+    public function bukaHeader(int $id): void
+    {
+        $header = CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))->findOrFail($id);
+        $this->activeHeaderId = $header->id;
+        $this->keterangan = $header->keterangan;
+        $this->kolomExport = $this->normalizeKolom($header->kolom_export ?? []);
+        $this->resetScan();
+    }
+
+    public function kembali(): void
+    {
+        $this->activeHeaderId = null;
+        $this->keterangan = '';
+        $this->kolomExport = $this->defaultKolom();
+        $this->resetScan();
+    }
+
+    public function tambahBarang(): void
+    {
+        $header = $this->header();
+        if (! $header || $header->status === 'selesai') {
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Catatan tidak aktif atau sudah selesai.']);
+
+            return;
+        }
+
         $this->validate([
             'barcode' => 'required|string|max:100',
-            'konteks' => 'nullable|string|max:255',
             'jumlah' => 'required|numeric|min:0.01',
-            'supplierId' => 'nullable|exists:supplier,id',
-            'rakId' => 'nullable|exists:rak,id',
             'tujuan' => 'required|in:catat,retur',
-            'catatan' => 'nullable|string|max:500',
         ], [
             'barcode.required' => 'Barcode / kode barang wajib diisi.',
             'jumlah.min' => 'Jumlah minimal 0,01.',
         ]);
 
         $barcode = trim($this->barcode);
-        $this->hasil = app(ScanResolverService::class)->resolveProduct($barcode);
-        $nama = $this->hasil['found'] ?? false
-            ? ($this->hasil['produk']?->nama ?: $barcode)
-            : (trim($this->konteks) ?: $barcode);
-        $catatan = trim($this->catatan) ?: (trim($this->konteks) ?: null);
+        $resolver = app(ScanResolverService::class);
+        $this->hasil = $resolver->resolveProduct($barcode);
+        $produk = $this->hasil['found'] ?? false ? $this->hasil['produk'] : null;
+
+        $this->namaTerdeteksi = $produk?->nama ?: '';
+        $hargaBeli = (float) ($produk?->harga_beli ?? 0);
+        $supplierId = $produk?->supplier_id ? (int) $produk->supplier_id : null;
+        $rakId = $produk
+            ? StokItem::where('produk_id', $produk->id)->whereNotNull('rak_id')->value('rak_id')
+            : null;
+        $nama = $produk?->nama ?: $barcode;
 
         if ($this->gabungkan) {
-            $existing = CatatBarang::query()
-                ->when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))
+            $existing = CatatBarang::where('catat_barang_header_id', $header->id)
                 ->where('barcode', $barcode)
-                ->whereRaw('supplier_id <=> ?', [$this->supplierId])
-                ->whereRaw('rak_id <=> ?', [$this->rakId])
+                ->whereRaw('supplier_id <=> ?', [$supplierId])
+                ->whereRaw('rak_id <=> ?', [$rakId])
                 ->where('tujuan', $this->tujuan)
-                ->whereRaw('catatan <=> ?', [$catatan])
                 ->first();
-
             if ($existing) {
                 $existing->increment('jumlah', (float) $this->jumlah);
-                $existing->update(['nama_barang' => $nama]);
-                $this->reset(['barcode', 'konteks', 'catatan', 'hasil', 'statusPesan', 'namaTerdeteksi']);
-                $this->jumlah = 1;
+                $this->resetScan();
                 $this->dispatch('alert', ['type' => 'success', 'message' => 'Jumlah barang digabung.']);
 
                 return;
@@ -114,83 +153,143 @@ class CatatBarangPage extends Component
         }
 
         CatatBarang::create([
-            'cabang_id' => session('cabang_id'),
+            'catat_barang_header_id' => $header->id,
+            'cabang_id' => $header->cabang_id,
             'user_id' => auth()->id(),
-            'produk_id' => $this->hasil['produk']?->id ?? null,
-            'supplier_id' => $this->supplierId,
-            'rak_id' => $this->rakId,
+            'produk_id' => $produk?->id,
+            'supplier_id' => $supplierId,
+            'rak_id' => $rakId,
             'tujuan' => $this->tujuan,
             'barcode' => $barcode,
             'nama_barang' => $nama,
             'jumlah' => (float) $this->jumlah,
-            'catatan' => $catatan,
+            'harga_beli' => $hargaBeli,
         ]);
 
-        $this->reset(['barcode', 'konteks', 'catatan', 'hasil', 'statusPesan', 'namaTerdeteksi']);
-        $this->jumlah = 1;
+        $this->resetScan();
         $this->dispatch('alert', ['type' => 'success', 'message' => 'Barang tercatat.']);
     }
 
-    public function hapus(int $id): void
+    public function hapusDetail(int $id): void
     {
-        $this->query()->findOrFail($id)->delete();
+        $header = $this->header();
+        if (! $header || $header->status === 'selesai') {
+            return;
+        }
+        $header->details()->where('id', $id)->delete();
     }
 
-    public function bersihkanSemua(): void
+    public function selesaikan(): void
     {
-        $this->query()->delete();
-        $this->dispatch('alert', ['type' => 'success', 'message' => 'Daftar catatan barang dikosongkan.']);
+        $header = $this->header();
+        if (! $header || $header->status === 'selesai') {
+            return;
+        }
+        $this->simpanHeader();
+        $header->update(['status' => 'selesai', 'selesai_at' => now()]);
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Catatan selesai.']);
     }
 
     public function exportExcel()
     {
-        $rows = $this->filteredQuery()->with(['supplier', 'rak', 'user'])->get();
+        $header = $this->header();
+        if (! $header) {
+            return null;
+        }
+
+        $kolom = $this->selectedColumns();
+        $headings = [];
+        foreach ($kolom as $key) {
+            $headings[] = self::KOLOM[$key] ?? $key;
+        }
+        $rows = $header->details()->with(['supplier', 'rak'])->get()->map(function ($d) use ($kolom) {
+            $values = [
+                'tanggal' => optional($d->created_at)->format('d M Y H:i'),
+                'barcode' => $d->barcode,
+                'nama_barang' => $d->nama_barang,
+                'jumlah' => (float) $d->jumlah,
+                'harga_beli' => (float) $d->harga_beli,
+                'supplier' => $d->supplier?->nama ?: '-',
+                'rak' => $d->rak?->nama ?: '-',
+                'tujuan' => $d->tujuan === 'retur' ? 'Retur Supplier' : 'Catat Biasa',
+            ];
+            $out = [];
+            foreach ($kolom as $key) {
+                $out[$key] = $values[$key] ?? '-';
+            }
+
+            return $out;
+        });
 
         return Excel::download(
-            new CatatBarangExport($rows),
-            'catat-barang-'.now()->format('Ymd-His').'.xlsx'
+            new CatatBarangExport($rows, $headings),
+            'catat-barang-'.$header->id.'-'.now()->format('Ymd-His').'.xlsx'
         );
     }
 
-    private function query()
+    private function header(): ?CatatBarangHeader
     {
-        return CatatBarang::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')));
+        if (! $this->activeHeaderId) {
+            return null;
+        }
+
+        return CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))
+            ->find($this->activeHeaderId);
     }
 
-    private function filteredQuery()
+    private function defaultKolom(): array
     {
-        return $this->query()
-            ->with(['supplier', 'rak', 'user'])
-            ->when($this->search !== '', fn ($q) => $q->where(function ($q) {
-                $q->where('nama_barang', 'like', '%'.$this->search.'%')
-                    ->orWhere('barcode', 'like', '%'.$this->search.'%')
-                    ->orWhere('catatan', 'like', '%'.$this->search.'%');
-            }))
-            ->when($this->filterSupplier, fn ($q) => $q->where('supplier_id', $this->filterSupplier))
-            ->when($this->filterTujuan !== '', fn ($q) => $q->where('tujuan', $this->filterTujuan))
-            ->when($this->filterRak, fn ($q) => $q->where('rak_id', $this->filterRak))
-            ->when($this->dariTanggal !== '', fn ($q) => $q->whereDate('created_at', '>=', $this->dariTanggal))
-            ->when($this->sampaiTanggal !== '', fn ($q) => $q->whereDate('created_at', '<=', $this->sampaiTanggal))
-            ->latest();
+        $out = [];
+        foreach (array_keys(self::KOLOM) as $key) {
+            $out[$key] = true;
+        }
+
+        return $out;
+    }
+
+    private function normalizeKolom(array $kolom): array
+    {
+        $out = $this->defaultKolom();
+        if ($kolom !== [] && array_is_list($kolom)) {
+            foreach ($out as $key => $v) {
+                $out[$key] = in_array($key, $kolom, true);
+            }
+
+            return $out;
+        }
+
+        return array_merge($out, $kolom);
+    }
+
+    private function selectedColumns(): array
+    {
+        return array_values(array_filter($this->kolomExport, fn ($v) => (bool) $v));
+    }
+
+    private function resetScan(): void
+    {
+        $this->reset(['barcode', 'jumlah', 'hasil', 'namaTerdeteksi', 'statusPesan']);
+        $this->jumlah = 1;
     }
 
     public function render()
     {
-        $filtered = $this->filteredQuery();
+        $headers = CatatBarangHeader::with(['user', 'cabang'])
+            ->withCount('details')
+            ->when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))
+            ->latest()->limit(100)->get();
+        $header = $this->header();
+        $details = $header
+            ? $header->details()->with(['supplier', 'rak'])->latest()->get()
+            : collect();
 
         return view('modules.wms.livewire.catat-barang', [
-            'entries' => (clone $filtered)->limit(200)->get(),
-            'totalJumlah' => (clone $filtered)->sum('jumlah'),
-            'suppliers' => Supplier::where('is_active', true)->orderBy('nama')->get(),
-            'raks' => Rak::where('is_active', true)
-                ->whereHas('gudang', fn ($q) => $q->where('cabang_id', session('cabang_id')))
-                ->orderBy('nama')->get(),
-            'ringkasSupplier' => (clone $filtered)
-                ->reorder()
-                ->select('supplier_id', DB::raw('SUM(jumlah) as total'))
-                ->groupBy('supplier_id')
-                ->with('supplier')
-                ->get(),
+            'headers' => $headers,
+            'header' => $header,
+            'details' => $details,
+            'totalJumlah' => $details->sum('jumlah'),
+            'totalNilai' => $details->sum(fn ($d) => (float) $d->jumlah * (float) $d->harga_beli),
+            'kolomTersedia' => self::KOLOM,
         ])->layout('layouts.backoffice', ['header' => 'Catat Barang']);
     }
 }

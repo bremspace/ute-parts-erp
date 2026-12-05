@@ -2,7 +2,6 @@
 
 namespace App\Modules\Wms\Exports;
 
-use App\Models\CatatBarang;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -15,7 +14,10 @@ class CatatBarangExport implements FromCollection, ShouldAutoSize, WithHeadings,
 {
     use Exportable;
 
-    public function __construct(protected Collection $rows) {}
+    public function __construct(
+        protected Collection $rows,
+        protected array $headings
+    ) {}
 
     public function collection(): Collection
     {
@@ -29,36 +31,11 @@ class CatatBarangExport implements FromCollection, ShouldAutoSize, WithHeadings,
 
     public function headings(): array
     {
-        return [
-            'No',
-            'Waktu Dicatat',
-            'Barcode',
-            'Nama Barang',
-            'Jumlah',
-            'Supplier',
-            'Rak / Lokasi Asal',
-            'Tujuan',
-            'Catatan',
-            'Dicatat Oleh',
-        ];
+        return $this->headings;
     }
 
     public function map($row): array
     {
-        static $no = 0;
-        $no++;
-
-        return [
-            $no,
-            optional($row->created_at)->format('d M Y H:i'),
-            $row->barcode,
-            $row->nama_barang,
-            (float) $row->jumlah,
-            $row->supplier?->nama ?: '-',
-            $row->rak?->nama ?: '-',
-            $row->tujuan === 'retur' ? 'Retur Supplier' : 'Catat Biasa',
-            $row->catatan ?: '-',
-            $row->user?->name ?: '-',
-        ];
+        return array_values($row);
     }
 }
