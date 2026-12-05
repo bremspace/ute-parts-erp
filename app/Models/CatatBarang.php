@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\Supplier;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -34,6 +35,26 @@ class CatatBarang extends Model
     public function header(): BelongsTo
     {
         return $this->belongsTo(CatatBarangHeader::class, 'catat_barang_header_id');
+    }
+
+    public function jumlahLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->formatAngka($this->jumlah));
+    }
+
+    public function hargaBeliLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => 'Rp '.$this->formatAngka($this->harga_beli));
+    }
+
+    private function formatAngka(mixed $value): string
+    {
+        $nominal = (float) $value;
+        if (abs($nominal - round($nominal)) < 0.005) {
+            return number_format(round($nominal), 0, ',', '.');
+        }
+
+        return rtrim(rtrim(number_format($nominal, 2, ',', '.'), '0'), ',');
     }
 
     public function produk(): BelongsTo
