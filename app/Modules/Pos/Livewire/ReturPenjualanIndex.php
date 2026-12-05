@@ -1372,7 +1372,7 @@ class ReturPenjualanIndex extends Component
 
         $detailRetur = null;
         if ($this->detailReturId) {
-            $detailRetur = ReturnPenjualan::with(['transaksi.items.produk', 'pelanggan', 'user', 'items.produk', 'tukarTransaksi.items.produk', 'cabang'])
+            $detailRetur = ReturnPenjualan::with(['transaksi.items.produk', 'pelanggan', 'user', 'items.produk', 'items.gudang', 'items.supplier', 'tukarTransaksi.items.produk', 'cabang'])
                 ->find($this->detailReturId);
         }
 

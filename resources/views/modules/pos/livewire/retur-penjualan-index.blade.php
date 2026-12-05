@@ -1191,6 +1191,15 @@
                                                     "{{ $dItem->alasan }}"
                                                 </div>
                                             @endif
+                                            @if(strtolower((string) $dItem->kondisi_barang) !== 'bagus')
+                                                <div class="mt-1.5 p-2 rounded-lg bg-up-red/10 border border-up-red/20 space-y-0.5">
+                                                    <div class="text-[10px] text-ink-200">📍 Disimpan di: <strong class="text-white">{{ $dItem->gudang?->nama ?: 'Gudang retur' }}</strong></div>
+                                                    <div class="text-[10px] text-up-red font-bold uppercase">Karantina — tidak masuk stok siap jual</div>
+                                                    <div class="text-[10px] text-ink-400">Supplier asal: {{ $dItem->supplier?->nama ?: '-' }} · {{ $dItem->return_pembelian_id ? 'Retur pembelian #'.$dItem->return_pembelian_id : 'Menunggu retur ke supplier' }}</div>
+                                                </div>
+                                            @else
+                                                <div class="mt-1.5 text-[10px] text-up-mint">✓ Barang layak jual — stok gudang sudah dikembalikan.</div>
+                                            @endif
                                         </div>
                                         <div class="text-right shrink-0">
                                             <div class="font-bold text-white">{{ (int) $dItem->jumlah }} unit</div>
