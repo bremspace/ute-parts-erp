@@ -377,7 +377,7 @@
 
                 <div class="flex justify-end gap-3 no-print">
                     <button type="button" wire:click="tutupExport" class="px-4 py-2.5 rounded-xl bg-white/5 text-ink-300 text-xs font-semibold cursor-pointer">Batal</button>
-                    <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-up-accent/15 border border-up-accent/30 text-up-accent text-xs font-bold cursor-pointer">Export PDF</button>
+                    <button type="button" onclick="window.open('{{ $urlCetak }}', '_blank')" class="px-4 py-2.5 rounded-xl bg-up-accent/15 border border-up-accent/30 text-up-accent text-xs font-bold cursor-pointer">Export PDF</button>
                     <button type="button" wire:click="exportExcel" class="px-4 py-2.5 rounded-xl bg-up-mint text-white text-xs font-bold cursor-pointer">Export Excel</button>
                 </div>
             </div>

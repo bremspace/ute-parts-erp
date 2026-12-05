@@ -394,7 +394,7 @@ class CatatBarangPage extends Component
         $aktif = array_values(array_filter($this->exportColumns, fn ($c) => (bool) $c['aktif']));
         $headings = array_map(fn ($c) => $c['label'], $aktif);
         $identitas = $this->identitasToko();
-        $semua = $header->details()->with(['supplier', 'rak', 'user'])->get()->map(fn ($d) => $this->exportRow($d));
+        $semua = $header->details()->with(['supplier', 'rak', 'user'])->get()->map(fn ($d) => self::exportRow($d));
 
         $terfilter = $semua->map(function ($nilai) use ($aktif) {
             $out = [];
@@ -451,15 +451,15 @@ class CatatBarangPage extends Component
         return CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))->find($this->exportHeaderId);
     }
 
-    private function exportRow(CatatBarang $d): array
+    public static function exportRow(CatatBarang $d): array
     {
         return [
             'tanggal' => optional($d->created_at)->format('d M Y H:i'),
             'barcode' => $d->barcode,
             'nama_barang' => $d->nama_barang,
-            'jumlah' => $this->formatAngka($d->jumlah),
-            'harga_beli' => $this->formatAngka($d->harga_beli),
-            'subtotal' => $this->formatAngka((float) $d->jumlah * (float) $d->harga_beli),
+            'jumlah' => self::formatAngka($d->jumlah),
+            'harga_beli' => self::formatAngka($d->harga_beli),
+            'subtotal' => self::formatAngka((float) $d->jumlah * (float) $d->harga_beli),
             'supplier' => $d->supplier?->nama ?: '-',
             'rak' => $d->rak?->nama ?: '-',
             'tujuan' => $d->tujuan ?: '-',
@@ -519,7 +519,7 @@ class CatatBarangPage extends Component
         }
     }
 
-    private function formatAngka(mixed $value): string
+    public static function formatAngka(mixed $value): string
     {
         $nominal = (float) $value;
         if (abs($nominal - round($nominal)) < 0.005) {
@@ -546,7 +546,7 @@ class CatatBarangPage extends Component
         $exportHeader = $this->exportHeader();
         $preview = $exportHeader
             ? $exportHeader->details()->with(['supplier', 'rak', 'user'])->latest()->orderByDesc('id')->get()
-                ->map(fn ($d) => $this->exportRow($d))
+                ->map(fn ($d) => self::exportRow($d))
             : collect();
         $previewGroups = $this->exportPisahSupplier
             ? $preview->groupBy(fn ($r) => $r['supplier'] ?: 'Tanpa supplier')
@@ -557,9 +557,17 @@ class CatatBarangPage extends Component
             'header' => $header,
             'details' => $details,
             'totalItem' => $details->count(),
-            'totalJumlah' => $this->formatAngka($details->sum('jumlah')),
-            'totalNilai' => $this->formatAngka($details->sum(fn ($d) => (float) $d->jumlah * (float) $d->harga_beli)),
+            'totalJumlah' => self::formatAngka($details->sum('jumlah')),
+            'totalNilai' => self::formatAngka($details->sum(fn ($d) => (float) $d->jumlah * (float) $d->harga_beli)),
             'exportHeader' => $exportHeader,
+            'urlCetak' => $exportHeader
+                ? route('catat-barang.cetak', [
+                    'id' => $exportHeader->id,
+                    'kolom' => implode(',', array_column(array_filter($this->exportColumns, fn ($c) => (bool) $c['aktif']), 'key')),
+                    'kop' => $this->exportKop ? 1 : 0,
+                    'pisah' => $this->exportPisahSupplier ? 1 : 0,
+                ])
+                : '',
             'preview' => $preview,
             'previewGroups' => $previewGroups,
             'identitasToko' => $this->identitasToko(),
