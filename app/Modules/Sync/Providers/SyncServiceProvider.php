@@ -128,6 +128,7 @@ class SyncServiceProvider extends ServiceProvider
                 'remote_url' => 'sync.remote_url',
                 'api_secret' => 'sync.api_secret',
                 'pull_interval_seconds' => 'sync.pull_interval_seconds',
+                'bidirectional_tables' => 'sync.bidirectional_tables',
             ];
 
             foreach ($map as $key => $target) {
@@ -166,8 +167,10 @@ class SyncServiceProvider extends ServiceProvider
                             // Legacy plaintext tetap didukung sampai disimpan ulang via UI.
                         }
                     }
+                } elseif (is_array($value)) {
+                    $value = array_values(array_filter(array_map('strval', $value)));
                 } else {
-                    // Array/objek tidak punya padanan di config('sync.*').
+                    // Objek tidak punya padanan di config('sync.*').
                     continue;
                 }
 

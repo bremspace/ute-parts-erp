@@ -11,4 +11,26 @@ return [
     'public_url' => env('SYNC_PUBLIC_URL', ''),
     'api_secret' => env('SYNC_API_SECRET', ''),
     'pull_interval_seconds' => (int) env('SYNC_PULL_INTERVAL_SECONDS', 30),
+
+    /**
+     * Tabel master yang boleh diubah di client (cabang) lalu didorong ke cloud.
+     * Bisa diatur dari UI Pengaturan → Integrasi → Hybrid Sync.
+     */
+    'bidirectional_tables' => [
+        'produk',
+        'sku_variants',
+        'produk_barcode',
+        'produk_satuan_konversi',
+        'harga_tier',
+        'kategori_produk',
+        'brands',
+        'kualitas_produk',
+        'satuan_unit',
+        'tipe_hp',
+        'pelanggan',
+        'tier_memberships',
+        'supplier',
+        'akun_coa',
+        'jenis_servis',
+    ],
 ];
