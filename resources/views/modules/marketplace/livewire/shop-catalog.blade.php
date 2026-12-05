@@ -181,20 +181,6 @@
             </button>
         </div>
 
-        @if(!empty($hpMerkList))
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 -mx-4 px-4 sm:-mx-6 sm:px-6">
-            <button type="button" wire:click="$set('filterHpMerk', '')"
-                    class="shrink-0 px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer {{ empty($filterHpMerk) ? 'bg-up-primary text-white border-up-primary' : 'bg-white dark:bg-ink-900 text-ink-600 dark:text-ink-300 border-ink-200 dark:border-white/10' }}">
-                Semua HP
-            </button>
-            @foreach(array_slice($hpMerkList, 0, 10) as $m)
-                <button type="button" wire:click="$set('filterHpMerk', @js($m))"
-                        class="shrink-0 px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer {{ $filterHpMerk === $m ? 'bg-up-primary text-white border-up-primary' : 'bg-white dark:bg-ink-900 text-ink-600 dark:text-ink-300 border-ink-200 dark:border-white/10' }}">
-                    {{ $m }}
-                </button>
-            @endforeach
-        </div>
-        @endif
     </div>
 
     @php
@@ -799,19 +785,6 @@
             }
         @endphp
 
-        @if(!empty($featuredCategories) && ($allowedFilters['kategori'] ?? true))
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 mb-2 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-ink-400 shrink-0 pr-0.5">Unggulan:</span>
-                @foreach($featuredCategories as $fc)
-                    <button type="button"
-                            wire:click="setFilterKategori('{{ $fc['value'] }}')"
-                            class="shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer {{ (string) $filterKategori === $fc['value'] ? 'border-up-primary bg-up-primary/10 text-up-primary' : 'border-ink-200/80 dark:border-white/10 bg-white dark:bg-white/5 text-ink-700 dark:text-ink-200 hover:border-up-primary/50' }}"
-                            title="Filter kategori {{ $fc['label'] }}">
-                        {{ $fc['label'] }}
-                    </button>
-                @endforeach
-            </div>
-        @endif
 
         @if($filtersEnabled)
         <!-- Backdrop filter (mobile/tablet) -->
@@ -864,16 +837,6 @@
             @endif
 
             @if($allowedFilters['hp'] ?? true)
-            <!-- Merk HP -->
-            <div class="relative min-w-0 w-full">
-                <x-prism.searchable-select
-                    model="filterHpMerk"
-                    :options="$shopHpMerkOptions"
-                    placeholder="Merk Gadget"
-                    searchPlaceholder="Cari merk..."
-                />
-            </div>
-
             <!-- Model HP -->
             <div class="relative min-w-0 w-full">
                 <x-prism.searchable-select
@@ -947,6 +910,19 @@
                     searchPlaceholder="Cari urutan..."
                 />
             </div>
+
+            <div class="relative min-w-0 w-full hidden lg:block">
+                <select
+                    x-model="viewMode"
+                    @change="setViewMode($event.target.value)"
+                    aria-label="Pilih tampilan katalog"
+                    class="w-full min-h-[38px] sm:min-h-[40px] px-3 py-2 rounded-xl bg-white/80 dark:bg-ink-900/60 border border-black/10 dark:border-white/10 text-xs font-medium text-ink-900 dark:text-ink-100 cursor-pointer"
+                >
+                    <option value="grid">Tampilan: Grid</option>
+                    <option value="list">Tampilan: List</option>
+                    <option value="compact">Tampilan: Rapat</option>
+                </select>
+            </div>
         </div>
         @endif
     </section>
@@ -954,46 +930,7 @@
     <!-- Product Section -->
     <section id="katalog-produk" class="space-y-3 sm:space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-ink-100/80 dark:border-white/[0.08]">
-            <div>
-                <h2 class="text-lg sm:text-xl font-bold tracking-tight text-ink-900 dark:text-white">Koleksi Suku Cadang</h2>
-                <p class="text-xs text-ink-600 dark:text-ink-300">Menampilkan {{ $products->count() }} dari {{ $products->total() }} komponen dalam katalog</p>
-            </div>
-
-            <div class="flex items-center gap-3">
-                <!-- Modern View Switcher (Grid vs List vs Compact) -->
-                <div class="inline-flex items-center p-1 rounded-xl bg-ink-100 dark:bg-ink-900 border border-ink-200/80 dark:border-white/10 shadow-inner">
-                    <button type="button"
-                            @click="setViewMode('grid')"
-                            :class="viewMode === 'grid' ? 'bg-white dark:bg-ink-800 text-ink-950 dark:text-white shadow-sm font-bold' : 'text-ink-600 hover:text-ink-950 dark:text-ink-400 dark:hover:text-white font-medium'"
-                            class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-[background-color,color,box-shadow,transform] duration-140 active:scale-[0.97] cursor-pointer"
-                            title="Tampilan Grid Kartu">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                        </svg>
-                        <span class="hidden xs:inline">Grid</span>
-                    </button>
-                    <button type="button"
-                            @click="setViewMode('list')"
-                            :class="viewMode === 'list' ? 'bg-white dark:bg-ink-800 text-ink-950 dark:text-white shadow-sm font-bold' : 'text-ink-600 hover:text-ink-950 dark:text-ink-400 dark:hover:text-white font-medium'"
-                            class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-[background-color,color,box-shadow,transform] duration-140 active:scale-[0.97] cursor-pointer"
-                            title="Tampilan List Baris">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                        <span class="hidden xs:inline">List</span>
-                    </button>
-                    <button type="button"
-                            @click="setViewMode('compact')"
-                            :class="viewMode === 'compact' ? 'bg-white dark:bg-ink-800 text-ink-950 dark:text-white shadow-sm font-bold' : 'text-ink-600 hover:text-ink-950 dark:text-ink-400 dark:hover:text-white font-medium'"
-                            class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-[background-color,color,box-shadow,transform] duration-140 active:scale-[0.97] cursor-pointer"
-                            title="Tampilan Compact Rapat">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M3 8h18M3 12h18M3 16h18M3 20h18" />
-                        </svg>
-                        <span class="hidden xs:inline">Rapat</span>
-                    </button>
-                </div>
-            </div>
+            <p class="text-xs text-ink-600 dark:text-ink-300">Menampilkan {{ $products->count() }} dari {{ $products->total() }} komponen dalam katalog</p>
         </div>
 
         <!-- 1. GRID VIEW -->

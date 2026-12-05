@@ -864,6 +864,47 @@
                                class="w-56 px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white text-xs font-mono focus:outline-none focus:border-up-primary">
                     </label>
                 </div>
+
+                <div class="pt-3 border-t border-white/[0.06] space-y-3">
+                    <div>
+                        <div class="text-xs font-semibold text-white">Produk Terkait</div>
+                        <div class="text-[11px] text-ink-400">Aturan rekomendasi di halaman detail. Default: tipe HP kompatibel, lalu dilengkapi kategori.</div>
+                    </div>
+                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/10">
+                        <input type="checkbox" wire:model.live="relatedForm.active" class="rounded border-white/20 text-up-primary focus:ring-0">
+                        <span class="text-xs text-ink-300 flex-1">Tampilkan blok produk terkait</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/10">
+                        <span class="text-xs text-ink-300 flex-1">Mode aturan</span>
+                        <select wire:model.live="relatedForm.mode" class="px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white text-xs focus:outline-none focus:border-up-primary">
+                            <option value="compatible">Kompatibel HP saja</option>
+                            <option value="kategori">Kategori saja</option>
+                            <option value="both">Kompatibel + kategori</option>
+                        </select>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/10">
+                        <span class="text-xs text-ink-300 flex-1">Judul blok</span>
+                        <input type="text" wire:model.live="relatedForm.judul" maxlength="48" placeholder="Produk Terkait"
+                               class="w-56 px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white text-xs focus:outline-none focus:border-up-primary">
+                    </label>
+                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/10">
+                        <span class="text-xs text-ink-300 flex-1">Jumlah maksimal</span>
+                        <input type="number" min="4" max="12" wire:model.live="relatedForm.limit"
+                               class="w-24 px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white text-xs focus:outline-none focus:border-up-primary">
+                    </label>
+                    <div>
+                        <div class="text-xs text-ink-300 mb-1">Kategori pendukung (mode kategori / both)</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 max-h-44 overflow-y-auto pr-1">
+                            @foreach($kategoriPilihan as $kp)
+                                <label class="flex items-center gap-2 text-xs text-ink-300 cursor-pointer">
+                                    <input type="checkbox" value="{{ $kp['value'] }}" wire:model.live="relatedForm.kategori" class="rounded border-white/20 text-up-primary focus:ring-0">
+                                    <span class="truncate">{{ $kp['label'] }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <div class="text-[11px] text-ink-500 mt-1">Kosongkan untuk kategori default: LCD, Touchscreen, PCB Charger, Baterai, Flexible, Kamera, IC &amp; Chipset.</div>
+                    </div>
+                </div>
             </x-prism.glass-card>
         </div>
 
