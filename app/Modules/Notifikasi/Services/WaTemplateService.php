@@ -268,6 +268,14 @@ class WaTemplateService
                 'opsional' => ['kode_voucher', 'nilai_voucher', 'expired_voucher', 'link_voucher'],
                 'default' => '{pesan}',
             ],
+            'birthday_member' => [
+                'label' => 'Ucapan ulang tahun member (otomatis)',
+                'group' => 'crm',
+                'audience' => 'Pelanggan',
+                'aktif' => true,
+                'variabel' => ['nama', 'tier', 'nama_toko'],
+                'default' => "Halo {nama}! 🎉\n\nSelamat ulang tahun dari seluruh tim {nama_toko}. Semoga hari Anda menyenangkan dan selalu sehat.\n\nTerima kasih sudah menjadi bagian dari keluarga {nama_toko}, {tier}!\n\n— {nama_toko}",
+            ],
             'voucher_klaim_lead' => [
                 'label' => 'Simpan voucher promo sosmed (Lead Capture)',
                 'group' => 'crm',

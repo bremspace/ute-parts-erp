@@ -233,6 +233,8 @@ class TransactionActivityLogService
         try {
             $retur->loadMissing([
                 'items.produk',
+                'items.gudang',
+                'items.supplier',
                 'transaksi.kasir',
                 'pelanggan',
                 'tukarTransaksi.items.produk',
@@ -259,10 +261,14 @@ class TransactionActivityLogService
                     'subtotal' => (float) $item->subtotal,
                     'kondisi' => $kondisi,
                     'alasan' => $alasan,
+                    'lokasi' => $item->gudang?->nama ?: 'Gudang retur',
+                    'status_karantina' => $item->status_karantina,
+                    'supplier_asal' => $item->supplier?->nama ?: '-',
                     'tipe_penyelesaian' => $item->tipe_penyelesaian ?? $retur->tipe_penyelesaian,
                 ];
 
-                $returSummaries[] = "{$nama} (x{$qty}, kondisi: {$kondisi})";
+                $lokasi = $item->gudang?->nama ?: 'Gudang retur';
+            $returSummaries[] = "{$nama} (x{$qty}, kondisi: {$kondisi}, lokasi: {$lokasi})";
             }
 
             // Dual-indexing pada produk pengganti jika ada tukar produk

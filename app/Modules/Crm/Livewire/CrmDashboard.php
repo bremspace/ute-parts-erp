@@ -219,6 +219,12 @@ class CrmDashboard extends Component
 
     public ?int $broadcastTierId = null;
 
+    /** @var list<int> Pilih banyak tier sekaligus */
+    public array $broadcastTierIds = [];
+
+    /** @var list<string> Nama grup dari buku kontak */
+    public array $broadcastGrupKontak = [];
+
     public bool $broadcastReseller = false;
 
     public int $broadcastHariBelanja = 30;
@@ -1354,6 +1360,17 @@ class CrmDashboard extends Component
         $this->updatedBroadcastGroups();
     }
 
+    public function pilihSemuaTierBroadcast(): void
+    {
+        $this->broadcastTierIds = \App\Modules\Crm\Models\TierMembership::where('is_active', true)
+            ->pluck('id')->map('intval')->all();
+    }
+
+    public function pilihSemuaGrupKontakBroadcast(): void
+    {
+        $this->broadcastGrupKontak = \App\Models\KontakGrup::query()->pluck('nama')->all();
+    }
+
     private function buildBroadcastSegment(): array
     {
         $segment = [];
@@ -1367,7 +1384,9 @@ class CrmDashboard extends Component
             // "member" mencakup mitra, jadi tidak perlu segment ganda.
             $segment[] = ['tipe' => 'grup', 'nilai' => in_array('member', $grupPelanggan, true) ? 'member' : 'mitra'];
 
-            if ($this->broadcastSegmentType === 'tier' && $this->broadcastTierId) {
+            if ($this->broadcastTierIds !== []) {
+                $segment[] = ['tipe' => 'tier', 'nilai' => array_values(array_map('intval', $this->broadcastTierIds))];
+            } elseif ($this->broadcastSegmentType === 'tier' && $this->broadcastTierId) {
                 $segment[] = ['tipe' => 'tier', 'nilai' => $this->broadcastTierId];
             } elseif ($this->broadcastSegmentType === 'reseller') {
                 $segment[] = ['tipe' => 'reseller', 'nilai' => true];
@@ -1390,9 +1409,17 @@ class CrmDashboard extends Component
                     'tipe' => 'kontak_ids',
                     'nilai' => array_values(array_map('intval', $this->broadcastKontakIds)),
                 ];
-            } else {
+            }
+            if ($this->broadcastGrupKontak !== []) {
+                $segment[] = [
+                    'tipe' => 'kontak_grup',
+                    'nilai' => array_values(array_filter($this->broadcastGrupKontak, static fn ($g) => is_string($g) && $g !== '')),
+                ];
+            }
+            if ($this->broadcastKontakIds === [] && $this->broadcastGrupKontak === []) {
                 $segment[] = ['tipe' => 'kontak_semua'];
             }
+
             if ($this->broadcastCabangId) {
                 $segment[] = ['tipe' => 'cabang_id', 'nilai' => $this->broadcastCabangId];
             }
@@ -1473,6 +1500,8 @@ class CrmDashboard extends Component
         $this->broadcastKontakIds = [];
         $this->broadcastGroups = ['member'];
         $this->broadcastChannels = ['inapp'];
+        $this->broadcastTierIds = [];
+        $this->broadcastGrupKontak = [];
         $this->dispatch('alert', [
             'type' => 'success',
             'message' => 'Broadcast '.$label.'.',
@@ -1581,7 +1610,10 @@ class CrmDashboard extends Component
                 ? Cabang::where('is_active', true)->orderBy('nama')->get()
                 : collect(),
             'broadcastTargetCount' => $broadcastTargetCount,
-            'broadcastKontakList' => ($this->showBroadcastModal && $this->broadcastSegmentType === 'kontak')
+            'broadcastKontakGrupList' => $this->showBroadcastModal
+                ? \App\Models\KontakGrup::query()->orderBy('nama')->pluck('nama')->all()
+                : [],
+            'broadcastKontakList' => ($this->showBroadcastModal && in_array('kontak', $this->broadcastGroups, true))
                 ? Kontak::query()
                     ->when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))
                     ->when($this->broadcastKontakSearch !== '', function ($q) {

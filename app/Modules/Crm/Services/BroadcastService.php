@@ -34,6 +34,7 @@ class BroadcastService
         'belum_pernah_belanja',
         'kontak_ids',
         'kontak_semua',
+        'kontak_grup',
         'grup',
     ];
 
@@ -95,7 +96,12 @@ class BroadcastService
 
             switch ($seg['tipe'] ?? '') {
                 case 'tier':
-                    if (array_key_exists('nilai', $seg) && $seg['nilai'] !== null && $seg['nilai'] !== '') {
+                    if (is_array($seg['nilai'] ?? null)) {
+                        $ids = array_values(array_filter($seg['nilai'], static fn ($v) => is_numeric($v)));
+                        if ($ids !== []) {
+                            $target->whereIn('tier_membership_id', $ids);
+                        }
+                    } elseif (array_key_exists('nilai', $seg) && $seg['nilai'] !== null && $seg['nilai'] !== '') {
                         $target->where('tier_membership_id', $seg['nilai']);
                     }
                     break;
@@ -153,6 +159,7 @@ class BroadcastService
     public function resolveKontakTarget(KampanyeBroadcast $kampanye): Builder
     {
         $ids = [];
+        $grupNama = [];
         $cabangId = null;
         $semuaKontak = false;
 
@@ -168,6 +175,11 @@ class BroadcastService
                 ));
             } elseif ($tipe === 'kontak_semua') {
                 $semuaKontak = true;
+            } elseif ($tipe === 'kontak_grup') {
+                $grupNama = array_values(array_filter(
+                    is_array($seg['nilai'] ?? null) ? $seg['nilai'] : [$seg['nilai'] ?? null],
+                    static fn ($v) => is_string($v) && $v !== ''
+                ));
             } elseif ($tipe === 'grup' && in_array((string) ($seg['nilai'] ?? ''), ['kontak', 'semua_kontak'], true)) {
                 $semuaKontak = true;
             } elseif ($tipe === 'cabang_id' && ! empty($seg['nilai'])) {
@@ -176,7 +188,19 @@ class BroadcastService
         }
 
         $query = Kontak::query()
-            ->when(! $semuaKontak, fn ($q) => $q->whereIn('id', $ids))
+            ->when(! $semuaKontak, function ($q) use ($ids, $grupNama) {
+                if ($ids === [] && $grupNama === []) {
+                    return; // tidak ada filter sama sekali = semua kontak
+                }
+                $q->where(function ($sub) use ($ids, $grupNama) {
+                    if ($ids !== []) {
+                        $sub->whereIn('id', $ids);
+                    }
+                    if ($grupNama !== []) {
+                        $ids !== [] ? $sub->orWhereIn('grup', $grupNama) : $sub->whereIn('grup', $grupNama);
+                    }
+                });
+            })
             ->when($cabangId, fn ($q) => $q->where('cabang_id', $cabangId));
 
         $channels = $this->channels($kampanye);
@@ -224,7 +248,7 @@ class BroadcastService
                 continue;
             }
             $tipe = (string) ($seg['tipe'] ?? '');
-            if ($tipe === 'kontak_ids' || $tipe === 'kontak_semua') {
+            if (in_array($tipe, ['kontak_ids', 'kontak_semua', 'kontak_grup'], true)) {
                 return true;
             }
             if ($tipe === 'grup' && in_array((string) ($seg['nilai'] ?? ''), ['kontak', 'semua_kontak'], true)) {
