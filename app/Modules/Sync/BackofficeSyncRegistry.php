@@ -2,6 +2,8 @@
 
 namespace App\Modules\Sync;
 
+use App\Models\Kontak;
+use App\Models\KontakGrup;
 use App\Models\User;
 use App\Modules\Akunting\Models\AkunCOA;
 use App\Modules\Akunting\Models\AsetTetap;
@@ -476,6 +478,16 @@ final class BackofficeSyncRegistry
                 'unique' => [['channel_id', 'channel_order_id']],
             ],
 
+            // Buku kontak & kategori/group kontak (two-way cloud <-> client)
+            'kontak_grup' => [
+                'model' => KontakGrup::class,
+                'unique' => [['cabang_id', 'nama']],
+            ],
+            'kontak' => [
+                'model' => Kontak::class,
+                'unique' => [['cabang_id', 'telepon']],
+            ],
+
             // CMS web konsumen
             'web_konsumen_settings' => [
                 'model' => WebKonsumenSetting::class,
@@ -668,6 +680,8 @@ final class BackofficeSyncRegistry
             Produk::class => ['slug', 'barcode'],
             SkuVariant::class => ['sku'],
             Pelanggan::class => ['telepon'],
+            Kontak::class => ['telepon'],
+            KontakGrup::class => ['nama'],
             TierMembership::class => ['kode'],
             JenisServis::class => ['kode'],
             TiketServis::class => ['no_tiket'],

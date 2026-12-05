@@ -28,6 +28,8 @@ return [
         'satuan_unit',
         'tipe_hp',
         'pelanggan',
+        'kontak',
+        'kontak_grup',
         'tier_memberships',
         'supplier',
         'akun_coa',
