@@ -2,6 +2,8 @@
 
 namespace App\Modules\Sync\Services;
 
+use App\Modules\Pos\Models\ReturnPenjualanItem;
+use App\Modules\Sync\Services\HybridSyncOutboxService;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Services\ProductImageHostService;
 use Illuminate\Support\Facades\Cache;
@@ -91,6 +93,85 @@ class SyncMediaService
         }
 
         return ['scanned' => $scanned, 'queued' => $queued, 'skipped' => $skipped];
+    }
+
+    /**
+     * Foto bukti retur dipakai halaman detail publik (QR label). File ini tidak
+     * masuk alur media produk, jadi dikirim dengan event khusus.
+     *
+     * @return array{ scanned: int, queued: int, skipped: int }
+     */
+    public function syncReturPhotos(int $limit = 200): array
+    {
+        $scanned = 0;
+        $queued = 0;
+        $skipped = 0;
+
+        $items = ReturnPenjualanItem::query()
+            ->whereNotNull('foto_bukti')
+            ->orderByDesc('id')
+            ->limit(max(1, $limit))
+            ->get(['id', 'sync_uuid', 'foto_bukti', 'label_token']);
+
+        foreach ($items as $row) {
+            foreach ($this->returPhotoPaths($row->foto_bukti) as $path) {
+                $scanned++;
+
+                if (! Storage::disk('public')->exists($path)) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $cacheKey = self::CACHE_PREFIX.'retur:'.md5($path);
+                if (Cache::has($cacheKey)) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $bytes = Storage::disk('public')->get($path);
+                if ($bytes === '' || strlen($bytes) > 10 * 1024 * 1024) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                app(HybridSyncOutboxService::class)->enqueue('retur_media.upload', $row, [
+                    'path' => $path,
+                    'base64' => base64_encode($bytes),
+                    'item_sync_uuid' => $row->sync_uuid ?: null,
+                    'label_token' => $row->label_token,
+                ]);
+
+                Cache::put($cacheKey, true, now()->addDays(30));
+                $queued++;
+            }
+        }
+
+        return ['scanned' => $scanned, 'queued' => $queued, 'skipped' => $skipped];
+    }
+
+    /** @return list<string> */
+    private function returPhotoPaths(mixed $foto): array
+    {
+        $paths = [];
+        foreach ((array) $foto as $entry) {
+            if (is_array($entry)) {
+                $entry = $entry['path'] ?? $entry['url'] ?? $entry['thumb'] ?? '';
+            }
+            $path = trim((string) $entry);
+            if ($path === '' || str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+                continue;
+            }
+            $path = ltrim(str_replace('\\', '/', $path), '/');
+            if (str_starts_with($path, 'storage/')) {
+                $path = substr($path, 8);
+            }
+            $paths[] = $path;
+        }
+
+        return array_values(array_unique($paths));
     }
 
     /**

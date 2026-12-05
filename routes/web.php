@@ -42,6 +42,7 @@ use App\Modules\Notifikasi\Services\WhatsAppGatewayService;
 use App\Modules\Omnichannel\Controllers\OmnichannelController;
 use App\Modules\Omnichannel\Livewire\OmnichannelCommandCenter;
 use App\Modules\Pos\Controllers\QrisNotificationController;
+use App\Modules\Pos\Controllers\ReturLabelController;
 use App\Modules\Pos\Livewire\PesananOnlineIndex;
 use App\Modules\Pos\Livewire\PosKasir;
 use App\Modules\Pos\Livewire\ReturPenjualanIndex;
@@ -963,6 +964,12 @@ Route::get('/print-barcode', function (Request $request) {
         'labelConfig' => $labelConfig,
     ]);
 })->middleware('auth')->name('barcode.print');
+
+// [RETUR] Label stiker barang retur — URL publik via token acak, bisa dibagikan ke supplier.
+Route::get('/retur-label/{token}', [ReturLabelController::class, 'detail'])
+    ->name('retur.label.public');
+Route::get('/retur-label/{token}/print', [ReturLabelController::class, 'print'])
+    ->name('retur.label.print');
 
 // [HR] Mesin Absensi Mobile Scan (Public/Karyawan HP)
 Route::get('/absen/scan', AbsensiMobileScanPage::class)->name('absen.scan');

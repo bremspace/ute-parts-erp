@@ -282,6 +282,16 @@ class SettingsRbac extends Component
         'label_show_brand' => true,
         'label_show_price' => true,
         'label_show_sku' => true,
+        // Label stiker retur konsumen (QR → detail publik untuk supplier)
+        'retur_label_preset' => '33x15',
+        'retur_label_width' => 33.0,
+        'retur_label_height' => 15.0,
+        'retur_label_copies' => 1,
+        'retur_label_auto_print' => false,
+        'retur_label_public_url' => 'https://uteparts.id',
+        'retur_label_show_customer' => false,
+        'retur_label_show_photos' => true,
+        'retur_label_show_audit' => true,
         'struk_default_width' => '80mm',
         'struk_font_size' => 'small',
         'struk_footer' => 'Terima kasih atas kunjungan Anda',
@@ -1104,6 +1114,15 @@ class SettingsRbac extends Component
             'label_show_brand' => (bool) ($labelCfg['show_brand'] ?? true),
             'label_show_price' => (bool) ($labelCfg['show_price'] ?? true),
             'label_show_sku' => (bool) ($labelCfg['show_sku'] ?? true),
+            'retur_label_preset' => (string) ($config->getLabelReturConfig()['preset'] ?? '33x15'),
+            'retur_label_width' => (float) ($config->getLabelReturConfig()['width'] ?? 33.0),
+            'retur_label_height' => (float) ($config->getLabelReturConfig()['height'] ?? 15.0),
+            'retur_label_copies' => (int) ($config->getLabelReturConfig()['copies'] ?? 1),
+            'retur_label_auto_print' => (bool) ($config->getLabelReturConfig()['auto_print'] ?? false),
+            'retur_label_public_url' => (string) ($config->getLabelReturConfig()['public_base_url'] ?? 'https://uteparts.id'),
+            'retur_label_show_customer' => (bool) ($config->getLabelReturConfig()['show_customer'] ?? false),
+            'retur_label_show_photos' => (bool) ($config->getLabelReturConfig()['show_photos'] ?? true),
+            'retur_label_show_audit' => (bool) ($config->getLabelReturConfig()['show_audit'] ?? true),
             'struk_default_width' => (string) ($strukCfg['default_width'] ?? '80mm'),
             'struk_font_size' => (string) ($strukCfg['font_size'] ?? 'small'),
             'struk_footer' => (string) ($strukCfg['footer_text'] ?? 'Terima kasih atas kunjungan Anda'),
@@ -1301,6 +1320,15 @@ class SettingsRbac extends Component
             'printerForm.printer_wms_doc' => 'nullable|string|max:100',
             'printerForm.printer_slip_gaji' => 'nullable|string|max:100',
             'printerForm.printer_laporan' => 'nullable|string|max:100',
+            'printerForm.retur_label_preset' => 'required|in:33x15,40x20,50x30,58x40,custom',
+            'printerForm.retur_label_width' => 'required|numeric|min:15|max:150',
+            'printerForm.retur_label_height' => 'required|numeric|min:10|max:150',
+            'printerForm.retur_label_copies' => 'required|integer|min:1|max:20',
+            'printerForm.retur_label_auto_print' => 'boolean',
+            'printerForm.retur_label_public_url' => 'required|url|max:255',
+            'printerForm.retur_label_show_customer' => 'boolean',
+            'printerForm.retur_label_show_photos' => 'boolean',
+            'printerForm.retur_label_show_audit' => 'boolean',
         ]);
 
         $config = app(KonfigurasiService::class);
@@ -1330,6 +1358,24 @@ class SettingsRbac extends Component
         ]);
 
         $config->set('label_qr_config', $labelData, 'Ukuran dan margin cetak label QR produk');
+
+        $returLabelData = array_merge($config->getLabelReturConfig(), [
+            'preset' => $this->printerForm['retur_label_preset'],
+            'width' => (float) $this->printerForm['retur_label_width'],
+            'height' => (float) $this->printerForm['retur_label_height'],
+            'margin_top' => (float) ($labelData['margin_top'] ?? 1.0),
+            'margin_bottom' => (float) ($labelData['margin_bottom'] ?? 1.0),
+            'margin_left' => (float) ($labelData['margin_left'] ?? 1.5),
+            'margin_right' => (float) ($labelData['margin_right'] ?? 1.5),
+            'copies' => (int) $this->printerForm['retur_label_copies'],
+            'auto_print' => (bool) $this->printerForm['retur_label_auto_print'],
+            'public_base_url' => rtrim(trim((string) $this->printerForm['retur_label_public_url']), '/'),
+            'show_customer' => (bool) $this->printerForm['retur_label_show_customer'],
+            'show_photos' => (bool) $this->printerForm['retur_label_show_photos'],
+            'show_audit' => (bool) $this->printerForm['retur_label_show_audit'],
+        ]);
+        $config->set('label_retur_config', $returLabelData, 'Pengaturan label stiker barang retur konsumen');
+
         $config->set('struk_config', $strukData, 'Pengaturan default struk transaksi kasir POS');
 
         // [AUDIT] Peta printer per format: struk → A, label → B, dll.

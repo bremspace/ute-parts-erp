@@ -5,11 +5,13 @@ namespace App\Modules\Pos\Models;
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\ReturnPembelian;
 use App\Modules\Wms\Models\Gudang;
+use App\Modules\Wms\Models\Rak;
 use App\Modules\Wms\Models\SkuVariant;
 use App\Modules\Wms\Models\Supplier;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'return_penjualan_id', 'produk_id', 'sku_variant_id', 'jumlah',
@@ -19,10 +21,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'tukar_items_payload', 'selisih_nominal', 'foto_bukti',
     'gudang_id', 'rak_id',
     'satuan', 'konversi',
+    'label_token', 'label_printed_at',
 ])]
 class ReturnPenjualanItem extends Model
 {
     protected $table = 'return_penjualan_item';
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $item): void {
+            if (empty($item->label_token)) {
+                $item->label_token = Str::random(40);
+            }
+        });
+    }
 
     protected $casts = [
         'jumlah' => 'decimal:2',
@@ -35,6 +47,7 @@ class ReturnPenjualanItem extends Model
         'nomor_seri' => 'array',
         'tukar_items_payload' => 'array',
         'foto_bukti' => 'array',
+        'label_printed_at' => 'datetime',
     ];
 
     public function returnPenjualan(): BelongsTo
@@ -69,5 +82,11 @@ class ReturnPenjualanItem extends Model
     public function returnPembelian(): BelongsTo
     {
         return $this->belongsTo(ReturnPembelian::class);
+    }
+
+    /** @return BelongsTo<Rak, $this> */
+    public function rak(): BelongsTo
+    {
+        return $this->belongsTo(Rak::class);
     }
 }

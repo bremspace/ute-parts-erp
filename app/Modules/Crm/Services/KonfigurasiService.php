@@ -742,6 +742,35 @@ class KonfigurasiService
     /**
      * Konfigurasi format cetak Label Pengiriman Ekspedisi (Pesanan Online).
      */
+    /**
+     * Label stiker untuk barang hasil retur konsumen.
+     * QR di label mengarah ke halaman detail publik (bisa dibagikan ke supplier).
+     */
+    public function getLabelReturConfig(): array
+    {
+        $default = [
+            'preset' => '33x15',
+            'width' => 33.0,
+            'height' => 15.0,
+            'margin_top' => 1.0,
+            'margin_bottom' => 1.0,
+            'margin_left' => 1.5,
+            'margin_right' => 1.5,
+            'copies' => 1,
+            'auto_print' => false,
+            'public_base_url' => 'https://uteparts.id',
+            'show_customer' => false,
+            'show_photos' => true,
+            'show_audit' => true,
+            'catatan' => 'BARANG RETUR — TIDAK DIJUAL. Simpan di gudang karantina sampai ada keputusan retur supplier.',
+            'thermal_printer_name' => '',
+        ];
+
+        $cfg = $this->get('label_retur_config');
+
+        return is_array($cfg) ? array_merge($default, $cfg) : $default;
+    }
+
     public function getLabelPengirimanConfig(): array
     {
         $default = [
