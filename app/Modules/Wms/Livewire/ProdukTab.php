@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -56,6 +57,15 @@ class ProdukTab extends Component
 
     // Produk tab filters
     public string $produkSearch = '';
+
+    /** Scan barcode master produk: renderless, refresh dijadwalkan browser. */
+    #[Renderless]
+    public function scanBarcodeDirect(string $code): void
+    {
+        $this->produkSearch = trim($code);
+        $this->dispatch('wms-scan-selesai');
+        $this->dispatch('wms-scan-berhasil');
+    }
 
     public ?int $filterKategoriId = null;
 

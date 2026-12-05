@@ -93,7 +93,11 @@
     }
 @endphp
 
-<div x-data="{
+<div
+    data-no-scan-beep
+    @wms-scan-selesai.window="clearTimeout(window.__wmsRefreshTimer); window.__wmsRefreshTimer = setTimeout(() => $wire.$refresh(), 250)"
+    @wms-scan-berhasil.window="(() => { const el = document.querySelector('[data-barcode-input]'); if (el) { el.value = ''; el.focus(); } })()"
+    x-data="{
         wmsViewMode: localStorage.getItem('ute-wms-view-mode') || 'table',
         setWmsView(mode) {
             this.wmsViewMode = mode;
@@ -118,7 +122,8 @@
             <div class="space-y-2 sticky top-0 z-30 -mt-2.5 sm:-mt-4 lg:-mt-6 -mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6 pt-1.5 pb-1.5 bg-[var(--up-bg-root)] border-b border-[var(--up-border-subtle)] shadow-lg shadow-black/20 before:content-[''] before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-[var(--up-bg-root)]">
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                     <div class="flex-1 min-w-0">
-                        <x-prism.barcode-scan-input placeholder="Cari produk: nama, brand, model, SKU, barcode..." model="produkSearch" title="Scan Barcode Master Produk" />
+                        <x-prism.barcode-scan-input placeholder="Cari produk: nama, brand, model, SKU, barcode..." model="produkSearch" title="Scan Barcode Master Produk"
+    @keydown.enter.prevent="$wire.scanBarcodeDirect($refs.barcodeInput.value.trim()).finally(() => { $refs.barcodeInput.value = ''; $refs.barcodeInput.focus(); })" />
                     </div>
                     <div class="flex items-center gap-2 flex-wrap shrink-0">
                         <!-- Export (semua / terpilih) — dipindah dari header WMS -->
