@@ -33,7 +33,7 @@ class RbacBootstrapService
             'servis.view', 'servis.create', 'servis.update-status', 'servis.payment', 'servis.input-sparepart', 'servis.approve-estimasi', 'servis.override-status', 'servis.manage',
 
             // CRM
-            'crm.view', 'crm.create', 'crm.edit', 'crm.delete', 'crm.broadcast',
+            'crm.view', 'crm.create', 'crm.edit', 'crm.delete', 'crm.broadcast', 'crm.approval-settings',
 
             // VOUCHER & PROMO
             'voucher.view', 'voucher.create', 'voucher.edit', 'voucher.delete', 'voucher.approve',

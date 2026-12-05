@@ -367,9 +367,10 @@ class PelangganService
             ->orderBy('min_belanja_12bulan')
             ->first();
 
-        $tierMembershipId = $isMandiri
-            ? null
-            : (array_key_exists('tier_membership_id', $validated) ? $validated['tier_membership_id'] : $tierTerendah?->id);
+        // Member hasil registrasi mandiri tetap mendapat tier dasar (terendah aktif).
+        $tierMembershipId = array_key_exists('tier_membership_id', $validated)
+            ? $validated['tier_membership_id']
+            : $tierTerendah?->id;
 
         $isReseller = $isMandiri ? false : (bool) ($validated['is_reseller'] ?? false);
         $tipeKonsumen = $isMandiri ? 'retail' : ($validated['tipe_konsumen'] ?? ($isReseller ? 'reseller' : 'retail'));
@@ -436,19 +437,31 @@ class PelangganService
             return $pelanggan->load('tierMembership');
         }
 
-        $approvalRequest = $approvalService->ajukan(
-            'member',
-            $pelanggan->id,
-            $effectiveCabang,
-            [
-                'amount' => 0,
-                'nama' => $pelanggan->nama,
-                'telepon' => $pelanggan->telepon,
-                'tipe_konsumen' => $tipeKonsumen,
-                'keterangan' => 'Pendaftaran Member/Konsumen Baru ('.ucfirst($tipeKonsumen).')',
-            ],
-            $pemohon
-        );
+        $autoApproveMandiri = $isMandiri
+            && (bool) app(KonfigurasiService::class)->get('member_auto_approve', false);
+        if ($autoApproveMandiri) {
+            $pelanggan->update([
+                'status' => 'aktif',
+                'approved_at' => now(),
+                'approved_by' => $pemohon,
+                'tier_membership_id' => $tierMembershipId,
+            ]);
+            $approvalRequest = null;
+        } else {
+            $approvalRequest = $approvalService->ajukan(
+                'member',
+                $pelanggan->id,
+                $effectiveCabang,
+                [
+                    'amount' => 0,
+                    'nama' => $pelanggan->nama,
+                    'telepon' => $pelanggan->telepon,
+                    'tipe_konsumen' => $tipeKonsumen,
+                    'keterangan' => 'Pendaftaran Member/Konsumen Baru ('.ucfirst($tipeKonsumen).')',
+                ],
+                $pemohon
+            );
+        }
 
         if (! $approvalRequest) {
             // Bila tidak ada approval rule aktif untuk entity 'member', aktifkan akun member langsung

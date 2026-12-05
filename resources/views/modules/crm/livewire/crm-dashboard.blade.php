@@ -65,6 +65,23 @@
             </div>
         </div>
 
+        @can('crm.approval-settings')
+            <div class="p-3.5 rounded-2xl bg-white/[0.02] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="text-xs font-bold text-white">Pengaturan Registrasi Member</div>
+                    <p class="text-[11px] text-ink-400 mt-0.5">Registrasi mandiri otomatis disetujui dengan tier retail dasar, atau tetap menunggu approval admin.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="flex items-center gap-2 text-xs text-ink-300 cursor-pointer select-none">
+                        <input type="checkbox" wire:model="memberAutoApprove" class="accent-up-primary w-4 h-4 rounded cursor-pointer" />
+                        <span>Setujui otomatis</span>
+                    </label>
+                    <button type="button" wire:click="simpanPengaturanRegistrasi"
+                        class="px-3 py-2 rounded-xl bg-up-primary hover:bg-up-primary/90 text-white text-xs font-bold cursor-pointer">Simpan</button>
+                </div>
+            </div>
+        @endcan
+
         <!-- Tabel Pelanggan (Dual-Mode Desktop & Mobile Cards) -->
         <x-prism.data-table :headers="['Pelanggan', 'Telepon / Kontak', 'Tier Membership', 'Total Belanja 12 Bln', 'Poin Loyalty', 'Tipe Konsumen', 'Aksi']">
             @forelse($customers as $c)
@@ -152,7 +169,7 @@
                                 @endcan
 
                                 @if(!empty($c->telepon))
-                                    <button type="button" @click="open=false" wire:click="kirimDataWa({{ $c->id }})" wire:loading.attr="disabled"
+                                    <button type="button" @click="open=false" wire:click="bukaKirimWaModal({{ $c->id }})" wire:loading.attr="disabled"
                                             class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-emerald-500/15 text-emerald-300 font-semibold text-[11px] cursor-pointer">Kirim data via WA</button>
                                 @endif
 
@@ -256,7 +273,7 @@
                             @if(!empty($c->telepon))
                             <button
                                 type="button"
-                                wire:click="kirimDataWa({{ $c->id }})"
+                                wire:click="bukaKirimWaModal({{ $c->id }})"
                                 wire:loading.attr="disabled"
                                 class="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition text-xs cursor-pointer active:scale-95"
                                 title="Kirim data member via WA (gateway cloud)"
@@ -1653,6 +1670,39 @@
                 <div class="flex gap-3 pt-4 border-t border-white/5 mt-5">
                     <button type="button" wire:click="$set('showEditPelangganModal', false)" class="flex-1 py-3 rounded-xl bg-white/5 text-ink-300 font-semibold text-xs cursor-pointer min-h-[44px]">Batal</button>
                     <button type="button" wire:click="simpanEditPelanggan" class="flex-1 py-3 rounded-xl bg-up-primary hover:bg-up-primary/90 text-white font-bold text-xs cursor-pointer min-h-[44px]">Simpan Perubahan</button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if($showKirimWaModal)
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+            <div class="w-full max-w-lg glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl relative max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+                    <div>
+                        <h3 class="text-base font-bold text-white">Kirim Data Member via WA</h3>
+                        <p class="text-[11px] text-ink-400 mt-0.5">Isi kata sandi bila ingin ikut dikirim. Template bisa diubah di Pengaturan → WhatsApp Gateway.</p>
+                    </div>
+                    <button wire:click="$set('showKirimWaModal', false)" class="w-8 h-8 rounded-full bg-white/5 text-ink-400 hover:text-white flex items-center justify-center cursor-pointer">✕</button>
+                </div>
+
+                <div class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Kata Sandi (opsional)</label>
+                        <input type="text" wire:model="kirimWaForm.password" placeholder="Kosongkan bila tidak ingin dikirim"
+                            class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" />
+                        <p class="text-[10px] text-up-amber mt-1">Kata sandi akan terkirim apa adanya lewat WhatsApp. Pastikan nomor penerima benar.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Catatan Tambahan (opsional)</label>
+                        <textarea wire:model="kirimWaForm.catatan" rows="2" placeholder="Contoh: Selamat bergabung..."
+                            class="w-full px-3 py-2.5 rounded-xl glass-input text-xs"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 pt-4 border-t border-white/5 mt-5">
+                    <button type="button" wire:click="$set('showKirimWaModal', false)" class="flex-1 py-3 rounded-xl bg-white/5 text-ink-300 font-semibold text-xs cursor-pointer">Batal</button>
+                    <button type="button" wire:click="kirimDataWa" class="flex-1 py-3 rounded-xl bg-up-primary hover:bg-up-primary/90 text-white font-bold text-xs cursor-pointer">Kirim via WA</button>
                 </div>
             </div>
         </div>
