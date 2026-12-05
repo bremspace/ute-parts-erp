@@ -4,6 +4,7 @@ namespace App\Modules\Crm\Livewire;
 
 use App\Models\Kontak;
 use App\Modules\Crm\Services\PelangganService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
@@ -104,7 +105,11 @@ class KontakPage extends Component
         return view('modules.crm.livewire.kontak', [
             'kontaks' => (clone $query)->limit(200)->get(),
             'grupList' => Kontak::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))
-                ->whereNotNull('grup')->distinct()->orderBy('grup')->pluck('grup'),
+                ->whereNotNull('grup')->where('grup', '!=', '')
+                ->select('grup', DB::raw('MAX(created_at) as terakhir_dipakai'))
+                ->groupBy('grup')
+                ->orderByDesc('terakhir_dipakai')
+                ->pluck('grup'),
         ])->layout('layouts.backoffice', ['header' => 'Buku Kontak']);
     }
 }
