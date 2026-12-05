@@ -185,7 +185,14 @@
                                 <td class="py-2.5 px-2">{{ $d->supplier?->nama ?: '-' }}</td>
                                 <td class="py-2.5 px-2 font-mono">{{ $d->rak?->nama ?: '-' }}</td>
                                 <td class="py-2.5 px-2 text-ink-300">{{ $d->tujuan ?: '-' }}</td>
-                                <td class="py-2.5 px-2 text-ink-400">{{ $d->catatan ?: '-' }}</td>
+                                <td class="py-2.5 px-2">
+                                    @if($header->status === 'draft')
+                                        <input type="text" value="{{ $d->catatan }}" wire:change="updateCatatan({{ $d->id }}, $event.target.value)"
+                                            placeholder="Isi catatan..." class="w-full min-w-[140px] px-2 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[11px] text-ink-300 outline-none focus:border-up-primary" />
+                                    @else
+                                        <span class="text-ink-400">{{ $d->catatan ?: '-' }}</span>
+                                    @endif
+                                </td>
                                 <td class="py-2.5 px-2">{{ $d->user?->name ?: '-' }}</td>
                                 @if($header->status === 'draft')
                                     <td class="py-2.5 px-2 text-right catat-barang-no-print">

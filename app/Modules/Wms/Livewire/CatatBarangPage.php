@@ -204,6 +204,23 @@ class CatatBarangPage extends Component
         $header->details()->where('id', $id)->delete();
     }
 
+    public function updateCatatan(int $id, string $nilai): void
+    {
+        $header = $this->header();
+        if (! $header || $header->status === 'selesai') {
+            return;
+        }
+
+        $nilai = trim($nilai);
+        if (strlen($nilai) > 500) {
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Catatan maksimal 500 karakter.']);
+
+            return;
+        }
+
+        $header->details()->where('id', $id)->update(['catatan' => $nilai !== '' ? $nilai : null]);
+    }
+
     public function hapusHeader(int $id): void
     {
         if (! function_exists('isSuperAdminOrOwner') || ! isSuperAdminOrOwner()) {
