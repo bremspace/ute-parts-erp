@@ -360,6 +360,20 @@ Pencegahan yang sudah aktif: TTL kunci scheduler 10 menit, pembersihan kunci oto
 
 ---
 
+### 7.6 Backfill Tabel yang Baru Dicentang
+
+Baris yang dibuat **sebelum** sebuah tabel dicentang di Pengaturan → Integrasi → Hybrid Sync tidak melewati observer, sehingga tidak punya `sync_uuid` dan tidak pernah masuk outbox. Data itu tetap tertinggal di client walau sync sudah aktif.
+
+Saat pengguna mencentang tabel baru di UI, sistem otomatis menjalankan `SyncBackfillTablesJob` untuk mengirim baris lama tersebut ke cloud. Untuk backfill manual:
+
+```bash
+php artisan sync:backfill --table=return_penjualan --table=return_penjualan_item
+```
+
+Tanpa `--table`, semua tabel dua arah dipindai. Hanya baris dengan `sync_uuid = NULL` dan belum punya event di outbox yang dikirim. Proses ini hanya menyalin record — tidak menjalankan ulang logika bisnis, jadi tidak membuat jurnal dobel.
+
+---
+
 ## 8. Panduan Mengatasi Masalah (*Incident Runbook*)
 
 ### Skenario A: HTTP 401 "Tanda tangan tidak valid"

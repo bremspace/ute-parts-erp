@@ -28,6 +28,7 @@ use App\Modules\Rbac\Services\NetworkManagementService;
 use App\Modules\Reseller\Models\SkemaKomisi;
 use App\Modules\Servis\Models\JenisServis;
 use App\Modules\Sync\BackofficeSyncRegistry;
+use App\Modules\Sync\Jobs\SyncBackfillTablesJob;
 use App\Modules\Sync\Providers\SyncServiceProvider;
 use App\Modules\Sync\Services\HybridSyncOutboxService;
 use App\Modules\Sync\Services\SyncBootstrapService;
@@ -2401,6 +2402,17 @@ class SettingsRbac extends Component
             'pull_interval_seconds' => $syncPullInterval,
             'bidirectional_tables' => $syncBidirectionalTables,
         ], 'Konfigurasi Asymmetric Hybrid Sync');
+
+        // Tabel yang baru dicentang mungkin sudah punya baris lama yang tidak
+        // pernah lewat observer. Backfill otomatis agar tidak ada data yang
+        // tertinggal di client saja (kasus retur sebelum tabel diaktifkan).
+        $previousTables = is_array($existingSync['bidirectional_tables'] ?? null)
+            ? array_map('strval', $existingSync['bidirectional_tables'])
+            : [];
+        $newlyEnabled = array_values(array_diff($syncBidirectionalTables, $previousTables));
+        if ($newlyEnabled !== [] && $syncEnabled && $syncRole === 'primary_store' && $syncRemoteUrl !== '') {
+            SyncBackfillTablesJob::dispatch($newlyEnabled);
+        }
 
         // 6. Host gambar khusus (img.uteparts.id)
         $imageEnabled = (bool) ($this->integrasiForm['image_host_enabled'] ?? false);
