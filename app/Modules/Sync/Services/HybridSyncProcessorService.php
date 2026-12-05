@@ -1208,13 +1208,27 @@ class HybridSyncProcessorService
 
         $pelanggan->fill([
             'nama' => $payload['nama'] ?? $pelanggan->nama ?? 'Pelanggan',
+            'nama_toko' => $payload['nama_toko'] ?? $pelanggan->nama_toko,
+            'kode_member' => $payload['kode_member'] ?? $pelanggan->kode_member,
             'username' => $payload['username'] ?? $pelanggan->username,
             'telepon' => ! empty($payload['telepon'])
                 ? NomorTeleponIndonesia::standar($payload['telepon'])
                 : $pelanggan->telepon,
             'email' => $payload['email'] ?? $pelanggan->email,
             'avatar' => $payload['avatar'] ?? $pelanggan->avatar,
+            'no_identitas' => $payload['no_identitas'] ?? $pelanggan->no_identitas,
+            'jenis_identitas' => $payload['jenis_identitas'] ?? $pelanggan->jenis_identitas,
+            'foto_identitas' => $payload['foto_identitas'] ?? $pelanggan->foto_identitas,
+            'foto_selfie' => $payload['foto_selfie'] ?? $pelanggan->foto_selfie,
             'alamat' => $payload['alamat'] ?? $pelanggan->alamat,
+            'provinsi' => $payload['provinsi'] ?? $pelanggan->provinsi,
+            'kota' => $payload['kota'] ?? $pelanggan->kota,
+            'kecamatan' => $payload['kecamatan'] ?? $pelanggan->kecamatan,
+            'kode_pos' => $payload['kode_pos'] ?? $pelanggan->kode_pos,
+            'latitude' => $payload['latitude'] ?? $pelanggan->latitude,
+            'longitude' => $payload['longitude'] ?? $pelanggan->longitude,
+            'tempat_lahir' => $payload['tempat_lahir'] ?? $pelanggan->tempat_lahir,
+            'jenis_kelamin' => $payload['jenis_kelamin'] ?? $pelanggan->jenis_kelamin,
             'tanggal_lahir' => $payload['tanggal_lahir'] ?? $pelanggan->tanggal_lahir,
             'tier_membership_id' => $tierId ?? $pelanggan->tier_membership_id,
             'is_reseller' => $payload['is_reseller'] ?? $pelanggan->is_reseller ?? false,

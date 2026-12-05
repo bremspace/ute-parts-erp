@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -327,15 +328,10 @@ class PelangganService
         $prefix = strtoupper(trim((string) app(KonfigurasiService::class)->get('member_id_prefix', 'UTE')));
         $prefix = preg_replace('/[^A-Z0-9]/', '', $prefix) ?: 'UTE';
 
-        $last = Pelanggan::query()
-            ->where('kode_member', 'like', $prefix.'%')
-            ->orderByDesc('kode_member')
-            ->value('kode_member');
-        $next = $last ? ((int) preg_replace('/\D/', '', (string) $last) + 1) : 1;
-
+        // Suffix dari UUID: aman terhadap tabrakan antar node cloud/client.
         do {
-            $kode = $prefix.'-'.str_pad((string) $next, 6, '0', STR_PAD_LEFT);
-            $next++;
+            $uuid = (string) Str::uuid();
+            $kode = $prefix.'-'.strtoupper(substr(str_replace('-', '', $uuid), 0, 6));
         } while (Pelanggan::query()->where('kode_member', $kode)->exists());
 
         return $kode;
