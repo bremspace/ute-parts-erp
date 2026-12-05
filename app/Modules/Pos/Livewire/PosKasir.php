@@ -1466,6 +1466,7 @@ class PosKasir extends Component
         $this->search = $code;
         if ($result['found']) {
             $this->scanEnter();
+            $this->dispatch('pos-scan-berhasil');
         }
         $this->dispatch('pos-scan-selesai');
     }
@@ -4102,8 +4103,11 @@ class PosKasir extends Component
             ]);
 
         $filters = [
-            'search' => $this->search,
-            'auto_relevance' => ! empty($this->search),
+            // Pencarian ditangani manual di bawah, pakai kriteria sama seperti
+            // WMS master produk (frasa utuh + barcode/SKU exact), bukan OR
+            // per-kata SmartSearch yang mudah "nyasar".
+            'search' => '',
+            'auto_relevance' => false,
             'kategori_id' => $this->visibleFilters['kategori'] ? $this->filterKategoriId : null,
             'brand_id' => $this->visibleFilters['brand'] ? $this->filterBrandId : null,
             'kualitas_id' => $this->visibleFilters['kualitas'] ? $this->filterKualitasId : null,
@@ -4121,11 +4125,34 @@ class PosKasir extends Component
 
         $productsQuery->filterKatalog($filters);
 
-        // Urutan "stok + terlaris" meng-agregasi seluruh katalog & transaksi
-        // pada SETIAP render (~100ms di cloud dengan ribuan SKU). POS butuh
-        // responsif; katalog cukup diurutkan by ID. Pencarian nama tetap
-        // memakai ranking relevansi dari SmartSearchService.
-        if (empty($this->search)) {
+        if (trim($this->search) !== '') {
+            $term = preg_replace('/\s+/', ' ', trim($this->search));
+            $productsQuery->where(function ($q) use ($term) {
+                $q->whereRaw("REPLACE(produk.nama, '  ', ' ') LIKE ?", ["%{$term}%"])
+                    ->orWhere('produk.nama', 'like', "%{$term}%")
+                    ->orWhere('produk.brand_kompatibel', 'like', "%{$term}%")
+                    ->orWhere('produk.model_kompatibel', 'like', "%{$term}%")
+                    ->orWhere('produk.barcode', '=', $term)
+                    ->orWhere('produk.barcode_alt', 'like', "%{$term}%")
+                    ->orWhereExists(function ($ex) use ($term) {
+                        $ex->select(DB::raw(1))
+                            ->from('produk_barcodes')
+                            ->whereColumn('produk_barcodes.produk_id', 'produk.id')
+                            ->where('produk_barcodes.barcode', '=', $term);
+                    })
+                    ->orWhereIn('produk.id', SkuVariant::query()
+                        ->where('is_active', true)
+                        ->where(function ($sq) use ($term) {
+                            $sq->where('barcode', '=', $term)->orWhere('sku', '=', $term);
+                        })
+                        ->select('produk_id'))
+                    ->orWhereHas('supplier', fn ($sq) => $sq->where('nama', 'like', "%{$term}%"));
+            });
+            $productsQuery->urutkanRelevansi($this->search);
+        } else {
+            // Urutan "stok + terlaris" meng-agregasi seluruh katalog & transaksi
+            // pada SETIAP render (~100ms di cloud dengan ribuan SKU). POS butuh
+            // responsif; katalog cukup diurutkan by ID.
             $productsQuery->orderBy('produk.id');
         }
 

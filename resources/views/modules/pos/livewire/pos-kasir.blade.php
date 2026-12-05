@@ -385,7 +385,7 @@
                     placeholder="Scan Barcode / ketik nama barang (F2 / Kamera)..."
                     model="search"
                     binding="blur"
-                    @keydown.enter.prevent="clearTimeout(window.__posSuggestTimer); searchOpen = false; $wire.scanAtauCari($refs.barcodeInput.value.trim()).finally(() => { $refs.barcodeInput.value = ''; $refs.barcodeInput.focus(); })"
+                    @keydown.enter.prevent="clearTimeout(window.__posSuggestTimer); $wire.scanAtauCari($refs.barcodeInput.value.trim()); setTimeout(() => { const el = document.querySelector('[data-barcode-input]'); if (el && el.value.trim() !== '') searchOpen = true; }, 400)"
                     :continuous="true"
                     title="Kamera Scanner Barcode Kasir"
                     @input="(() => { clearTimeout(window.__posSuggestTimer); const v = $refs.barcodeInput.value; if (v.length >= 1) { window.__posSuggestTimer = setTimeout(() => searchOpen = true, 90); } else { searchOpen = false; } })()"
