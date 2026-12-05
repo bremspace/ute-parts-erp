@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
 </head>
 <body class="bg-[#F8FAFC] text-ink-900 font-sans antialiased min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden selection:bg-up-primary selection:text-white">
     <div class="w-full max-w-md relative z-10">
@@ -104,7 +105,7 @@
                         provinsiId: '', kotaId: '', kecamatanId: '',
                         namaProvinsi: '', namaKota: '', namaKecamatan: '',
                         provinsiList: [], kotaList: [], kecamatanList: [],
-                        lat: '', lon: '',
+                        lat: '', lon: '', autoSource: '',
                         init() {
                             fetch('/api/wilayah/provinsi').then(r => r.json()).then(j => { if (j.success) this.provinsiList = j.data; });
                         },
@@ -112,25 +113,37 @@
                             this.provinsiId = e.target.value;
                             this.namaProvinsi = e.target.selectedOptions[0]?.textContent || '';
                             this.kotaId = ''; this.kecamatanId = ''; this.namaKota = ''; this.namaKecamatan = '';
-                            this.kotaList = []; this.kecamatanList = [];
+                            this.kotaList = []; this.kecamatanList = []; this.autoSource = '';
                             if (this.provinsiId) fetch('/api/wilayah/kabupaten?provinsi_id=' + this.provinsiId).then(r => r.json()).then(j => { if (j.success) this.kotaList = j.data; });
                         },
                         onKota(e) {
                             this.kotaId = e.target.value;
                             this.namaKota = e.target.selectedOptions[0]?.textContent || '';
-                            this.kecamatanId = ''; this.namaKecamatan = ''; this.kecamatanList = [];
+                            this.kecamatanId = ''; this.namaKecamatan = ''; this.kecamatanList = []; this.autoSource = '';
                             if (this.kotaId) fetch('/api/wilayah/kecamatan?kota_id=' + this.kotaId).then(r => r.json()).then(j => { if (j.success) this.kecamatanList = j.data; });
                         },
                         onKecamatan(e) {
                             this.kecamatanId = e.target.value;
                             this.namaKecamatan = e.target.selectedOptions[0]?.textContent || '';
+                            this.autoSource = '';
                         },
-                        apply(d) {
+                        apply(d, source) {
+                            this.autoSource = source || '';
                             this.provinsiId = d.provinsi_id || ''; this.kotaId = d.kota_id || ''; this.kecamatanId = d.kecamatan_id || '';
                             this.namaProvinsi = d.provinsi || ''; this.namaKota = d.kota || ''; this.namaKecamatan = d.kecamatan || '';
                             this.lat = d.lat || ''; this.lon = d.lon || '';
+                            if (this.$refs.provinsiSelect) this.$refs.provinsiSelect.value = this.provinsiId;
                             if (this.provinsiId) fetch('/api/wilayah/kabupaten?provinsi_id=' + this.provinsiId).then(r => r.json()).then(j => {
-                                if (j.success) { this.kotaList = j.data; if (this.kotaId) fetch('/api/wilayah/kecamatan?kota_id=' + this.kotaId).then(r2 => r2.json()).then(k => { if (k.success) this.kecamatanList = k.data; }); }
+                                if (j.success) {
+                                    this.kotaList = j.data;
+                                    this.$nextTick(() => { if (this.$refs.kotaSelect) this.$refs.kotaSelect.value = this.kotaId; });
+                                    if (this.kotaId) fetch('/api/wilayah/kecamatan?kota_id=' + this.kotaId).then(r2 => r2.json()).then(k => {
+                                        if (k.success) {
+                                            this.kecamatanList = k.data;
+                                            this.$nextTick(() => { if (this.$refs.kecamatanSelect) this.$refs.kecamatanSelect.value = this.kecamatanId; });
+                                        }
+                                    });
+                                }
                             });
                             if (!this.$refs.alamat.value && d.kelurahan) this.$refs.alamat.value = 'Kel. ' + d.kelurahan + ', Kec. ' + this.namaKecamatan;
                         },
@@ -139,14 +152,14 @@
                             if (!kode) { alert('Isi kode pos terlebih dahulu.'); return; }
                             const j = await fetch('/api/wilayah/kode-pos?kode_pos=' + encodeURIComponent(kode)).then(r => r.json());
                             if (!j.success) { alert(j.message || 'Kode pos tidak ditemukan.'); return; }
-                            this.apply(j.data);
+                            this.apply(j.data, 'kode pos ' + kode);
                         },
                         deteksi() {
                             if (!navigator.geolocation) { alert('Browser tidak mendukung deteksi lokasi.'); return; }
                             navigator.geolocation.getCurrentPosition(async p => {
                                 const j = await fetch('/api/wilayah/terdekat?lat=' + p.coords.latitude + '&lon=' + p.coords.longitude).then(r => r.json());
                                 if (!j.success) { alert(j.message || 'Wilayah tidak ditemukan.'); return; }
-                                this.apply(j.data);
+                                this.apply(j.data, 'deteksi lokasi');
                                 this.lat = p.coords.latitude.toFixed(7); this.lon = p.coords.longitude.toFixed(7);
                             }, () => alert('Izin lokasi ditolak. Isi alamat manual.'), { enableHighAccuracy: true, timeout: 15000 });
                         },
@@ -220,29 +233,56 @@
                         </div>
 
                         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                            <div class="text-[11px] font-bold uppercase tracking-wider text-up-primary">Alamat Lengkap *</div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <select x-on:change="onProvinsi($event)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm">
-                                    <option value="">Pilih Provinsi *</option>
-                                    <template x-for="p in provinsiList" :key="p.id"><option :value="p.id" x-text="p.nama"></option></template>
-                                </select>
-                                <select x-on:change="onKota($event)" :disabled="!provinsiId" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm disabled:opacity-50">
-                                    <option value="">Pilih Kota / Kabupaten *</option>
-                                    <template x-for="k in kotaList" :key="k.id"><option :value="k.id" x-text="k.nama"></option></template>
-                                </select>
-                                <select x-on:change="onKecamatan($event)" :disabled="!kotaId" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm disabled:opacity-50">
-                                    <option value="">Pilih Kecamatan *</option>
-                                    <template x-for="d in kecamatanList" :key="d.id"><option :value="d.id" x-text="d.nama"></option></template>
-                                </select>
-                                <div class="flex gap-2 items-center">
-                                    <input x-ref="kodePos" type="text" name="kode_pos" value="{{ old('kode_pos') }}" placeholder="Kode pos (opsional)"
-                                        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-mono" />
-                                    <button type="button" x-on:click="byKodePos()" class="shrink-0 px-2.5 py-2.5 rounded-xl border border-slate-200 text-[11px] font-semibold text-up-primary">Isi otomatis</button>
-                                </div>
-                                <textarea x-ref="alamat" name="alamat" rows="2" required placeholder="Detail alamat, nomor rumah, patokan... *"
-                                    class="sm:col-span-2 w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm">{{ old('alamat') }}</textarea>
+                            <div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-up-primary">Alamat Lengkap *</div>
+                                <p class="text-[11px] text-slate-500 mt-1">Pilih dropdown manual, atau pakai salah satu tombol isi otomatis di bawah.</p>
+                                <p class="mt-1.5 text-[11px] font-semibold text-emerald-700" x-show="autoSource" x-text="'✓ Terisi otomatis dari: ' + autoSource"></p>
                             </div>
-                            <button type="button" x-on:click="deteksi()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600">📍 Deteksi Alamat dari Lokasi (opsional)</button>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-[10px] font-semibold text-slate-500 mb-1">Provinsi *</label>
+                                    <select x-ref="provinsiSelect" x-on:change="onProvinsi($event)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm">
+                                        <option value="">Pilih Provinsi</option>
+                                        <template x-for="p in provinsiList" :key="p.id"><option :value="p.id" x-text="p.nama"></option></template>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-semibold text-slate-500 mb-1">Kota / Kabupaten *</label>
+                                    <select x-ref="kotaSelect" x-on:change="onKota($event)" :disabled="!provinsiId" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm disabled:opacity-50">
+                                        <option value="">Pilih Kota / Kabupaten</option>
+                                        <template x-for="k in kotaList" :key="k.id"><option :value="k.id" x-text="k.nama"></option></template>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-semibold text-slate-500 mb-1">Kecamatan *</label>
+                                    <select x-ref="kecamatanSelect" x-on:change="onKecamatan($event)" :disabled="!kotaId" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm disabled:opacity-50">
+                                        <option value="">Pilih Kecamatan</option>
+                                        <template x-for="d in kecamatanList" :key="d.id"><option :value="d.id" x-text="d.nama"></option></template>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="p-2.5 rounded-lg border border-slate-200 bg-white space-y-1.5">
+                                <div class="text-[10px] font-bold uppercase tracking-wide text-up-primary">Opsi A — Isi otomatis dari Kode Pos</div>
+                                <div class="flex gap-2 items-center">
+                                    <input x-ref="kodePos" type="text" name="kode_pos" value="{{ old('kode_pos') }}" placeholder="Masukkan kode pos, lalu tekan tombol"
+                                        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-mono" />
+                                    <button type="button" x-on:click="byKodePos()" class="shrink-0 px-3 py-2.5 rounded-xl bg-up-primary text-white text-[11px] font-bold">Isi dari Kode Pos</button>
+                                </div>
+                            </div>
+
+                            <div class="p-2.5 rounded-lg border border-slate-200 bg-white space-y-1.5">
+                                <div class="text-[10px] font-bold uppercase tracking-wide text-up-primary">Opsi B — Isi otomatis dari Lokasi HP</div>
+                                <button type="button" x-on:click="deteksi()" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">📍 Deteksi Lokasi Saya</button>
+                                <p class="text-[10px] text-slate-400">Browser akan meminta izin lokasi. Koordinat tersimpan bersama alamat.</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-1">Detail Alamat (nomor rumah, patokan) *</label>
+                                <textarea x-ref="alamat" name="alamat" rows="2" required placeholder="Detail alamat, nomor rumah, patokan..."
+                                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm">{{ old('alamat') }}</textarea>
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -323,5 +363,6 @@
             <a href="{{ route('shop') }}" class="hover:text-up-primary inline-block py-2">← Kembali ke katalog</a>
         </p>
     </div>
+    @livewireScripts
 </body>
 </html>
