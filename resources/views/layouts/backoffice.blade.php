@@ -701,17 +701,28 @@
                 </div>
                 @endif
 
-                <div x-data="{ open: {{ request()->is('app/catat-barang*') || request()->is('app/kontak*') ? 'true' : 'false' }} }">
-                    <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-ink-500 dark:text-ink-300 hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer">
-                        <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span>Fitur tambahan</span>
-                        <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-90': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                @php
+                    $fiturSubLinkClass = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors';
+                    $fiturSubLinkIdle = 'text-ink-400 hover:text-ink-900 hover:bg-black/5 dark:hover:text-white dark:hover:bg-white/5';
+                    $fiturSubLinkActive = 'bg-up-primary text-white font-semibold';
+                @endphp
+                <div class="sidebar-group">
+                    <button
+                        type="button"
+                        @click="toggleDropdown('fitur-tambahan')"
+                        class="sidebar-nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-[transform,background-color,color] duration-150 cursor-pointer active:scale-[0.98] {{ request()->is('app/kontak*', 'app/catat-barang*') ? 'bg-up-primary/15 text-up-primary border border-up-primary/30 dark:bg-up-primary/20 dark:text-white' : 'text-ink-400 hover:text-ink-900 hover:bg-black/5 dark:hover:text-white dark:hover:bg-white/5' }}"
+                        title="Fitur tambahan"
+                    >
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                        <span class="sidebar-label">Fitur tambahan</span>
+                        <svg class="sidebar-chevron ml-auto w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': isDropdownOpen('fitur-tambahan') }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                     </button>
-                    <div x-show="open" x-collapse class="ml-3 pl-3 border-l border-black/10 dark:border-white/10 space-y-0.5">
+                    <div x-show="isDropdownOpen('fitur-tambahan')" x-collapse class="sidebar-submenu ml-4 pl-3.5 my-1 space-y-1 border-l border-black/10 dark:border-white/10">
                         @can('crm.view')
-                            <a href="/app/kontak" class="{{ $subLinkClass }} {{ request()->is('app/kontak*') ? $subLinkActive : $subLinkIdle }}">Kontak</a>
+                            <a href="/app/kontak" class="{{ $fiturSubLinkClass }} {{ request()->is('app/kontak*') ? $fiturSubLinkActive : $fiturSubLinkIdle }}">Kontak</a>
                         @endcan
                         @can('wms.view')
-                            <a href="/app/catat-barang" class="{{ $subLinkClass }} {{ request()->is('app/catat-barang*') ? $subLinkActive : $subLinkIdle }}">Catat Barang</a>
+                            <a href="/app/catat-barang" class="{{ $fiturSubLinkClass }} {{ request()->is('app/catat-barang*') ? $fiturSubLinkActive : $fiturSubLinkIdle }}">Catat Barang</a>
                         @endcan
                     </div>
                 </div>
