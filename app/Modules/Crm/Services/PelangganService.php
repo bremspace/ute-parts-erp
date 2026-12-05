@@ -367,10 +367,18 @@ class PelangganService
             ->orderBy('min_belanja_12bulan')
             ->first();
 
-        // Member hasil registrasi mandiri tetap mendapat tier dasar (terendah aktif).
+        // Tier dasar registrasi mandiri: Basic (bsc) bila ada, else tier aktif terendah.
+        $kodeTierDasar = strtolower((string) app(KonfigurasiService::class)->get('member_default_tier_kode', 'bsc'));
+        $tierDasar = TierMembership::where('is_active', true)
+            ->where(function ($q) use ($kodeTierDasar): void {
+                $q->whereRaw('LOWER(kode) = ?', [$kodeTierDasar])
+                    ->orWhereRaw('LOWER(nama) = ?', [$kodeTierDasar]);
+            })
+            ->first() ?? $tierTerendah;
+
         $tierMembershipId = array_key_exists('tier_membership_id', $validated)
             ? $validated['tier_membership_id']
-            : $tierTerendah?->id;
+            : $tierDasar?->id;
 
         $isReseller = $isMandiri ? false : (bool) ($validated['is_reseller'] ?? false);
         $tipeKonsumen = $isMandiri ? 'retail' : ($validated['tipe_konsumen'] ?? ($isReseller ? 'reseller' : 'retail'));
@@ -387,6 +395,16 @@ class PelangganService
 
         $effectiveCabang = $cabangId ?? session('cabang_id');
 
+        $approvalService = app(ApprovalService::class);
+        $pemohon = $requestedBy ?? auth()->id() ?? ApprovalService::pemohon();
+        if (! $pemohon) {
+            $pemohon = User::query()->orderBy('id')->value('id');
+        }
+        $autoApproveMandiri = $isMandiri
+            && (bool) app(KonfigurasiService::class)->get('member_auto_approve', true);
+        $statusAwal = $autoApproveMandiri ? 'aktif' : 'pending';
+
+        // Status final ditulis SEKALI saat insert agar event sync pertama tidak mengirim "pending".
         $pelanggan = Pelanggan::create([
             'cabang_id' => $effectiveCabang,
             'nama' => trim($validated['nama']),
@@ -417,19 +435,13 @@ class PelangganService
             'referral_kode' => $referralKode,
             'total_belanja_12bulan' => 0,
             'poin_loyalty' => 0,
-            'status' => 'pending',
+            'status' => $statusAwal,
+            'approved_at' => $autoApproveMandiri ? now() : null,
+            'approved_by' => $autoApproveMandiri ? $pemohon : null,
         ]);
 
-        // Ajukan ke workflow approval inbox owner (ApprovalRule entity_type = 'member')
-        $approvalService = app(ApprovalService::class);
-        $pemohon = $requestedBy ?? auth()->id() ?? ApprovalService::pemohon();
-        if (! $pemohon) {
-            $pemohon = User::query()->orderBy('id')->value('id');
-        }
-
-        if (! $pemohon) {
-            // Jangan bikin user hantu lewat factory di jalur runtime publik:
-            // dulu pendaftaran anonim menulis akun baru ke tabel users.
+        if (! $pemohon && ! $autoApproveMandiri) {
+            // Jangan bikin user hantu lewat factory di jalur runtime publik.
             Log::warning('Pendaftaran pelanggan tanpa user pemohon; approval request dilewati.', [
                 'pelanggan_id' => $pelanggan->id,
             ]);
@@ -437,17 +449,10 @@ class PelangganService
             return $pelanggan->load('tierMembership');
         }
 
-        $autoApproveMandiri = $isMandiri
-            && (bool) app(KonfigurasiService::class)->get('member_auto_approve', true);
         if ($autoApproveMandiri) {
-            $pelanggan->update([
-                'status' => 'aktif',
-                'approved_at' => now(),
-                'approved_by' => $pemohon,
-                'tier_membership_id' => $tierMembershipId,
-            ]);
             $approvalRequest = null;
         } else {
+            // Ajukan ke workflow approval inbox owner (ApprovalRule entity_type = 'member')
             $approvalRequest = $approvalService->ajukan(
                 'member',
                 $pelanggan->id,
@@ -463,7 +468,7 @@ class PelangganService
             );
         }
 
-        if (! $approvalRequest) {
+        if (! $approvalRequest && ! $autoApproveMandiri) {
             // Bila tidak ada approval rule aktif untuk entity 'member', aktifkan akun member langsung
             $pelanggan->update([
                 'status' => 'aktif',
