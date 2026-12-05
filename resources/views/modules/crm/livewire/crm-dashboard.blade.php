@@ -1369,12 +1369,15 @@
                                         <option value="{{ $id }}" class="bg-ink-900">{{ $nama }}</option>
                                     @endforeach
                                 </select>
-                                <input type="text" wire:model="pelangganBaruForm.kode_pos" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" placeholder="Kode pos (opsional)" />
+                                <div class="flex gap-2 items-center">
+                                    <input type="text" wire:model="pelangganBaruForm.kode_pos" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" placeholder="Kode pos (opsional)" />
+                                    <button type="button" wire:click="isiDariKodePos('baru')" class="shrink-0 px-2.5 py-2.5 rounded-xl border border-white/10 text-[11px] font-semibold text-up-primary hover:bg-white/5">Isi otomatis</button>
+                                </div>
                                 <textarea wire:model="pelangganBaruForm.alamat" rows="2" class="sm:col-span-2 w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Detail alamat, nomor rumah, patokan..."></textarea>
                                 @error('pelangganBaruForm.alamat') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
                             <div class="flex items-center gap-2 mt-2">
-                                <button type="button" @click="navigator.geolocation.getCurrentPosition(p => { $wire.set('pelangganBaruForm.latitude', p.coords.latitude.toFixed(7)); $wire.set('pelangganBaruForm.longitude', p.coords.longitude.toFixed(7)); })" class="px-3 py-1.5 rounded-lg border border-white/10 text-xs font-semibold text-ink-300 hover:bg-white/5">Deteksi Titik Koordinat (opsional)</button>
+                                <button type="button" @click="navigator.geolocation.getCurrentPosition(p => $wire.call('deteksiWilayah', 'baru', p.coords.latitude, p.coords.longitude), () => $wire.dispatch('alert', {type:'error', message:'Izin lokasi ditolak. Isi alamat manual.'}), {enableHighAccuracy:true, timeout:15000})" class="px-3 py-1.5 rounded-lg border border-white/10 text-xs font-semibold text-ink-300 hover:bg-white/5">Deteksi Alamat dari Lokasi (opsional)</button>
                                 <span class="text-[11px] text-ink-500 font-mono">{{ $pelangganBaruForm['latitude'] ?: '-' }}, {{ $pelangganBaruForm['longitude'] ?: '-' }}</span>
                             </div>
                         </div>
@@ -1386,7 +1389,13 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-ink-300 mb-1.5">Foto Selfie (opsional, maks 10MB)</label>
-                                <input type="file" wire:model="fotoSelfieBaru" accept="image/*" class="w-full text-xs text-ink-400" />
+                                <div x-data="{ openCam(mode) { const el = $refs.selfie; el.setAttribute('capture', mode); el.click(); } }">
+                                    <input x-ref="selfie" type="file" wire:model="fotoSelfieBaru" accept="image/*" class="w-full text-xs text-ink-400" />
+                                    <div class="flex gap-2 mt-1.5">
+                                        <button type="button" @click="openCam('user')" class="px-2 py-1 rounded-lg border border-white/10 text-[10px] text-ink-300 hover:bg-white/5">📷 Kamera Depan</button>
+                                        <button type="button" @click="openCam('environment')" class="px-2 py-1 rounded-lg border border-white/10 text-[10px] text-ink-300 hover:bg-white/5">📷 Kamera Belakang</button>
+                                    </div>
+                                </div>
                                 @error('fotoSelfieBaru') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
                         </div>
@@ -1532,12 +1541,15 @@
                                         <option value="{{ $id }}" class="bg-ink-900">{{ $nama }}</option>
                                     @endforeach
                                 </select>
-                                <input type="text" wire:model="editPelangganForm.kode_pos" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" placeholder="Kode pos (opsional)" />
+                                <div class="flex gap-2 items-center">
+                                    <input type="text" wire:model="editPelangganForm.kode_pos" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" placeholder="Kode pos (opsional)" />
+                                    <button type="button" wire:click="isiDariKodePos('edit')" class="shrink-0 px-2.5 py-2.5 rounded-xl border border-white/10 text-[11px] font-semibold text-up-primary hover:bg-white/5">Isi otomatis</button>
+                                </div>
                                 <textarea wire:model="editPelangganForm.alamat" rows="2" class="sm:col-span-2 w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Detail alamat, nomor rumah, patokan..."></textarea>
                                 @error('editPelangganForm.alamat') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
                             <div class="flex items-center gap-2 mt-2">
-                                <button type="button" @click="navigator.geolocation.getCurrentPosition(p => { $wire.set('editPelangganForm.latitude', p.coords.latitude.toFixed(7)); $wire.set('editPelangganForm.longitude', p.coords.longitude.toFixed(7)); })" class="px-3 py-1.5 rounded-lg border border-white/10 text-xs font-semibold text-ink-300 hover:bg-white/5">Deteksi Titik Koordinat (opsional)</button>
+                                <button type="button" @click="navigator.geolocation.getCurrentPosition(p => $wire.call('deteksiWilayah', 'edit', p.coords.latitude, p.coords.longitude), () => $wire.dispatch('alert', {type:'error', message:'Izin lokasi ditolak. Isi alamat manual.'}), {enableHighAccuracy:true, timeout:15000})" class="px-3 py-1.5 rounded-lg border border-white/10 text-xs font-semibold text-ink-300 hover:bg-white/5">Deteksi Alamat dari Lokasi (opsional)</button>
                                 <span class="text-[11px] text-ink-500 font-mono">{{ $editPelangganForm['latitude'] ?: '-' }}, {{ $editPelangganForm['longitude'] ?: '-' }}</span>
                             </div>
                         </div>
@@ -1549,7 +1561,13 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-ink-300 mb-1.5">Foto Selfie (opsional, maks 10MB)</label>
-                                <input type="file" wire:model="fotoSelfieEdit" accept="image/*" class="w-full text-xs text-ink-400" />
+                                <div x-data="{ openCam(mode) { const el = $refs.selfie; el.setAttribute('capture', mode); el.click(); } }">
+                                    <input x-ref="selfie" type="file" wire:model="fotoSelfieEdit" accept="image/*" class="w-full text-xs text-ink-400" />
+                                    <div class="flex gap-2 mt-1.5">
+                                        <button type="button" @click="openCam('user')" class="px-2 py-1 rounded-lg border border-white/10 text-[10px] text-ink-300 hover:bg-white/5">📷 Kamera Depan</button>
+                                        <button type="button" @click="openCam('environment')" class="px-2 py-1 rounded-lg border border-white/10 text-[10px] text-ink-300 hover:bg-white/5">📷 Kamera Belakang</button>
+                                    </div>
+                                </div>
                                 @error('fotoSelfieEdit') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
                         </div>
