@@ -13,6 +13,7 @@ use App\Modules\Akunting\Livewire\LaporanPajak;
 use App\Modules\Akunting\Services\PajakService;
 use App\Modules\Crm\Controllers\PublicVoucherController;
 use App\Modules\Crm\Livewire\CrmDashboard;
+use App\Modules\Crm\Livewire\KontakPage;
 use App\Modules\Crm\Livewire\LeadKanban;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Services\KonfigurasiService;
@@ -1313,6 +1314,10 @@ Route::prefix('app')->middleware(['auth', 'setup.completed', 'cabang.selected'])
     Route::get('/catat-barang', CatatBarangPage::class)
         ->name('catat-barang')
         ->middleware('permission:wms.view');
+
+    Route::get('/kontak', KontakPage::class)
+        ->name('kontak')
+        ->middleware('permission:crm.view');
 
     // Servis HP Kanban Screen — [T-06] wajib role dgn permission servis.view (staf)
     Route::get('/servis', ServisBoard::class)->name('servis')->middleware('permission:servis.view');
