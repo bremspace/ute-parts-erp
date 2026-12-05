@@ -999,6 +999,43 @@ class CrmDashboard extends Component
         $this->showTierModal = true;
     }
 
+    /** Cek konsistensi urutan vs minimum belanja antar tier aktif. */
+    private function tierOrderIssues(array $override = []): array
+    {
+        $tiers = TierMembership::query()
+            ->get(['id', 'nama', 'urutan', 'min_belanja_12bulan', 'is_active'])
+            ->keyBy('id')
+            ->toArray();
+
+        if ($override !== []) {
+            $key = ! empty($override['id']) ? (int) $override['id'] : 0;
+            $tiers[$key] = array_merge($tiers[$key] ?? [], $override);
+        }
+
+        $active = array_values(array_filter(
+            $tiers,
+            static fn (array $t): bool => (bool) ($t['is_active'] ?? false)
+        ));
+        usort($active, static fn (array $a, array $b): int => (int) $a['urutan'] <=> (int) $b['urutan']);
+
+        $issues = [];
+        for ($i = 1; $i < count($active); $i++) {
+            $atas = $active[$i - 1];
+            $bawah = $active[$i];
+            $minAtas = (float) $atas['min_belanja_12bulan'];
+            $minBawah = (float) $bawah['min_belanja_12bulan'];
+            if ($minAtas > $minBawah) {
+                $issues[] = sprintf(
+                    '%s (urutan %d, min Rp %s) lebih rendah dari %s (urutan %d, min Rp %s).',
+                    $bawah['nama'], (int) $bawah['urutan'], number_format($minBawah, 0, ',', '.'),
+                    $atas['nama'], (int) $atas['urutan'], number_format($minAtas, 0, ',', '.')
+                );
+            }
+        }
+
+        return $issues;
+    }
+
     public function simpanTier()
     {
         if (! $this->boleh('tier.manage', 'Anda tidak memiliki izin mengelola tier.')) {
@@ -1030,6 +1067,16 @@ class CrmDashboard extends Component
             'tierForm.poin_multiplier' => 'required|numeric|min:0',
             'tierForm.poin_redeem_rupiah' => 'nullable|numeric|min:0',
         ]);
+
+        $issues = $this->tierOrderIssues($this->tierForm);
+        if ($issues !== []) {
+            $this->dispatch('alert', [
+                'type' => 'error',
+                'message' => 'Urutan tier tidak konsisten: '.implode(' | ', $issues),
+            ]);
+
+            return;
+        }
 
         if ($this->tierForm['id']) {
             $tier = TierMembership::findOrFail($this->tierForm['id']);
@@ -1441,6 +1488,7 @@ class CrmDashboard extends Component
             'regionRegenciesEdit' => $region->regencies($this->editPelangganForm['provinsi_id'] ?? null),
             'regionDistrictsEdit' => $region->districts($this->editPelangganForm['kota_id'] ?? null),
             'tiers' => $this->tiers,
+            'tierIssues' => $this->tierOrderIssues(),
             'customers' => $this->customers,
             'selectedCustomer' => $this->selectedCustomer,
             'totalPelanggan' => Pelanggan::count(),

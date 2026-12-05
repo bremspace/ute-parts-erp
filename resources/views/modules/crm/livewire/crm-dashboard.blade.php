@@ -82,6 +82,16 @@
             </div>
         @endcan
 
+        @if(!empty($tierIssues))
+            <div class="p-3.5 rounded-2xl bg-up-amber/10 border border-up-amber/30 text-up-amber text-xs space-y-1">
+                <div class="font-bold">⚠️ Urutan tier tidak konsisten</div>
+                @foreach($tierIssues as $issue)
+                    <p>{{ $issue }}</p>
+                @endforeach
+                <p class="text-[11px] text-up-amber/80">Perbaiki urutan atau minimum belanja agar rekalkulasi tier harian benar.</p>
+            </div>
+        @endif
+
         <!-- Tabel Pelanggan (Dual-Mode Desktop & Mobile Cards) -->
         <x-prism.data-table :headers="['Pelanggan', 'Telepon / Kontak', 'Tier Membership', 'Total Belanja 12 Bln', 'Poin Loyalty', 'Tipe Konsumen', 'Aksi']">
             @forelse($customers as $c)
