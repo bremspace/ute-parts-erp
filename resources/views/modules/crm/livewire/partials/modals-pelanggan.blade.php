@@ -237,9 +237,57 @@
                         </div>
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">ID MEMBER</label>
+                            <input type="text" value="Otomatis saat disimpan" readonly class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono text-slate-500 dark:text-slate-400" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nama Toko / Konter</label>
+                            <input type="text" wire:model="pelangganBaruForm.nama_toko" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Nama toko / konter" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Jenis Identitas</label>
+                            <select wire:model.live="pelangganBaruForm.jenis_identitas" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="ktp">KTP</option>
+                                <option value="sim">SIM</option>
+                                <option value="paspor">Paspor</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">No Identitas</label>
+                            <input type="text" wire:model="pelangganBaruForm.no_identitas" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Nomor KTP / SIM / Paspor" />
+                        </div>
+                    </div>
+
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Alamat Lengkap</label>
-                        <textarea wire:model="pelangganBaruForm.alamat" rows="2" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Alamat pengiriman / domisili..."></textarea>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="text" wire:model="pelangganBaruForm.provinsi" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Provinsi" />
+                            <input type="text" wire:model="pelangganBaruForm.kota" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Kota / Kabupaten" />
+                            <input type="text" wire:model="pelangganBaruForm.kecamatan" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Kecamatan" />
+                            <input type="text" wire:model="pelangganBaruForm.kode_pos" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Kode pos" />
+                            <textarea wire:model="pelangganBaruForm.alamat" rows="2" class="sm:col-span-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Detail alamat, nomor rumah, patokan..."></textarea>
+                        </div>
+                        <div class="flex items-center gap-2 mt-2">
+                            <button type="button" @click="$wire.set('pelangganBaruForm.latitude','') || navigator.geolocation.getCurrentPosition(p => { $wire.set('pelangganBaruForm.latitude', p.coords.latitude.toFixed(7)); $wire.set('pelangganBaruForm.longitude', p.coords.longitude.toFixed(7)); })" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Deteksi Titik Koordinat</button>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{{ $pelangganBaruForm['latitude'] ?: '-' }}, {{ $pelangganBaruForm['longitude'] ?: '-' }}</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Tempat Lahir</label>
+                            <input type="text" wire:model="pelangganBaruForm.tempat_lahir" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Kota kelahiran" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Jenis Kelamin</label>
+                            <select wire:model="pelangganBaruForm.jenis_kelamin" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="">Pilih</option>
+                                <option value="laki-laki">Laki-laki</option>
+                                <option value="perempuan">Perempuan</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -269,6 +317,19 @@
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Kode Referral Upline (Opsional)</label>
                             <input type="text" wire:model="pelangganBaruForm.referral_kode" placeholder="Masukkan Kode Agen Upline jika ada (misal: AGN-XXXXXX)" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                             @error('pelangganBaruForm.referral_kode') <span class="text-rose-600 dark:text-rose-400 text-xs mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Foto KTP (maks 10MB)</label>
+                            <input type="file" wire:model="fotoKtpBaru" accept="image/*" class="w-full text-xs text-slate-600 dark:text-slate-300" />
+                            @error('fotoKtpBaru') <span class="text-rose-600 text-xs mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Foto Selfie (maks 10MB)</label>
+                            <input type="file" wire:model="fotoSelfieBaru" accept="image/*" class="w-full text-xs text-slate-600 dark:text-slate-300" />
+                            @error('fotoSelfieBaru') <span class="text-rose-600 text-xs mt-1 block">{{ $message }}</span> @enderror
                         </div>
                     </div>
 
@@ -329,6 +390,29 @@
                         </div>
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">ID MEMBER</label>
+                            <input type="text" wire:model="editPelangganForm.kode_member" readonly class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono text-slate-500 dark:text-slate-400" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nama Toko / Konter</label>
+                            <input type="text" wire:model="editPelangganForm.nama_toko" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Jenis Identitas</label>
+                            <select wire:model.live="editPelangganForm.jenis_identitas" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="ktp">KTP</option>
+                                <option value="sim">SIM</option>
+                                <option value="paspor">Paspor</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">No Identitas</label>
+                            <input type="text" wire:model="editPelangganForm.no_identitas" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Tier Membership</label>
@@ -376,8 +460,46 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Alamat</label>
-                        <textarea wire:model="editPelangganForm.alamat" rows="2" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Alamat Lengkap</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="text" wire:model="editPelangganForm.provinsi" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Provinsi" />
+                            <input type="text" wire:model="editPelangganForm.kota" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Kota / Kabupaten" />
+                            <input type="text" wire:model="editPelangganForm.kecamatan" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Kecamatan" />
+                            <input type="text" wire:model="editPelangganForm.kode_pos" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Kode pos" />
+                            <textarea wire:model="editPelangganForm.alamat" rows="2" class="sm:col-span-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Detail alamat, nomor rumah, patokan..."></textarea>
+                        </div>
+                        <div class="flex items-center gap-2 mt-2">
+                            <button type="button" @click="navigator.geolocation.getCurrentPosition(p => { $wire.set('editPelangganForm.latitude', p.coords.latitude.toFixed(7)); $wire.set('editPelangganForm.longitude', p.coords.longitude.toFixed(7)); })" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Deteksi Titik Koordinat</button>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{{ $editPelangganForm['latitude'] ?: '-' }}, {{ $editPelangganForm['longitude'] ?: '-' }}</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Tempat Lahir</label>
+                            <input type="text" wire:model="editPelangganForm.tempat_lahir" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Kota kelahiran" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Jenis Kelamin</label>
+                            <select wire:model="editPelangganForm.jenis_kelamin" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="">Pilih</option>
+                                <option value="laki-laki">Laki-laki</option>
+                                <option value="perempuan">Perempuan</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Foto KTP (maks 10MB)</label>
+                            <input type="file" wire:model="fotoKtpEdit" accept="image/*" class="w-full text-xs text-slate-600 dark:text-slate-300" />
+                            @error('fotoKtpEdit') <span class="text-rose-600 text-xs mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Foto Selfie (maks 10MB)</label>
+                            <input type="file" wire:model="fotoSelfieEdit" accept="image/*" class="w-full text-xs text-slate-600 dark:text-slate-300" />
+                            @error('fotoSelfieEdit') <span class="text-rose-600 text-xs mt-1 block">{{ $message }}</span> @enderror
+                        </div>
                     </div>
 
                     <div>

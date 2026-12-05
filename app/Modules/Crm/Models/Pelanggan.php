@@ -28,7 +28,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $sync_uuid
  * @property-read Cabang|null $cabang Cabang pendaftaran/approval (nullable).
  */
-#[Fillable(['cabang_id', 'nama', 'username', 'telepon', 'email', 'avatar', 'no_identitas', 'foto_identitas', 'telepon_terverifikasi_pada', 'alamat', 'latitude', 'longitude', 'tanggal_lahir', 'tier_membership_id', 'is_reseller', 'kode_agen', 'referral_kode', 'tipe_konsumen', 'mode_reward_mitra', 'total_belanja_12bulan', 'poin_loyalty', 'saldo_piutang', 'max_piutang', 'saldo_deposit', 'password', 'status', 'catatan_approval', 'approved_at', 'approved_by'])]
+#[Fillable(['cabang_id', 'nama', 'nama_toko', 'username', 'telepon', 'email', 'avatar', 'no_identitas', 'jenis_identitas', 'foto_identitas', 'foto_selfie', 'telepon_terverifikasi_pada', 'alamat', 'provinsi', 'kota', 'kecamatan', 'kode_pos', 'latitude', 'longitude', 'tanggal_lahir', 'tempat_lahir', 'jenis_kelamin', 'tier_membership_id', 'is_reseller', 'kode_agen', 'referral_kode', 'tipe_konsumen', 'mode_reward_mitra', 'total_belanja_12bulan', 'poin_loyalty', 'saldo_piutang', 'max_piutang', 'saldo_deposit', 'password', 'status', 'catatan_approval', 'approved_at', 'approved_by', 'kode_member'])]
 #[Hidden(['password', 'remember_token'])]
 class Pelanggan extends Model implements Authenticatable
 {
