@@ -132,6 +132,7 @@
                             this.provinsiId = d.provinsi_id || ''; this.kotaId = d.kota_id || ''; this.kecamatanId = d.kecamatan_id || '';
                             this.namaProvinsi = d.provinsi || ''; this.namaKota = d.kota || ''; this.namaKecamatan = d.kecamatan || '';
                             this.lat = d.lat || ''; this.lon = d.lon || '';
+                            if (d.kode_pos && this.$refs.kodePos) this.$refs.kodePos.value = d.kode_pos;
                             if (this.$refs.provinsiSelect) this.$refs.provinsiSelect.value = this.provinsiId;
                             if (this.provinsiId) fetch('/api/wilayah/kabupaten?provinsi_id=' + this.provinsiId).then(r => r.json()).then(j => {
                                 if (j.success) {
