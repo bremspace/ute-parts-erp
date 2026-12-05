@@ -20,7 +20,10 @@ class SyncMediaUploadCommand extends Command
         }
 
         $result = $service->syncProdukPhotos((int) $this->option('limit'));
-        $this->info("Selesai. dipindai={$result['scanned']} dikirim={$result['queued']} dilewati={$result['skipped']}.");
+        $this->info("Foto produk: dipindai={$result['scanned']} dikirim={$result['queued']} dilewati={$result['skipped']}.");
+
+        $retur = $service->syncReturPhotos((int) $this->option('limit'));
+        $this->info("Foto bukti retur: dipindai={$retur['scanned']} dikirim={$retur['queued']} dilewati={$retur['skipped']}.");
 
         return self::SUCCESS;
     }

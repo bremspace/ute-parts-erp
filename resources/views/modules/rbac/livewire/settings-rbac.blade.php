@@ -1570,6 +1570,64 @@
                                 @include('partials.printer-hardware-section', ['form' => 'printerForm', 'label' => 'Label Barcode & QR SKU'])
                             </form>
                         </x-prism.glass-card>
+
+                        <x-prism.glass-card title="Label Stiker Barang Retur" subtitle="Label otomatis saat retur, QR detail publik (bisa dibagikan ke supplier)">
+                            <form wire:submit.prevent="simpanPengaturanPrinter" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-ink-300 mb-1.5">Ukuran Label Retur</label>
+                                    <select wire:model.live="printerForm.retur_label_preset" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium">
+                                        <option value="33x15">🏷️ 33mm × 15mm (Default)</option>
+                                        <option value="40x20">🏷️ 40mm × 20mm</option>
+                                        <option value="50x30">🏷️ 50mm × 30mm</option>
+                                        <option value="58x40">🏷️ 58mm × 40mm</option>
+                                        <option value="custom">⚙️ Custom</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-ink-300 mb-1">Lebar (mm)</label>
+                                        <input type="number" step="0.5" wire:model.live="printerForm.retur_label_width" class="w-full px-3 py-2 rounded-xl glass-input text-xs font-mono">
+                                        @error('printerForm.retur_label_width') <span class="text-[10px] text-up-red">{{ $message }}</span> @enderror
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-ink-300 mb-1">Tinggi (mm)</label>
+                                        <input type="number" step="0.5" wire:model.live="printerForm.retur_label_height" class="w-full px-3 py-2 rounded-xl glass-input text-xs font-mono">
+                                        @error('printerForm.retur_label_height') <span class="text-[10px] text-up-red">{{ $message }}</span> @enderror
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-ink-300 mb-1">Jumlah Copy</label>
+                                        <input type="number" min="1" max="20" wire:model.live="printerForm.retur_label_copies" class="w-full px-3 py-2 rounded-xl glass-input text-xs font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-ink-300 mb-1">Base URL Detail Publik</label>
+                                        <input type="url" wire:model.live="printerForm.retur_label_public_url" class="w-full px-3 py-2 rounded-xl glass-input text-xs" placeholder="https://uteparts.id">
+                                        @error('printerForm.retur_label_public_url') <span class="text-[10px] text-up-red">{{ $message }}</span> @enderror
+                                    </div>
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="flex items-center gap-2 p-2.5 rounded-xl border border-white/5 bg-white/[0.02] cursor-pointer">
+                                        <input type="checkbox" wire:model.live="printerForm.retur_label_auto_print" class="rounded border-white/20 text-up-primary">
+                                        <span class="text-xs text-ink-200">Auto-print label saat retur disimpan</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2.5 rounded-xl border border-white/5 bg-white/[0.02] cursor-pointer">
+                                        <input type="checkbox" wire:model.live="printerForm.retur_label_show_customer" class="rounded border-white/20 text-up-primary">
+                                        <span class="text-xs text-ink-200">Tampilkan nomor telepon pelanggan di detail publik</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2.5 rounded-xl border border-white/5 bg-white/[0.02] cursor-pointer">
+                                        <input type="checkbox" wire:model.live="printerForm.retur_label_show_photos" class="rounded border-white/20 text-up-primary">
+                                        <span class="text-xs text-ink-200">Tampilkan foto bukti di detail publik</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2.5 rounded-xl border border-white/5 bg-white/[0.02] cursor-pointer">
+                                        <input type="checkbox" wire:model.live="printerForm.retur_label_show_audit" class="rounded border-white/20 text-up-primary">
+                                        <span class="text-xs text-ink-200">Tampilkan riwayat audit di detail publik</span>
+                                    </label>
+                                </div>
+                                <p class="text-[10px] text-ink-400">QR pada label mengarah ke halaman detail berisi seluruh rincian barang, foto, dan audit. Gunakan Base URL cloud agar bisa diakses supplier.</p>
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-up-mint hover:opacity-90 text-ink-950 font-bold text-xs cursor-pointer">Simpan Pengaturan Label Retur</button>
+                            </form>
+                        </x-prism.glass-card>
                     </div>
 
                     <!-- Live Preview Interaktif Label -->

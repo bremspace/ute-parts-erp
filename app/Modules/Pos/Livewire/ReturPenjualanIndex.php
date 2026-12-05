@@ -1238,8 +1238,28 @@ class ReturPenjualanIndex extends Component
 
             // Buka Modal Struk Khusus Retur
             $this->siapkanStrukRetur($retur);
+
+            // Opsi auto-print label stiker barang retur.
+            $this->cetakLabelReturOtomatis($retur);
         } catch (\Throwable $e) {
             $this->dispatch('alert', ['type' => 'error', 'message' => $e->getMessage()]);
+        }
+    }
+
+    private function cetakLabelReturOtomatis(ReturnPenjualan $retur): void
+    {
+        $cfg = app(KonfigurasiService::class)->getLabelReturConfig();
+        if (empty($cfg['auto_print'])) {
+            return;
+        }
+
+        $retur->loadMissing('items');
+        foreach ($retur->items as $item) {
+            if (empty($item->label_token)) {
+                continue;
+            }
+
+            $this->dispatch('buka-tab-baru', url: route('retur.label.print', $item->label_token).'?auto=1');
         }
     }
 

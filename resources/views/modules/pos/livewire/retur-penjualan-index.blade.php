@@ -1216,6 +1216,12 @@
                                             @endforeach
                                         </div>
                                     @endif
+                                    @if($dItem->label_token)
+                                        <div class="flex flex-wrap gap-1.5 pt-1.5">
+                                            <a href="{{ route('retur.label.print', $dItem->label_token) }}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-up-primary/15 border border-up-primary/30 text-up-primary text-[10px] font-bold hover:bg-up-primary/25">🏷️ Cetak Label</a>
+                                            <a href="{{ route('retur.label.public', $dItem->label_token) }}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-ink-300 text-[10px] font-bold hover:bg-white/10">🔎 Detail Publik / Share</a>
+                                        </div>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>
@@ -1264,3 +1270,13 @@
     {{-- Modal Riwayat Aktivitas Audit Trail --}}
     @include('partials.riwayat-modal')
 </div>
+
+@script
+<script>
+    Livewire.on('buka-tab-baru', (event) => {
+        if (event.url) {
+            window.open(event.url, '_blank', 'noopener');
+        }
+    });
+</script>
+@endscript

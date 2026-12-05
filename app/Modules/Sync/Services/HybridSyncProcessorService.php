@@ -266,6 +266,7 @@ class HybridSyncProcessorService
             'jurnal.upsert' => $this->handleJurnalUpsert($payload),
             'payroll.upsert' => $this->handlePayrollUpsert($payload),
             'media.upload' => $this->handleMediaUpload($payload),
+            'retur_media.upload' => $this->handleReturMediaUpload($payload),
             'media.delete' => $this->handleMediaDelete($payload),
             'order.online_status' => $this->handleOrderOnlineStatus($payload),
             'notifikasi_keluar.upsert' => $this->handleNotifikasiKeluarUpsert($payload),
@@ -398,6 +399,33 @@ class HybridSyncProcessorService
     }
 
     /**
+     * Foto bukti retur untuk halaman detail label (bukan foto master produk).
+     */
+    protected function handleReturMediaUpload(array $payload): void
+    {
+        $path = trim((string) ($payload['path'] ?? ''));
+        $base64 = (string) ($payload['base64'] ?? '');
+
+        if ($path === '' || $base64 === '') {
+            throw new \RuntimeException('Payload retur_media.upload tidak lengkap.');
+        }
+        if (str_contains($path, '..') || str_starts_with($path, '/') || preg_match('/^[A-Za-z]:/', $path)) {
+            throw new \RuntimeException('Path media retur tidak valid.');
+        }
+
+        $bytes = base64_decode($base64, true);
+        if ($bytes === false || strlen($bytes) < 16 || strlen($bytes) > 10 * 1024 * 1024) {
+            throw new \RuntimeException('Ukuran/format foto retur tidak valid (maks 10MB).');
+        }
+        $info = @getimagesizefromstring($bytes);
+        if (! $info || empty($info['mime']) || ! str_starts_with((string) $info['mime'], 'image/')) {
+            throw new \RuntimeException('Isi media retur bukan gambar yang valid.');
+        }
+
+        Storage::disk('public')->put($path, $bytes);
+    }
+
+    /**
      * Status order online dari node lawan (dua arah).
      *
      * Hanya mengubah status/catatan/metode bayar — stok & jurnal sudah dibuat
@@ -522,6 +550,7 @@ class HybridSyncProcessorService
             'servis.update' => $this->handleServisUpdate($payload),
             'jurnal.upsert' => $this->handleJurnalUpsert($payload),
             'payroll.upsert' => $this->handlePayrollUpsert($payload),
+            'retur_media.upload' => $this->handleReturMediaUpload($payload),
             default => $this->processGeneric($eventType, $payload),
         };
     }
