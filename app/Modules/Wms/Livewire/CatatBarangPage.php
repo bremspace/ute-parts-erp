@@ -37,7 +37,11 @@ class CatatBarangPage extends Component
 
     public bool $gabungkan = true;
 
-    public string $tujuan = 'catat';
+    public bool $autoEnter = false;
+
+    public string $catatanBarang = '';
+
+    public string $tujuan = '';
 
     public array $hasil = ['found' => false];
 
@@ -48,6 +52,23 @@ class CatatBarangPage extends Component
     public function mount(): void
     {
         $this->kolomExport = $this->defaultKolom();
+    }
+
+    public function updatedBarcode(): void
+    {
+        if (strlen(trim($this->barcode)) < 3) {
+            return;
+        }
+
+        $this->hasil = app(ScanResolverService::class)->resolveProduct($this->barcode);
+        $this->namaTerdeteksi = ($this->hasil['found'] ?? false) ? ($this->hasil['produk']?->nama ?: '') : '';
+        $this->statusPesan = ($this->hasil['found'] ?? false)
+            ? 'Barang dikenali: '.$this->namaTerdeteksi
+            : 'Barcode belum terdaftar. Isi tujuan & catatan manual.';
+
+        if ($this->autoEnter && ($this->hasil['found'] ?? false) && $this->header() && $this->header()->status !== 'selesai') {
+            $this->tambahBarang();
+        }
     }
 
     public function buatHeader(): void
@@ -117,7 +138,8 @@ class CatatBarangPage extends Component
         $this->validate([
             'barcode' => 'required|string|max:100',
             'jumlah' => 'required|numeric|min:0.01',
-            'tujuan' => 'required|in:catat,retur',
+            'tujuan' => 'nullable|string|max:100',
+            'catatanBarang' => 'nullable|string|max:500',
         ], [
             'barcode.required' => 'Barcode / kode barang wajib diisi.',
             'jumlah.min' => 'Jumlah minimal 0,01.',
@@ -135,13 +157,15 @@ class CatatBarangPage extends Component
             ? StokItem::where('produk_id', $produk->id)->whereNotNull('rak_id')->value('rak_id')
             : null;
         $nama = $produk?->nama ?: $barcode;
+        $tujuan = trim($this->tujuan) ?: null;
+        $catatan = $this->gabungkan ? null : (trim($this->catatanBarang) ?: null);
 
         if ($this->gabungkan) {
             $existing = CatatBarang::where('catat_barang_header_id', $header->id)
                 ->where('barcode', $barcode)
                 ->whereRaw('supplier_id <=> ?', [$supplierId])
                 ->whereRaw('rak_id <=> ?', [$rakId])
-                ->where('tujuan', $this->tujuan)
+                ->whereRaw('tujuan <=> ?', [$tujuan])
                 ->first();
             if ($existing) {
                 $existing->increment('jumlah', (float) $this->jumlah);
@@ -159,11 +183,12 @@ class CatatBarangPage extends Component
             'produk_id' => $produk?->id,
             'supplier_id' => $supplierId,
             'rak_id' => $rakId,
-            'tujuan' => $this->tujuan,
+            'tujuan' => $tujuan,
             'barcode' => $barcode,
             'nama_barang' => $nama,
             'jumlah' => (float) $this->jumlah,
             'harga_beli' => $hargaBeli,
+            'catatan' => $catatan,
         ]);
 
         $this->resetScan();
@@ -177,6 +202,23 @@ class CatatBarangPage extends Component
             return;
         }
         $header->details()->where('id', $id)->delete();
+    }
+
+    public function hapusHeader(int $id): void
+    {
+        if (! function_exists('isSuperAdminOrOwner') || ! isSuperAdminOrOwner()) {
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Hanya Super Admin / Owner yang bisa menghapus catatan.']);
+
+            return;
+        }
+
+        $header = CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))->findOrFail($id);
+        $header->details()->delete();
+        $header->delete();
+        if ($this->activeHeaderId === $id) {
+            $this->kembali();
+        }
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Catatan dihapus.']);
     }
 
     public function selesaikan(): void
@@ -211,7 +253,7 @@ class CatatBarangPage extends Component
                 'harga_beli' => (float) $d->harga_beli,
                 'supplier' => $d->supplier?->nama ?: '-',
                 'rak' => $d->rak?->nama ?: '-',
-                'tujuan' => $d->tujuan === 'retur' ? 'Retur Supplier' : 'Catat Biasa',
+                'tujuan' => $d->tujuan ?: '-',
             ];
             $out = [];
             foreach ($kolom as $key) {
@@ -266,9 +308,19 @@ class CatatBarangPage extends Component
         return array_values(array_filter($this->kolomExport, fn ($v) => (bool) $v));
     }
 
+    private function formatAngka(mixed $value): string
+    {
+        $nominal = (float) $value;
+        if (abs($nominal - round($nominal)) < 0.005) {
+            return number_format(round($nominal), 0, ',', '.');
+        }
+
+        return rtrim(rtrim(number_format($nominal, 2, ',', '.'), '0'), ',');
+    }
+
     private function resetScan(): void
     {
-        $this->reset(['barcode', 'jumlah', 'hasil', 'namaTerdeteksi', 'statusPesan']);
+        $this->reset(['barcode', 'jumlah', 'hasil', 'namaTerdeteksi', 'statusPesan', 'catatanBarang']);
         $this->jumlah = 1;
     }
 
@@ -280,15 +332,15 @@ class CatatBarangPage extends Component
             ->latest()->limit(100)->get();
         $header = $this->header();
         $details = $header
-            ? $header->details()->with(['supplier', 'rak'])->latest()->get()
+            ? $header->details()->with(['supplier', 'rak', 'user'])->latest()->get()
             : collect();
 
         return view('modules.wms.livewire.catat-barang', [
             'headers' => $headers,
             'header' => $header,
             'details' => $details,
-            'totalJumlah' => $details->sum('jumlah'),
-            'totalNilai' => $details->sum(fn ($d) => (float) $d->jumlah * (float) $d->harga_beli),
+            'totalJumlah' => $this->formatAngka($details->sum('jumlah')),
+            'totalNilai' => $this->formatAngka($details->sum(fn ($d) => (float) $d->jumlah * (float) $d->harga_beli)),
             'kolomTersedia' => self::KOLOM,
         ])->layout('layouts.backoffice', ['header' => 'Catat Barang']);
     }

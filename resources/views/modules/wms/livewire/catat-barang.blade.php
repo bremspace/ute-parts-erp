@@ -47,8 +47,11 @@
                                 <td class="py-2.5 px-2">{{ $h->user?->name ?: '-' }}</td>
                                 <td class="py-2.5 px-2 {{ $h->status === 'selesai' ? 'text-up-mint' : 'text-up-amber' }}">{{ ucfirst($h->status) }}</td>
                                 <td class="py-2.5 px-2 text-right font-mono">{{ $h->details_count }}</td>
-                                <td class="py-2.5 px-2 text-right">
+                                <td class="py-2.5 px-2 text-right flex justify-end gap-3">
                                     <button type="button" wire:click="bukaHeader({{ $h->id }})" class="text-up-primary hover:underline cursor-pointer">{{ $h->status === 'draft' ? 'Lanjutkan' : 'Lihat' }}</button>
+                                    @if(function_exists('isSuperAdminOrOwner') && isSuperAdminOrOwner())
+                                        <button type="button" wire:click="hapusHeader({{ $h->id }})" wire:confirm="Hapus catatan ini beserta semua barangnya?" class="text-up-red hover:underline cursor-pointer">Hapus</button>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -112,6 +115,10 @@
                             placeholder="Scan barcode..., lalu Enter" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" />
                         <p class="text-[11px] mt-1 {{ ($hasil['found'] ?? false) ? 'text-up-mint' : 'text-ink-500' }}">{{ $statusPesan ?: 'Barcode dikenali otomatis.' }}</p>
                         @if($namaTerdeteksi)<p class="text-[11px] text-white font-semibold">{{ $namaTerdeteksi }}</p>@endif
+                        <label class="flex items-center gap-2 mt-2 text-[11px] text-ink-300 cursor-pointer select-none">
+                            <input type="checkbox" wire:model="autoEnter" class="accent-up-primary w-3.5 h-3.5 rounded cursor-pointer" />
+                            <span>Auto Enter — langsung simpan saat barang terdeteksi</span>
+                        </label>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-ink-300 mb-1.5">Jumlah *</label>
@@ -121,16 +128,21 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tujuan</label>
-                        <select wire:model="tujuan" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs">
-                            <option value="catat">Catat Biasa</option>
-                            <option value="retur">Retur Supplier</option>
-                        </select>
+                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tujuan <span class="text-ink-500">(isi manual)</span></label>
+                        <input type="text" wire:model="tujuan" placeholder="Contoh: retur supplier, catat biasa"
+                            class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" />
                     </div>
                     <label class="flex items-end gap-2 pb-2 text-xs text-ink-300 cursor-pointer select-none">
                         <input type="checkbox" wire:model="gabungkan" class="accent-up-primary w-4 h-4 rounded cursor-pointer" />
                         <span>Gabungkan jumlah yang sama</span>
                     </label>
+                    @if(!$gabungkan)
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Catatan per Barang <span class="text-ink-500">(opsional)</span></label>
+                            <input type="text" wire:model="catatanBarang" placeholder="Contoh: retur karena rusak, letak di sudut"
+                                class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" />
+                        </div>
+                    @endif
                 </div>
                 <div class="flex justify-end">
                     <button type="button" wire:click="tambahBarang" class="px-4 py-2.5 rounded-xl bg-up-primary text-white font-bold text-xs cursor-pointer">+ Tambah Barang</button>
@@ -142,7 +154,7 @@
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h3 class="text-sm font-bold text-white">Barang dalam Catatan</h3>
-                    <p class="text-[11px] text-ink-400 mt-0.5">Total: <span class="font-mono font-bold text-up-primary">{{ number_format((float) $totalJumlah, 2, ',', '.') }}</span> &nbsp;•&nbsp; Nilai beli: <span class="font-mono font-bold text-up-primary">Rp {{ number_format((float) $totalNilai, 0, ',', '.') }}</span></p>
+                    <p class="text-[11px] text-ink-400 mt-0.5">Total: <span class="font-mono font-bold text-up-primary">{{ $totalJumlah }}</span> &nbsp;•&nbsp; Nilai beli: <span class="font-mono font-bold text-up-primary">Rp {{ $totalNilai }}</span></p>
                 </div>
             </div>
             <div class="overflow-x-auto">
@@ -157,6 +169,8 @@
                             <th class="text-left py-2 px-2">Supplier</th>
                             <th class="text-left py-2 px-2">No Rak</th>
                             <th class="text-left py-2 px-2">Tujuan</th>
+                            <th class="text-left py-2 px-2">Catatan</th>
+                            <th class="text-left py-2 px-2">Operator</th>
                             @if($header->status === 'draft')<th class="text-right py-2 px-2 catat-barang-no-print">Aksi</th>@endif
                         </tr>
                     </thead>
@@ -166,11 +180,13 @@
                                 <td class="py-2.5 px-2 text-ink-400">{{ $d->created_at->format('d M Y H:i') }}</td>
                                 <td class="py-2.5 px-2 font-mono text-up-primary">{{ $d->barcode }}</td>
                                 <td class="py-2.5 px-2 text-white font-semibold">{{ $d->nama_barang }}</td>
-                                <td class="py-2.5 px-2 text-right font-mono">{{ number_format((float) $d->jumlah, 2, ',', '.') }}</td>
-                                <td class="py-2.5 px-2 text-right font-mono">Rp {{ number_format((float) $d->harga_beli, 0, ',', '.') }}</td>
+                                <td class="py-2.5 px-2 text-right font-mono">{{ $d->jumlah_label }}</td>
+                                <td class="py-2.5 px-2 text-right font-mono">{{ $d->harga_beli_label }}</td>
                                 <td class="py-2.5 px-2">{{ $d->supplier?->nama ?: '-' }}</td>
                                 <td class="py-2.5 px-2 font-mono">{{ $d->rak?->nama ?: '-' }}</td>
-                                <td class="py-2.5 px-2 {{ $d->tujuan === 'retur' ? 'text-up-amber' : 'text-ink-300' }}">{{ $d->tujuan === 'retur' ? 'Retur' : 'Catat' }}</td>
+                                <td class="py-2.5 px-2 text-ink-300">{{ $d->tujuan ?: '-' }}</td>
+                                <td class="py-2.5 px-2 text-ink-400">{{ $d->catatan ?: '-' }}</td>
+                                <td class="py-2.5 px-2">{{ $d->user?->name ?: '-' }}</td>
                                 @if($header->status === 'draft')
                                     <td class="py-2.5 px-2 text-right catat-barang-no-print">
                                         <button type="button" wire:click="hapusDetail({{ $d->id }})" wire:confirm="Hapus barang ini?" class="text-up-red hover:underline cursor-pointer">Hapus</button>
@@ -178,7 +194,7 @@
                                 @endif
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="py-8 text-center text-ink-500">Belum ada barang. Mulai scan di atas.</td></tr>
+                            <tr><td colspan="11" class="py-8 text-center text-ink-500">Belum ada barang. Mulai scan di atas.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
