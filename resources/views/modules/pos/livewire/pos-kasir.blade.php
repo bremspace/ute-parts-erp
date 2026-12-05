@@ -75,7 +75,8 @@
     data-no-scan-beep
     class="flex flex-col gap-2 min-w-0 flex-1 min-h-0 overflow-hidden pb-0 md:overflow-y-auto md:pb-0"
     @pos-scan-selesai.window="clearTimeout(window.__posRefreshTimer); window.__posRefreshTimer = setTimeout(() => $wire.$refresh(), 250)"
-    @pos-scan-berhasil.window="(() => { const el = document.querySelector('[data-barcode-input]'); if (el) { el.value = ''; el.focus(); } })()"
+    @ute:barcode-scanned.window="clearTimeout(window.__posSuggestTimer); searchOpen = false"
+    @pos-scan-berhasil.window="(() => { clearTimeout(window.__posSuggestTimer); searchOpen = false; const el = document.querySelector('[data-barcode-input]'); if (el) { el.value = ''; el.focus(); } })()"
     @keydown.window.f2.prevent="searchOpen = true"
     x-data="{
         flexSet: {},
@@ -384,9 +385,10 @@
                     placeholder="Scan Barcode / ketik nama barang (F2 / Kamera)..."
                     model="search"
                     binding="blur"
-                    @keydown.enter.prevent="$wire.scanAtauCari($refs.barcodeInput.value.trim()).finally(() => { $refs.barcodeInput.value = ''; $refs.barcodeInput.focus(); })"
+                    @keydown.enter.prevent="clearTimeout(window.__posSuggestTimer); searchOpen = false; $wire.scanAtauCari($refs.barcodeInput.value.trim()).finally(() => { $refs.barcodeInput.value = ''; $refs.barcodeInput.focus(); })"
                     :continuous="true"
                     title="Kamera Scanner Barcode Kasir"
+                    @input="(() => { clearTimeout(window.__posSuggestTimer); const v = $refs.barcodeInput.value; if (v.length >= 1) { window.__posSuggestTimer = setTimeout(() => searchOpen = true, 90); } else { searchOpen = false; } })()"
                 />
 
                 <!-- Fullscreen Overlay on Mobile / Wide Full-Width Panel on Desktop (Apple-Grade Tactile Transition) -->
