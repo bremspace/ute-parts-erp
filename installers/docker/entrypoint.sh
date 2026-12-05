@@ -61,8 +61,27 @@ php artisan config:cache || true
 php artisan route:cache || true
 php artisan view:cache || true
 
-# Jalankan worker antrean & scheduler di background (container single-process)
-su -s /bin/sh www-data -c "cd /var/www/html && php artisan queue:work --queue=default,sync --sleep=3 --tries=3" > /var/www/html/storage/logs/queue-worker.log 2>&1 &
-su -s /bin/sh www-data -c "cd /var/www/html && php artisan schedule:work" > /var/www/html/storage/logs/scheduler.log 2>&1 &
+# Jalankan worker antrean & scheduler di background (container single-process).
+# Bersihkan kunci scheduler yang tertinggal bila container di-restart paksa.
+php artisan sync:scheduler-unlock || true
+
+# Worker dijaga tetap hidup; restart otomatis bila keluar karena error.
+# `|| true` wajib karena entrypoint memakai `set -e`.
+(
+    while true; do
+        su -s /bin/sh www-data -c "cd /var/www/html && php artisan queue:work --queue=default,sync --sleep=3 --tries=3" >> /var/www/html/storage/logs/queue-worker.log 2>&1 || true
+        echo "[$(date '+%F %T')] queue:work berhenti, restart dalam 5 detik" >> /var/www/html/storage/logs/queue-worker.log
+        sleep 5
+    done
+) &
+
+(
+    while true; do
+        su -s /bin/sh www-data -c "cd /var/www/html && php artisan schedule:work" >> /var/www/html/storage/logs/scheduler.log 2>&1 || true
+        echo "[$(date '+%F %T')] schedule:work berhenti, restart dalam 5 detik" >> /var/www/html/storage/logs/scheduler.log
+        sleep 5
+        php artisan sync:scheduler-unlock >> /var/www/html/storage/logs/scheduler.log 2>&1 || true
+    done
+) &
 
 exec "$@"

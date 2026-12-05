@@ -131,6 +131,11 @@ else
     echo "✔ [OK] Queue Worker siap."
 fi
 
+# Bersihkan kunci scheduler yang tertinggal dari proses sebelumnya.
+if [ -f "artisan" ]; then
+    "$PHP_BIN" artisan sync:scheduler-unlock >/dev/null 2>&1 || true
+fi
+
 # 9. Cek Cloudflare Tunnel jika dikonfigurasi
 if [ -f ".env" ]; then
     CF_TOKEN=$(grep -E "^CLOUDFLARE_TUNNEL_TOKEN=" .env 2>/dev/null | cut -d= -f2- | tr -d '\"' | tr -d "'" | tr -d '\r' || true)

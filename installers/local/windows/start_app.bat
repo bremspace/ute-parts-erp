@@ -180,6 +180,11 @@ if errorlevel 1 (
     echo [OK] Queue Worker sudah aktif.
 )
 
+:: Bersihkan kunci scheduler yang tertinggal dari proses sebelumnya
+if exist "%ROOT_DIR%\artisan" (
+    "%PHP_BIN%" "%ROOT_DIR%\artisan" sync:scheduler-unlock >nul 2>nul
+)
+
 :: Jalankan background scheduler (cron runner) di Windows
 powershell -NoProfile -ExecutionPolicy Bypass -Command "if (-not (Get-CimInstance Win32_Process -Filter \"Name='php.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*schedule:work*' })) { exit 1 }" >nul 2>nul
 if errorlevel 1 (
