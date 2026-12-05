@@ -723,6 +723,7 @@ class WebKonsumenSettings extends Component
 
         // Sinkronisasi ke KonfigurasiService
         $crmConfig = app(KonfigurasiService::class);
+        $crmConfig->set('member_id_prefix', (string) ($payload['member_id_prefix'] ?? 'UTE'), 'Prefix ID Member');
         $crmConfig->set('app_logo', (string) ($this->brandingForm['app_logo_url'] ?? ''), 'Logo Backoffice / Dashboard');
         $crmConfig->set('app_favicon', (string) ($this->brandingForm['app_favicon_url'] ?? ''), 'Favicon Aplikasi');
         $crmConfig->set('payment_mp_duitku_enabled', (bool) $this->paymentForm['payment_mp_duitku_enabled'], 'Aktivasi Gateway Duitku MP');

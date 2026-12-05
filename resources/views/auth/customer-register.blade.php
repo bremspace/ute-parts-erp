@@ -12,15 +12,15 @@
 </head>
 <body class="bg-[#F8FAFC] text-ink-900 font-sans antialiased min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden selection:bg-up-primary selection:text-white">
     <div class="w-full max-w-md relative z-10">
-        <div class="text-center mb-8 flex justify-center">
+        <div class="text-center mb-6 flex justify-center">
             <x-prism.logo size="lg" layout="vertical" mode="light" title="Daftar Gratis" subtitle="Verifikasi nomor HP via OTP WhatsApp" :href="route('shop')" />
         </div>
 
-        <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-8 relative overflow-hidden">
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 sm:p-8 relative overflow-hidden">
             <div class="circuit-line absolute top-0 left-0 w-full h-[2px]"></div>
 
             <div class="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 text-xs">
-                <strong>Catatan:</strong> Pendaftaran member baru memerlukan verifikasi nomor HP (OTP WhatsApp) dan persetujuan owner sebelum akun aktif.
+                <strong>Catatan:</strong> Pendaftaran member memerlukan verifikasi nomor HP (OTP WhatsApp) dan persetujuan owner sebelum akun aktif.
             </div>
 
             @if(session('info'))
@@ -36,7 +36,7 @@
             @endif
 
             @if($errors->any())
-                <div class="mb-5 p-3.5 rounded-xl bg-up-red/10 border border-up-red/20 text-up-red text-xs font-medium">
+                <div class="mb-5 p-3.5 rounded-xl bg-up-red/10 border border-up-red/20 text-up-red text-xs font-medium space-y-1">
                     @foreach($errors->all() as $e)
                         <p>{{ $e }}</p>
                     @endforeach
@@ -50,82 +50,247 @@
                     $regPending = null;
                 }
                 $regVerified = is_array($regPending) && ($regPending['verified'] ?? false);
+                $showOtp = is_array($regPending) && ! $regVerified;
+                $showData = $regVerified;
+                $otpSeconds = (is_array($regPending) && ! empty($regPending['expires_at']))
+                    ? max(0, \Illuminate\Support\Carbon::parse($regPending['expires_at'])->getTimestamp() - time())
+                    : 0;
             @endphp
 
-            @if(is_array($regPending) && ! $regVerified)
+            @if($showOtp)
                 {{-- Langkah 2 dari 3: verifikasi OTP --}}
-                <form action="{{ route('customer.register.post') }}" method="POST" class="space-y-4">
-                    @csrf
-                    <div class="mb-2 p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-700 text-xs">
-                        Langkah 2 dari 3 — Kode OTP telah dikirim ke WhatsApp <strong>{{ $regPending['telepon'] ?? '' }}</strong>. Masukkan 6 digit kode untuk verifikasi.
+                <div x-data="{ s: {{ $otpSeconds }} }" x-init="setInterval(() => { if (s > 0) s--; }, 1000)">
+                    <div class="mb-3 p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-700 text-xs">
+                        Langkah 2 dari 3 — Kode OTP dikirim ke WhatsApp <strong>{{ $regPending['telepon'] ?? '' }}</strong>.
                     </div>
-                    <div>
-                        <label for="otp" class="block text-xs font-semibold text-ink-700 mb-1.5">Kode OTP</label>
-                        <input type="text" id="otp" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus placeholder="123456"
-                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-mono tracking-widest text-center" />
-                    </div>
-                    <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 hover:from-up-primary-dark text-white font-bold text-sm shadow-lg shadow-up-primary/20 transition-[transform,background-color] duration-150 cursor-pointer active:scale-[0.97] min-h-[44px]">
-                        Verifikasi Nomor WhatsApp
-                    </button>
-                </form>
 
-                <form action="{{ route('customer.register.post') }}" method="POST" class="mt-3">
-                    @csrf
-                    <input type="hidden" name="resend" value="1" />
-                    <button type="submit" class="w-full py-2.5 rounded-xl border border-ink-200 text-ink-600 text-xs font-semibold hover:bg-ink-50 transition">
-                        Kirim Ulang OTP
-                    </button>
-                </form>
-            @elseif($regVerified)
+                    <div class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
+                        <span class="text-slate-500">Kode kedaluwarsa dalam</span>
+                        <span class="font-mono font-bold text-up-primary" x-text="s > 0 ? (Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')) : 'Kedaluwarsa'"></span>
+                    </div>
+                    <p class="mb-4 text-[11px] text-slate-500" x-show="s <= 0">Kode sudah kedaluwarsa. Tekan <strong>Kirim Ulang OTP</strong> di bawah.</p>
+
+                    <form action="{{ route('customer.register.post') }}" method="POST" class="space-y-4">
+                        @csrf
+                        <div>
+                            <label for="otp" class="block text-xs font-semibold text-ink-700 mb-1.5">Kode OTP (6 digit)</label>
+                            <input type="text" id="otp" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus placeholder="123456"
+                                class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-mono tracking-widest text-center"
+                                x-bind:disabled="s <= 0" />
+                        </div>
+                        <button type="submit"
+                            class="w-full py-3.5 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 hover:from-up-primary-dark text-white font-bold text-sm shadow-lg shadow-up-primary/20 transition active:scale-[0.97] cursor-pointer min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed"
+                            x-bind:disabled="s <= 0">
+                            Verifikasi Nomor WhatsApp
+                        </button>
+                    </form>
+
+                    <form action="{{ route('customer.register.post') }}" method="POST" class="mt-3">
+                        @csrf
+                        <input type="hidden" name="resend" value="1" />
+                        <button type="submit"
+                            class="w-full py-2.5 rounded-xl border border-ink-200 text-ink-600 text-xs font-semibold hover:bg-ink-50 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                            x-bind:disabled="s > 240"
+                            x-text="s > 0 ? 'Kirim Ulang OTP' : 'Kirim Kode OTP Baru'">
+                            Kirim Ulang OTP
+                        </button>
+                        <p class="mt-1.5 text-center text-[10px] text-slate-400" x-show="s > 240">Tombol aktif setelah 60 detik.</p>
+                    </form>
+                </div>
+            @elseif($showData)
                 {{-- Langkah 3 dari 3: data lengkap, nomor sudah terverifikasi --}}
-                <form action="{{ route('customer.register.post') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                <form action="{{ route('customer.register.post') }}" method="POST" enctype="multipart/form-data" class="space-y-4"
+                    x-data="{
+                        provinsiId: '', kotaId: '', kecamatanId: '',
+                        namaProvinsi: '', namaKota: '', namaKecamatan: '',
+                        provinsiList: [], kotaList: [], kecamatanList: [],
+                        lat: '', lon: '',
+                        init() {
+                            fetch('/api/wilayah/provinsi').then(r => r.json()).then(j => { if (j.success) this.provinsiList = j.data; });
+                        },
+                        onProvinsi(e) {
+                            this.provinsiId = e.target.value;
+                            this.namaProvinsi = e.target.selectedOptions[0]?.textContent || '';
+                            this.kotaId = ''; this.kecamatanId = ''; this.namaKota = ''; this.namaKecamatan = '';
+                            this.kotaList = []; this.kecamatanList = [];
+                            if (this.provinsiId) fetch('/api/wilayah/kabupaten?provinsi_id=' + this.provinsiId).then(r => r.json()).then(j => { if (j.success) this.kotaList = j.data; });
+                        },
+                        onKota(e) {
+                            this.kotaId = e.target.value;
+                            this.namaKota = e.target.selectedOptions[0]?.textContent || '';
+                            this.kecamatanId = ''; this.namaKecamatan = ''; this.kecamatanList = [];
+                            if (this.kotaId) fetch('/api/wilayah/kecamatan?kota_id=' + this.kotaId).then(r => r.json()).then(j => { if (j.success) this.kecamatanList = j.data; });
+                        },
+                        onKecamatan(e) {
+                            this.kecamatanId = e.target.value;
+                            this.namaKecamatan = e.target.selectedOptions[0]?.textContent || '';
+                        },
+                        apply(d) {
+                            this.provinsiId = d.provinsi_id || ''; this.kotaId = d.kota_id || ''; this.kecamatanId = d.kecamatan_id || '';
+                            this.namaProvinsi = d.provinsi || ''; this.namaKota = d.kota || ''; this.namaKecamatan = d.kecamatan || '';
+                            this.lat = d.lat || ''; this.lon = d.lon || '';
+                            if (this.provinsiId) fetch('/api/wilayah/kabupaten?provinsi_id=' + this.provinsiId).then(r => r.json()).then(j => {
+                                if (j.success) { this.kotaList = j.data; if (this.kotaId) fetch('/api/wilayah/kecamatan?kota_id=' + this.kotaId).then(r2 => r2.json()).then(k => { if (k.success) this.kecamatanList = k.data; }); }
+                            });
+                            if (!this.$refs.alamat.value && d.kelurahan) this.$refs.alamat.value = 'Kel. ' + d.kelurahan + ', Kec. ' + this.namaKecamatan;
+                        },
+                        async byKodePos() {
+                            const kode = this.$refs.kodePos.value.trim();
+                            if (!kode) { alert('Isi kode pos terlebih dahulu.'); return; }
+                            const j = await fetch('/api/wilayah/kode-pos?kode_pos=' + encodeURIComponent(kode)).then(r => r.json());
+                            if (!j.success) { alert(j.message || 'Kode pos tidak ditemukan.'); return; }
+                            this.apply(j.data);
+                        },
+                        deteksi() {
+                            if (!navigator.geolocation) { alert('Browser tidak mendukung deteksi lokasi.'); return; }
+                            navigator.geolocation.getCurrentPosition(async p => {
+                                const j = await fetch('/api/wilayah/terdekat?lat=' + p.coords.latitude + '&lon=' + p.coords.longitude).then(r => r.json());
+                                if (!j.success) { alert(j.message || 'Wilayah tidak ditemukan.'); return; }
+                                this.apply(j.data);
+                                this.lat = p.coords.latitude.toFixed(7); this.lon = p.coords.longitude.toFixed(7);
+                            }, () => alert('Izin lokasi ditolak. Isi alamat manual.'), { enableHighAccuracy: true, timeout: 15000 });
+                        },
+                        openCam(ref, mode) { const el = this.$refs[ref]; el.setAttribute('capture', mode); el.click(); }
+                    }">
                     @csrf
                     <input type="hidden" name="stage" value="data" />
+                    <input type="hidden" name="provinsi" :value="namaProvinsi" />
+                    <input type="hidden" name="kota" :value="namaKota" />
+                    <input type="hidden" name="kecamatan" :value="namaKecamatan" />
+                    <input type="hidden" name="latitude" :value="lat" />
+                    <input type="hidden" name="longitude" :value="lon" />
+
                     <div class="mb-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 text-xs">
-                        Langkah 3 dari 3 — Nomor WhatsApp <strong>{{ $regPending['telepon'] ?? '' }}</strong> sudah terverifikasi. Lengkapi data di bawah untuk membuat akun.
+                        Langkah 3 dari 3 — WhatsApp <strong>{{ $regPending['telepon'] ?? '' }}</strong> terverifikasi. Lengkapi data member Anda.
                     </div>
-                    <div>
-                        <label for="nama" class="block text-xs font-semibold text-ink-700 mb-1.5">Nama Lengkap</label>
-                        <input type="text" id="nama" name="nama" value="{{ old('nama') }}" required autofocus placeholder="Nama Anda"
-                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-medium" />
-                    </div>
-                    <div>
-                        <label for="no_identitas" class="block text-xs font-semibold text-ink-700 mb-1.5">Nomor Identitas (KTP/NIK) <span class="text-ink-400 font-normal">(opsional)</span></label>
-                        <input type="text" id="no_identitas" name="no_identitas" value="{{ old('no_identitas') }}" maxlength="32" placeholder="16 digit NIK"
-                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-mono" />
-                    </div>
-                    <div>
-                        <label for="foto_identitas" class="block text-xs font-semibold text-ink-700 mb-1.5">Foto Identitas <span class="text-ink-400 font-normal">(dari kamera HP, opsional)</span></label>
-                        <input type="file" id="foto_identitas" name="foto_identitas" accept="image/*" capture="environment"
-                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm" />
-                    </div>
-                    <div>
-                        <label for="password" class="block text-xs font-semibold text-ink-700 mb-1.5">Kata Sandi</label>
-                        <input type="password" id="password" name="password" required minlength="8" placeholder="Minimal 8 karakter"
-                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-medium" />
-                    </div>
-                    <div>
-                        <label for="password_confirmation" class="block text-xs font-semibold text-ink-700 mb-1.5">Ulangi Kata Sandi</label>
-                        <input type="password" id="password_confirmation" name="password_confirmation" required minlength="8" placeholder="Sama seperti kata sandi di atas"
-                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-medium" />
-                    </div>
-                    <div>
-                        <label for="referral_kode" class="block text-xs font-semibold text-ink-700 mb-1.5 flex items-center justify-between">
-                            <span>Kode Referral Agen (Opsional)</span>
-                            <span class="text-[10px] text-ink-400 font-normal">Dari mitra yang mengundang</span>
+
+                    <div class="space-y-3.5">
+                        <div>
+                            <label for="nama" class="block text-xs font-semibold text-ink-700 mb-1.5">Nama Lengkap *</label>
+                            <input type="text" id="nama" name="nama" value="{{ old('nama') }}" required autofocus placeholder="Nama Anda"
+                                class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm" />
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="tempat_lahir" class="block text-xs font-semibold text-ink-700 mb-1.5">Tempat Lahir *</label>
+                                <input type="text" id="tempat_lahir" name="tempat_lahir" value="{{ old('tempat_lahir') }}" required placeholder="Kota kelahiran"
+                                    class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm" />
+                            </div>
+                            <div>
+                                <label for="tanggal_lahir" class="block text-xs font-semibold text-ink-700 mb-1.5">Tanggal Lahir *</label>
+                                <input type="date" id="tanggal_lahir" name="tanggal_lahir" value="{{ old('tanggal_lahir') }}" required
+                                    class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="email" class="block text-xs font-semibold text-ink-700 mb-1.5">Email <span class="text-slate-400 font-normal">(opsional)</span></label>
+                            <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com"
+                                class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm" />
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="jenis_identitas" class="block text-xs font-semibold text-ink-700 mb-1.5">Jenis Identitas <span class="text-slate-400 font-normal">(opsional)</span></label>
+                                <select id="jenis_identitas" name="jenis_identitas" class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm">
+                                    <option value="ktp" @selected(old('jenis_identitas', 'ktp') === 'ktp')>KTP</option>
+                                    <option value="sim" @selected(old('jenis_identitas') === 'sim')>SIM</option>
+                                    <option value="paspor" @selected(old('jenis_identitas') === 'paspor')>Paspor</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="no_identitas" class="block text-xs font-semibold text-ink-700 mb-1.5">No Identitas <span class="text-slate-400 font-normal">(opsional)</span></label>
+                                <input type="text" id="no_identitas" name="no_identitas" value="{{ old('no_identitas') }}" maxlength="32" placeholder="Nomor KTP / SIM / Paspor"
+                                    class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm font-mono" />
+                            </div>
+                            <div>
+                                <label for="jenis_kelamin" class="block text-xs font-semibold text-ink-700 mb-1.5">Jenis Kelamin <span class="text-slate-400 font-normal">(opsional)</span></label>
+                                <select id="jenis_kelamin" name="jenis_kelamin" class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm">
+                                    <option value="">Pilih</option>
+                                    <option value="laki-laki" @selected(old('jenis_kelamin') === 'laki-laki')>Laki-laki</option>
+                                    <option value="perempuan" @selected(old('jenis_kelamin') === 'perempuan')>Perempuan</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="nama_toko" class="block text-xs font-semibold text-ink-700 mb-1.5">Nama Toko / Konter <span class="text-slate-400 font-normal">(opsional)</span></label>
+                                <input type="text" id="nama_toko" name="nama_toko" value="{{ old('nama_toko') }}" placeholder="Nama toko / konter"
+                                    class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm" />
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-up-primary">Alamat Lengkap *</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <select x-on:change="onProvinsi($event)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm">
+                                    <option value="">Pilih Provinsi *</option>
+                                    <template x-for="p in provinsiList" :key="p.id"><option :value="p.id" x-text="p.nama"></option></template>
+                                </select>
+                                <select x-on:change="onKota($event)" :disabled="!provinsiId" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm disabled:opacity-50">
+                                    <option value="">Pilih Kota / Kabupaten *</option>
+                                    <template x-for="k in kotaList" :key="k.id"><option :value="k.id" x-text="k.nama"></option></template>
+                                </select>
+                                <select x-on:change="onKecamatan($event)" :disabled="!kotaId" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm disabled:opacity-50">
+                                    <option value="">Pilih Kecamatan *</option>
+                                    <template x-for="d in kecamatanList" :key="d.id"><option :value="d.id" x-text="d.nama"></option></template>
+                                </select>
+                                <div class="flex gap-2 items-center">
+                                    <input x-ref="kodePos" type="text" name="kode_pos" value="{{ old('kode_pos') }}" placeholder="Kode pos (opsional)"
+                                        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm font-mono" />
+                                    <button type="button" x-on:click="byKodePos()" class="shrink-0 px-2.5 py-2.5 rounded-xl border border-slate-200 text-[11px] font-semibold text-up-primary">Isi otomatis</button>
+                                </div>
+                                <textarea x-ref="alamat" name="alamat" rows="2" required placeholder="Detail alamat, nomor rumah, patokan... *"
+                                    class="sm:col-span-2 w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base sm:text-sm">{{ old('alamat') }}</textarea>
+                            </div>
+                            <button type="button" x-on:click="deteksi()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600">📍 Deteksi Alamat dari Lokasi (opsional)</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-ink-700 mb-1.5">Foto KTP <span class="text-slate-400 font-normal">(opsional, maks 10MB)</span></label>
+                                <div x-data="{ openCam(mode) { const el = $refs.ktp; el.setAttribute('capture', mode); el.click(); } }">
+                                    <input x-ref="ktp" type="file" name="foto_identitas" accept="image/*" class="w-full text-[11px] text-slate-500" />
+                                    <button type="button" x-on:click="openCam('environment')" class="mt-1 px-2 py-1 rounded-lg border border-slate-200 text-[10px] text-slate-600">📷 Kamera Belakang</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-ink-700 mb-1.5">Foto Selfie <span class="text-slate-400 font-normal">(opsional, maks 10MB)</span></label>
+                                <div x-data="{ openCam(mode) { const el = $refs.selfie; el.setAttribute('capture', mode); el.click(); } }">
+                                    <input x-ref="selfie" type="file" name="foto_selfie" accept="image/*" class="w-full text-[11px] text-slate-500" />
+                                    <div class="flex gap-2 mt-1">
+                                        <button type="button" x-on:click="openCam('user')" class="px-2 py-1 rounded-lg border border-slate-200 text-[10px] text-slate-600">📷 Depan</button>
+                                        <button type="button" x-on:click="openCam('environment')" class="px-2 py-1 rounded-lg border border-slate-200 text-[10px] text-slate-600">📷 Belakang</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="password" class="block text-xs font-semibold text-ink-700 mb-1.5">Kata Sandi *</label>
+                                <input type="password" id="password" name="password" required minlength="8" placeholder="Minimal 8 karakter"
+                                    class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm" />
+                            </div>
+                            <div>
+                                <label for="password_confirmation" class="block text-xs font-semibold text-ink-700 mb-1.5">Ulangi Kata Sandi *</label>
+                                <input type="password" id="password_confirmation" name="password_confirmation" required minlength="8" placeholder="Sama seperti di atas"
+                                    class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="referral_kode" class="block text-xs font-semibold text-ink-700 mb-1.5">Kode Referral Agen <span class="text-slate-400 font-normal">(opsional)</span></label>
+                            <input type="text" id="referral_kode" name="referral_kode" value="{{ old('referral_kode', request('ref')) }}" placeholder="AGN-XXXXXX"
+                                class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm font-mono uppercase" />
+                        </div>
+
+                        <label class="flex items-start gap-2 text-[11px] text-ink-600 leading-relaxed cursor-pointer">
+                            <input type="checkbox" name="konsent" value="1" required class="mt-0.5 rounded border-ink-200 accent-up-primary" />
+                            <span>Saya menyetujui <a href="{{ url('/kebijakan-privasi') }}" target="_blank" rel="noopener noreferrer" class="text-up-primary font-semibold hover:underline">Kebijakan Privasi</a> dan pengolahan data untuk akun, loyalitas, dan layanan toko.</span>
                         </label>
-                        <input type="text" id="referral_kode" name="referral_kode" value="{{ old('referral_kode', request('ref')) }}" placeholder="Contoh: AGN-XXXXXX"
-                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-mono uppercase tracking-wider" />
-                        <p class="text-[11px] text-ink-400 mt-1">Masukkan kode agen pengundang untuk terhubung ke jaringan mitra.</p>
                     </div>
 
-                    <label class="flex items-start gap-2 text-[11px] text-ink-600 leading-relaxed cursor-pointer">
-                        <input type="checkbox" name="konsent" value="1" required class="mt-0.5 rounded border-ink-200 accent-up-primary" />
-                        <span>Saya menyetujui <a href="{{ url('/kebijakan-privasi') }}" target="_blank" rel="noopener noreferrer" class="text-up-primary font-semibold hover:underline">Kebijakan Privasi</a> dan pengolahan data yang saya berikan untuk keperluan akun, loyalitas, dan layanan toko.</span>
-                    </label>
-                    @error('konsent') <p class="text-[11px] font-semibold text-up-red">{{ $message }}</p> @enderror
-
-                    <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 hover:from-up-primary-dark text-white font-bold text-sm shadow-lg shadow-up-primary/20 transition-[transform,background-color] duration-150 cursor-pointer active:scale-[0.97] min-h-[44px]">
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 hover:from-up-primary-dark text-white font-bold text-sm shadow-lg shadow-up-primary/20 transition active:scale-[0.97] cursor-pointer min-h-[44px]">
                         Selesaikan Pendaftaran
                     </button>
                 </form>
@@ -134,15 +299,15 @@
                 <form action="{{ route('customer.register.post') }}" method="POST" class="space-y-4">
                     @csrf
                     <div class="mb-2 p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-700 text-xs">
-                        Langkah 1 dari 3 — Masukkan nomor WhatsApp aktif. Kode OTP akan dikirim segera.
+                        Langkah 1 dari 3 — Masukkan nomor WhatsApp aktif. Kode OTP dikirim segera.
                     </div>
                     <div>
                         <label for="telepon" class="block text-xs font-semibold text-ink-700 mb-1.5">Nomor HP / WhatsApp</label>
                         <input type="text" id="telepon" name="telepon" value="{{ old('telepon') }}" required autofocus placeholder="08xx-xxxx-xxxx"
-                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary focus:ring-2 focus:ring-up-primary/20 outline-none text-base sm:text-sm font-medium" />
+                            class="w-full px-4 py-3 rounded-xl bg-ink-50 border border-ink-100 focus:border-up-primary outline-none text-base sm:text-sm" />
                         <p class="text-[11px] text-ink-400 mt-1">Nomor ini dipakai untuk login & verifikasi akun member.</p>
                     </div>
-                    <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 hover:from-up-primary-dark text-white font-bold text-sm shadow-lg shadow-up-primary/20 transition-[transform,background-color] duration-150 cursor-pointer active:scale-[0.97] min-h-[44px]">
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 hover:from-up-primary-dark text-white font-bold text-sm shadow-lg shadow-up-primary/20 transition active:scale-[0.97] cursor-pointer min-h-[44px]">
                         Kirim Kode OTP
                     </button>
                 </form>
