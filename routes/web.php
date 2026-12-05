@@ -1315,6 +1315,41 @@ Route::prefix('app')->middleware(['auth', 'setup.completed', 'cabang.selected'])
         ->name('catat-barang')
         ->middleware('permission:wms.view');
 
+    // Halaman cetak mandiri untuk Export PDF (hindari area modal dark mode)
+    Route::get('/catat-barang/cetak', function (Request $request) {
+        $header = App\Models\CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))
+            ->findOrFail($request->query('id'));
+        $kolom = array_values(array_filter(
+            explode(',', (string) $request->query('kolom', '')),
+            fn ($key) => array_key_exists($key, CatatBarangPage::KOLOM)
+        ));
+        if ($kolom === []) {
+            $kolom = array_keys(CatatBarangPage::KOLOM);
+        }
+        $labels = collect(CatatBarangPage::KOLOM)->only($kolom)->all();
+        $semua = $header->details()->with(['supplier', 'rak', 'user'])->latest()->orderByDesc('id')->get()
+            ->map(fn ($d) => CatatBarangPage::exportRow($d));
+        $pisah = $request->boolean('pisah');
+        $grup = $pisah
+            ? $semua->groupBy(fn ($r) => $r['supplier'] ?: 'Tanpa supplier')
+            : collect(['' => $semua]);
+        $cfg = app(WebKonsumenService::class)->getAll();
+        $identitas = [
+            'nama' => config('app.name', 'UTEParts'),
+            'alamat' => (string) ($cfg['store_address'] ?? ''),
+            'telepon' => (string) ($cfg['store_phone'] ?? ''),
+        ];
+
+        return view('modules.wms.catat-barang-cetak', [
+            'header' => $header,
+            'grup' => $grup,
+            'kolom' => $kolom,
+            'labels' => $labels,
+            'kop' => $request->boolean('kop'),
+            'identitas' => $identitas,
+        ]);
+    })->name('catat-barang.cetak')->middleware('permission:wms.view');
+
     Route::get('/kontak', KontakPage::class)
         ->name('kontak')
         ->middleware('permission:crm.view');

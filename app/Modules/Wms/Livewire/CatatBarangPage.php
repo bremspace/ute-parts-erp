@@ -4,7 +4,9 @@ namespace App\Modules\Wms\Livewire;
 
 use App\Models\CatatBarang;
 use App\Models\CatatBarangHeader;
+use App\Modules\Marketplace\Services\WebKonsumenService;
 use App\Modules\Wms\Exports\CatatBarangExport;
+use App\Modules\Wms\Exports\CatatBarangPerSupplierExport;
 use App\Modules\Wms\Models\StokItem;
 use App\Modules\Wms\Services\ScanResolverService;
 use Livewire\Component;
@@ -56,6 +58,10 @@ class CatatBarangPage extends Component
     public ?int $exportHeaderId = null;
 
     public array $exportColumns = [];
+
+    public bool $exportPisahSupplier = false;
+
+    public bool $exportKop = false;
 
     public function mount(): void
     {
@@ -387,20 +393,53 @@ class CatatBarangPage extends Component
 
         $aktif = array_values(array_filter($this->exportColumns, fn ($c) => (bool) $c['aktif']));
         $headings = array_map(fn ($c) => $c['label'], $aktif);
-        $rows = $header->details()->with(['supplier', 'rak', 'user'])->get()
-            ->map(function ($d) use ($aktif) {
-                $nilai = $this->exportRow($d);
-                $out = [];
-                foreach ($aktif as $c) {
-                    $out[$c['key']] = $nilai[$c['key']] ?? '-';
-                }
+        $identitas = $this->identitasToko();
+        $semua = $header->details()->with(['supplier', 'rak', 'user'])->get()->map(fn ($d) => self::exportRow($d));
 
-                return $out;
-            });
+        $terfilter = $semua->map(function ($nilai) use ($aktif) {
+            $out = [];
+            foreach ($aktif as $c) {
+                $out[$c['key']] = $nilai[$c['key']] ?? '-';
+            }
+
+            return $out;
+        });
 
         $header->update(['kolom_export' => array_column($aktif, 'key')]);
+        $namaFile = 'catat-barang-'.$header->id.'-'.now()->format('Ymd-His');
 
-        return Excel::download(new CatatBarangExport($rows, $headings), 'catat-barang-'.$header->id.'-'.now()->format('Ymd-His').'.xlsx');
+        if ($this->exportPisahSupplier) {
+            $grup = $semua->groupBy(fn ($r) => $r['supplier'] ?: 'Tanpa supplier')
+                ->map(fn ($rows) => $rows->map(function ($nilai) use ($aktif) {
+                    $out = [];
+                    foreach ($aktif as $c) {
+                        $out[$c['key']] = $nilai[$c['key']] ?? '-';
+                    }
+
+                    return $out;
+                }));
+
+            return Excel::download(
+                new CatatBarangPerSupplierExport($grup, $headings, $identitas, $this->exportKop),
+                $namaFile.'-per-supplier.xlsx'
+            );
+        }
+
+        return Excel::download(
+            new CatatBarangExport($terfilter, $headings, $identitas, $this->exportKop),
+            $namaFile.'.xlsx'
+        );
+    }
+
+    private function identitasToko(): array
+    {
+        $cfg = app(WebKonsumenService::class)->getAll();
+
+        return [
+            'nama' => config('app.name', 'UTEParts'),
+            'alamat' => (string) ($cfg['store_address'] ?? ''),
+            'telepon' => (string) ($cfg['store_phone'] ?? ''),
+        ];
     }
 
     private function exportHeader(): ?CatatBarangHeader
@@ -412,15 +451,15 @@ class CatatBarangPage extends Component
         return CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))->find($this->exportHeaderId);
     }
 
-    private function exportRow(CatatBarang $d): array
+    public static function exportRow(CatatBarang $d): array
     {
         return [
             'tanggal' => optional($d->created_at)->format('d M Y H:i'),
             'barcode' => $d->barcode,
             'nama_barang' => $d->nama_barang,
-            'jumlah' => $this->formatAngka($d->jumlah),
-            'harga_beli' => $this->formatAngka($d->harga_beli),
-            'subtotal' => $this->formatAngka((float) $d->jumlah * (float) $d->harga_beli),
+            'jumlah' => self::formatAngka($d->jumlah),
+            'harga_beli' => self::formatAngka($d->harga_beli),
+            'subtotal' => self::formatAngka((float) $d->jumlah * (float) $d->harga_beli),
             'supplier' => $d->supplier?->nama ?: '-',
             'rak' => $d->rak?->nama ?: '-',
             'tujuan' => $d->tujuan ?: '-',
@@ -480,7 +519,7 @@ class CatatBarangPage extends Component
         }
     }
 
-    private function formatAngka(mixed $value): string
+    public static function formatAngka(mixed $value): string
     {
         $nominal = (float) $value;
         if (abs($nominal - round($nominal)) < 0.005) {
@@ -507,7 +546,10 @@ class CatatBarangPage extends Component
         $exportHeader = $this->exportHeader();
         $preview = $exportHeader
             ? $exportHeader->details()->with(['supplier', 'rak', 'user'])->latest()->orderByDesc('id')->get()
-                ->map(fn ($d) => $this->exportRow($d))
+                ->map(fn ($d) => self::exportRow($d))
+            : collect();
+        $previewGroups = $this->exportPisahSupplier
+            ? $preview->groupBy(fn ($r) => $r['supplier'] ?: 'Tanpa supplier')
             : collect();
 
         return view('modules.wms.livewire.catat-barang', [
@@ -515,10 +557,20 @@ class CatatBarangPage extends Component
             'header' => $header,
             'details' => $details,
             'totalItem' => $details->count(),
-            'totalJumlah' => $this->formatAngka($details->sum('jumlah')),
-            'totalNilai' => $this->formatAngka($details->sum(fn ($d) => (float) $d->jumlah * (float) $d->harga_beli)),
+            'totalJumlah' => self::formatAngka($details->sum('jumlah')),
+            'totalNilai' => self::formatAngka($details->sum(fn ($d) => (float) $d->jumlah * (float) $d->harga_beli)),
             'exportHeader' => $exportHeader,
+            'urlCetak' => $exportHeader
+                ? route('catat-barang.cetak', [
+                    'id' => $exportHeader->id,
+                    'kolom' => implode(',', array_column(array_filter($this->exportColumns, fn ($c) => (bool) $c['aktif']), 'key')),
+                    'kop' => $this->exportKop ? 1 : 0,
+                    'pisah' => $this->exportPisahSupplier ? 1 : 0,
+                ])
+                : '',
             'preview' => $preview,
+            'previewGroups' => $previewGroups,
+            'identitasToko' => $this->identitasToko(),
         ])->layout('layouts.backoffice', ['header' => 'Catat Barang']);
     }
 }

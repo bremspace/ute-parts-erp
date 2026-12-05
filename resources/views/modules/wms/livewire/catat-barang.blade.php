@@ -311,9 +311,51 @@
                     </div>
                 </div>
 
+                <div class="p-3 rounded-xl bg-white/[0.02] border border-white/10 no-print">
+                    <div class="text-[11px] font-bold text-up-primary mb-2">Opsi export</div>
+                    <div class="flex flex-wrap gap-4">
+                        <label class="flex items-center gap-2 text-[11px] text-ink-300 cursor-pointer select-none">
+                            <input type="checkbox" wire:model="exportPisahSupplier" class="accent-up-primary w-3.5 h-3.5 cursor-pointer" />
+                            <span>Pisahkan hasil export per supplier + sheet ringkasan</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-[11px] text-ink-300 cursor-pointer select-none">
+                            <input type="checkbox" wire:model="exportKop" class="accent-up-primary w-3.5 h-3.5 cursor-pointer" />
+                            <span>Sertakan kop surat identitas toko</span>
+                        </label>
+                    </div>
+                </div>
+
+                @if($exportKop)
+                    <div class="text-center py-2 border-b border-white/10">
+                        <div class="text-sm font-bold text-white">{{ $identitasToko['nama'] }}</div>
+                        @if($identitasToko['alamat'])<div class="text-[11px] text-ink-400">{{ $identitasToko['alamat'] }}</div>@endif
+                        @if($identitasToko['telepon'])<div class="text-[11px] text-ink-400">Telp: {{ $identitasToko['telepon'] }}</div>@endif
+                    </div>
+                @endif
+
                 <div>
                     <div class="text-[11px] font-bold text-white mb-2">Preview seluruh barang</div>
-                    <div>
+                    @if($exportPisahSupplier)
+                        @foreach($previewGroups as $namaSupplier => $rowsSupplier)
+                            <div class="mb-4">
+                                <div class="text-[11px] font-bold text-up-mint mb-1">{{ $namaSupplier }} — {{ $rowsSupplier->count() }} item</div>
+                                <table class="w-full text-[11px]">
+                                    <thead class="text-ink-400 uppercase text-[9px]">
+                                        <tr>
+                                            @foreach($exportColumns as $col) @if($col['aktif'])<th class="text-left py-2 px-2">{{ $col['label'] }}</th>@endif @endforeach
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($rowsSupplier as $row)
+                                            <tr class="border-t border-white/5">
+                                                @foreach($exportColumns as $col) @if($col['aktif'])<td class="py-2 px-2">{{ $row[$col['key']] ?? '-' }}</td>@endif @endforeach
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endforeach
+                    @else
                         <table class="w-full text-[11px]">
                             <thead class="text-ink-400 uppercase text-[9px]">
                                 <tr>
@@ -330,12 +372,12 @@
                                 @endforelse
                             </tbody>
                         </table>
-                    </div>
+                    @endif
                 </div>
 
                 <div class="flex justify-end gap-3 no-print">
                     <button type="button" wire:click="tutupExport" class="px-4 py-2.5 rounded-xl bg-white/5 text-ink-300 text-xs font-semibold cursor-pointer">Batal</button>
-                    <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-up-accent/15 border border-up-accent/30 text-up-accent text-xs font-bold cursor-pointer">Export PDF</button>
+                    <button type="button" onclick="window.open('{{ $urlCetak }}', '_blank')" class="px-4 py-2.5 rounded-xl bg-up-accent/15 border border-up-accent/30 text-up-accent text-xs font-bold cursor-pointer">Export PDF</button>
                     <button type="button" wire:click="exportExcel" class="px-4 py-2.5 rounded-xl bg-up-mint text-white text-xs font-bold cursor-pointer">Export Excel</button>
                 </div>
             </div>
