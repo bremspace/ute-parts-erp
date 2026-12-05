@@ -14,12 +14,6 @@ Artisan::command('inspire', function () {
 Schedule::command('servis:cek-batas-waktu')->everyTenMinutes();
 Schedule::command('duitku:rekon')->everyTenMinutes();
 
-// Rekalkulasi tier loyalitas harian hanya di cloud; client menerima hasilnya via sync.
-Schedule::command('tier:recalc')
-    ->dailyAt('01:30')
-    ->withoutOverlapping()
-    ->when(fn (): bool => ! (bool) config('sync.client_mode'));
-
 // Dispatch kampanye broadcast terjadwal yang sudah jatuh tempo
 Schedule::call(function (): void {
     KampanyeBroadcast::where('status', 'dijadwalkan')

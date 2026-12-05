@@ -164,8 +164,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withSchedule(function (Schedule $schedule): void {
-        // Rekalkulasi tier membership harian (PRD §4.4)
-        $schedule->command('tier:recalc')->dailyAt('01:00');
+        // Rekalkulasi tier membership harian (PRD §4.4) — cloud saja; client menerima via sync.
+        $schedule->command('tier:recalc')
+            ->dailyAt('01:00')
+            ->withoutOverlapping()
+            ->when(fn (): bool => ! (bool) config('sync.client_mode'));
 
         // Upload foto hasil input lokal client → cloud lewat antrean media.
         $schedule->command('sync:media-upload')
