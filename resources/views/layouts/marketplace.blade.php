@@ -84,13 +84,10 @@
     @stack('seo')
 
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:600,700,800|instrument-sans:400,500,600,700|jetbrains-mono:400,500,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700&display=swap" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
-    <style nonce="{{ request()->attributes->get('csp_nonce') }}">
-        html { overscroll-behavior-x: contain !important; overscroll-behavior-y: auto !important; }
-    </style>
 </head>
 <body class="bg-[#F1F5F9] dark:bg-[#090D16] text-ink-900 dark:text-ink-100 font-sans antialiased min-h-screen flex flex-col overflow-x-clip selection:bg-up-primary selection:text-white"
       style="padding-bottom: env(safe-area-inset-bottom, 0);">
@@ -103,19 +100,27 @@
         Lewati ke konten utama
     </a>
 
-    <!-- Top Announcement Bar (CMS Dinamis - tenang, bebas marquee looping) -->
+    <!-- Top Announcement Bar (CMS Dinamis Running Text) -->
     @if (($webConfig['topbar_active'] ?? true) && !empty($webConfig['topbar_text']))
-        <div class="ui-v2 bg-up-primary text-up-primary-fg text-xs font-medium py-2 px-4 border-b border-white/10 z-50 relative text-center">
-            <div class="max-w-7xl mx-auto flex items-center justify-center gap-2 min-w-0">
-                <span class="w-1.5 h-1.5 rounded-full bg-up-mint shrink-0" aria-hidden="true"></span>
-                @if (!empty($webConfig['topbar_url']))
-                    <a href="{{ $webConfig['topbar_url'] }}" class="hover:underline inline-flex items-center gap-1 text-up-primary-fg truncate">
-                        <span class="truncate">{{ $webConfig['topbar_text'] }}</span>
-                        <svg class="w-3.5 h-3.5 opacity-80 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-                    </a>
-                @else
-                    <span class="truncate">{{ $webConfig['topbar_text'] }}</span>
-                @endif
+        <div class="bg-gradient-to-r from-up-primary via-indigo-600 to-up-primary text-white text-[11px] sm:text-xs font-semibold py-1.5 border-b border-white/10 z-50 relative overflow-hidden select-none">
+            <div class="animate-marquee flex items-center gap-12 whitespace-nowrap">
+                @for ($i = 0; $i < 2; $i++)
+                    <div class="flex items-center gap-12 shrink-0">
+                        @for ($j = 0; $j < 3; $j++)
+                            <div class="flex items-center gap-2">
+                                <span class="w-1.5 h-1.5 rounded-full bg-up-mint animate-pulse flex-shrink-0"></span>
+                                @if (!empty($webConfig['topbar_url']))
+                                    <a href="{{ $webConfig['topbar_url'] }}" class="hover:underline flex items-center gap-1 text-white">
+                                        <span>{{ $webConfig['topbar_text'] }}</span>
+                                        <svg class="w-3 h-3 opacity-75 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                                    </a>
+                                @else
+                                    <span>{{ $webConfig['topbar_text'] }}</span>
+                                @endif
+                            </div>
+                        @endfor
+                    </div>
+                @endfor
             </div>
         </div>
     @endif
@@ -134,18 +139,18 @@
         $waLink = \App\Support\WhatsAppHelper::buatLink($waTujuan, $waPesan);
     @endphp
     @if (in_array($identityPosition, ['header', 'both'], true) && ($storePhone || $storeAddress))
-        <div class="border-b border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0B1120]">
+        <div class="border-b border-slate-200/70 dark:border-white/[0.06] bg-white/70 dark:bg-[#0B1120]/70 backdrop-blur">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-6">
                 @if ($storeAddress)
                     <div class="flex items-center gap-2.5 min-w-0">
                         <span class="w-7 h-7 shrink-0 rounded-full bg-up-primary/10 text-up-primary flex items-center justify-center">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19.5 10.5c0 4.5-7.5 10.5-7.5 10.5S4.5 15 4.5 10.5a7.5 7.5 0 1115 0z"/>
                             </svg>
                         </span>
                         <div class="min-w-0">
-                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-400 leading-none">Alamat Toko</p>
+                            <p class="text-[9px] font-bold uppercase tracking-[0.14em] text-ink-400 leading-none">Alamat Toko</p>
                             <p class="text-xs font-semibold text-ink-800 dark:text-white truncate mt-0.5">{{ $storeAddress }}</p>
                         </div>
                     </div>
@@ -156,13 +161,13 @@
                         <span class="hidden sm:block w-px h-7 bg-slate-200 dark:bg-white/10"></span>
                     @endif
                     <a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 group min-w-0 sm:ml-auto">
-                        <span class="w-7 h-7 shrink-0 rounded-full bg-[#25D366]/15 text-[#16A34A] dark:text-[#25D366] flex items-center justify-center">
-                            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M12.032 2c-5.514 0-9.998 4.486-10 10.002 0 1.762.46 3.481 1.335 4.997L2 22l5.126-1.344A9.96 9.96 0 0012.032 22h.004c5.514 0 9.998-4.486 10-10.002A9.93 9.93 0 0019.106 4.93 9.934 9.934 0 0012.032 2zm5.828 14.212c-.245.69-1.425 1.318-1.976 1.402-.503.076-1.139.108-1.838-.116-.424-.135-.968-.315-1.664-.615-2.927-1.264-4.839-4.212-4.985-4.407-.146-.195-1.19-1.584-1.19-3.021 0-1.438.753-2.144 1.02-2.437.268-.292.584-.365.778-.365.195 0 .389.002.56.01.18.009.421-.068.659.503.245.588.831 2.025.904 2.172.073.146.122.317.024.512-.097.195-.146.317-.292.487-.146.17-.307.381-.438.512-.146.146-.299.305-.128.598.17.292.758 1.251 1.628 2.026 1.118.997 2.061 1.306 2.353 1.452.292.146.462.122.633-.073.17-.195.73-.852.925-1.144.195-.292.39-.244.657-.146.268.097 1.703.803 1.995.95.292.146.487.219.56.341.073.121.073.706-.172 1.396z"/>
+                        <span class="w-7 h-7 shrink-0 rounded-full bg-up-mint/15 text-up-mint flex items-center justify-center">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.5-1.2c-.477-.127-.97.062-1.228.456l-.836 1.253a14.966 14.966 0 01-6.518-6.518l1.253-.836c.394-.258.583-.751.456-1.228l-1.2-4.5A2.25 2.25 0 005.023 2.25H3.75a2.25 2.25 0 00-2.25 2.25v2.25z"/>
                             </svg>
                         </span>
                         <span class="min-w-0">
-                            <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ink-400 leading-none">Telepon / WhatsApp</span>
+                            <span class="block text-[9px] font-bold uppercase tracking-[0.14em] text-ink-400 leading-none">Telepon / WhatsApp</span>
                             <span class="block text-xs font-semibold text-ink-800 dark:text-white group-hover:text-up-primary transition-colors truncate mt-0.5">{{ $storePhone }}</span>
                         </span>
                     </a>
@@ -177,10 +182,10 @@
         <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
             <!-- Brand -->
             <div class="flex items-center gap-3 sm:gap-6 min-w-0 flex-shrink">
-                <x-ui.logo size="md" :with-text="true" mode="auto" subtitle="Precision Parts & Repair" :href="url('/')" text-class="hidden xs:block tracking-tight font-bold" />
+                <x-prism.logo size="md" :with-text="true" mode="auto" subtitle="Precision Parts & Repair" :href="url('/')" text-class="hidden xs:block tracking-tight font-bold" />
                 <div class="hidden lg:flex items-center gap-1 pl-4 border-l border-ink-200/50 dark:border-white/10 text-xs font-medium text-ink-500 dark:text-ink-400">
                     <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-up-mint/10 text-up-mint text-[11px] font-semibold">
-                        <span class="w-1.5 h-1.5 rounded-full bg-up-mint" aria-hidden="true"></span> Certified Labs
+                        <span class="w-1.5 h-1.5 rounded-full bg-up-mint animate-pulse"></span> Certified Labs
                     </span>
                     <span class="text-ink-400 dark:text-ink-600">•</span>
                     <span>Garansi Toko Resmi</span>
@@ -228,7 +233,7 @@
                           @cart-updated.window="count = $event.detail.count"
                           x-show="count > 0"
                           x-cloak
-                          class="px-1.5 py-0.5 min-w-[20px] h-5 rounded-full bg-up-primary text-up-primary-fg text-[11px] font-bold tabular-nums inline-flex items-center justify-center shadow-sm shadow-up-primary/30 animate-scale-in"
+                          class="px-1.5 py-0.2 min-w-[20px] h-5 rounded-full bg-up-primary text-white text-[10px] font-bold tabular-nums inline-flex items-center justify-center shadow-sm shadow-up-primary/30 animate-scale-in"
                           x-text="count">
                         {{ session('shop.cart') ? array_sum(array_column(session('shop.cart'), 'qty')) : 0 }}
                     </span>
@@ -245,10 +250,10 @@
                     </button>
 
                     <div x-show="open" x-cloak
-                         x-transition:enter="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-140"
+                         x-transition:enter="transition ease-out duration-120"
                          x-transition:enter-start="opacity-0 scale-95"
                          x-transition:enter-end="opacity-100 scale-100"
-                         x-transition:leave="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-110"
+                         x-transition:leave="transition ease-out duration-100"
                          x-transition:leave-start="opacity-100 scale-100"
                          x-transition:leave-end="opacity-0 scale-95"
                          class="absolute right-0 mt-2 w-48 origin-top-right py-2 rounded-2xl bg-white dark:bg-[#0F172A] border border-ink-200/80 dark:border-white/10 shadow-xl z-50">
@@ -261,7 +266,7 @@
                                     :class="size === item.id ? 'font-bold text-up-primary' : 'text-ink-700 dark:text-ink-300'">
                                 <div class="flex items-center gap-2">
                                     <span x-text="item.label"></span>
-                                    <span class="text-[11px] text-ink-400 font-mono" x-text="'(' + item.px + ')'"></span>
+                                    <span class="text-[10px] text-ink-400 font-mono" x-text="'(' + item.px + ')'"></span>
                                 </div>
                                 <span x-show="size === item.id" class="w-1.5 h-1.5 rounded-full bg-up-primary"></span>
                             </button>
@@ -311,17 +316,17 @@
                         <!-- Expandable Floating Card (Logged in) -->
                         <div x-show="profileOpen"
                              x-cloak
-                             x-transition:enter="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-160"
+                             x-transition:enter="transition ease-out duration-150"
                              x-transition:enter-start="opacity-0 translate-y-2 scale-95"
                              x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                             x-transition:leave="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-110"
+                             x-transition:leave="transition ease-out duration-100"
                              x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                              x-transition:leave-end="opacity-0 translate-y-2 scale-95"
-                             class="ui-v2 absolute right-0 mt-2 w-72 sm:w-80 origin-top-right rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-white/10 shadow-2xl p-3.5 z-50">
-                            <!-- User Summary (flat header, no nested card box) -->
-                            <div class="px-1 pb-3 mb-2 border-b border-slate-200/70 dark:border-white/10">
+                             class="absolute right-0 mt-2 w-72 sm:w-80 origin-top-right rounded-3xl bg-white/95 dark:bg-[#0D1526]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.6)] p-3.5 z-50">
+                            <!-- User Summary -->
+                            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-100 dark:border-white/5 mb-2">
                                 <div class="flex items-center gap-3">
-                                    <span class="w-10 h-10 rounded-xl bg-up-primary text-up-primary-fg flex items-center justify-center text-sm font-bold shrink-0">
+                                    <span class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-up-primary to-indigo-500 text-white flex items-center justify-center text-sm font-bold shadow-md shadow-up-primary/20 flex-shrink-0">
                                         {{ substr($pelanggan->nama, 0, 1) }}
                                     </span>
                                     <div class="min-w-0 flex-1">
@@ -329,8 +334,8 @@
                                         <p class="text-[11px] text-ink-500 dark:text-ink-400 font-mono truncate">{{ $pelanggan->telepon }}</p>
                                     </div>
                                 </div>
-                                <div class="mt-2.5 flex items-center justify-between text-[11px]">
-                                    <span class="px-2 py-0.5 rounded-full bg-up-primary/10 text-up-primary font-bold text-[11px] uppercase tracking-wider">
+                                <div class="mt-2.5 pt-2 border-t border-slate-200/60 dark:border-white/5 flex items-center justify-between text-[11px]">
+                                    <span class="px-2 py-0.5 rounded-full bg-up-primary/10 text-up-primary font-bold text-[10px] uppercase tracking-wider">
                                         {{ $pelanggan->tierMembership?->nama ?? 'Retail' }}
                                     </span>
                                     <span class="text-ink-600 dark:text-ink-300 font-semibold tabular-nums">
@@ -421,16 +426,16 @@
                         <!-- Expandable Floating Card (Guest) -->
                         <div x-show="profileOpen"
                              x-cloak
-                             x-transition:enter="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-160"
+                             x-transition:enter="transition ease-out duration-150"
                              x-transition:enter-start="opacity-0 translate-y-2 scale-95"
                              x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                             x-transition:leave="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-110"
+                             x-transition:leave="transition ease-out duration-100"
                              x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                              x-transition:leave-end="opacity-0 translate-y-2 scale-95"
-                             class="ui-v2 absolute right-0 mt-2 w-72 sm:w-80 origin-top-right rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-white/10 shadow-2xl p-3.5 z-50">
-                            <div class="p-2 text-center mb-2">
-                                <div class="w-11 h-11 mx-auto rounded-xl bg-up-primary/10 text-up-primary flex items-center justify-center mb-2">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                             class="absolute right-0 mt-2 w-72 sm:w-80 origin-top-right rounded-3xl bg-white/95 dark:bg-[#0D1526]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.6)] p-3.5 z-50">
+                            <div class="p-3 text-center mb-2">
+                                <div class="w-11 h-11 mx-auto rounded-2xl bg-up-primary/10 text-up-primary flex items-center justify-center mb-2">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                     </svg>
                                 </div>
@@ -440,11 +445,11 @@
 
                             <div class="grid grid-cols-2 gap-2 mb-2">
                                 <a href="{{ route('customer.login') }}"
-                                   class="py-2.5 px-3 rounded-xl bg-up-primary hover:bg-up-primary-dark text-up-primary-fg font-bold text-xs text-center active:scale-[0.98] transition-[background-color,transform] duration-150 min-h-[44px] flex items-center justify-center">
+                                   class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-up-primary to-indigo-600 text-white font-bold text-xs text-center shadow-sm shadow-up-primary/20 hover:brightness-105 active:scale-[0.98] transition-all min-h-[44px] flex items-center justify-center">
                                     Masuk
                                 </a>
                                 <a href="{{ route('customer.register') }}"
-                                   class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-ink-800 dark:text-white font-bold text-xs text-center active:scale-[0.98] transition-[background-color,transform] duration-150 min-h-[44px] flex items-center justify-center border border-slate-200/60 dark:border-white/10">
+                                   class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-ink-800 dark:text-white font-bold text-xs text-center active:scale-[0.98] transition-all min-h-[44px] flex items-center justify-center border border-slate-200/60 dark:border-white/5">
                                     Daftar
                                 </a>
                             </div>
@@ -479,7 +484,7 @@
         $cartCount = array_sum(array_column($cartItems, 'qty'));
         $cartTotal = app(\App\Modules\Marketplace\Services\CartService::class)->hitungSubtotal();
     @endphp
-    @if($cartCount > 0 && ! $isCartFlow && ! request()->routeIs('shop.detail'))
+    @if($cartCount > 0 && ! $isCartFlow)
     <div class="lg:hidden fixed inset-x-3 bottom-[76px] z-40 pointer-events-none"
          style="padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);">
         <a href="{{ route('cart') }}"
@@ -491,7 +496,7 @@
             <span class="flex items-center gap-2 text-xs font-semibold">
                 <span class="relative">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                    <span class="absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-up-accent text-white text-[11px] font-bold flex items-center justify-center" x-text="count">{{ $cartCount }}</span>
+                    <span class="absolute -top-2 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-up-accent text-white text-[9px] font-bold flex items-center justify-center" x-text="count">{{ $cartCount }}</span>
                 </span>
                 <span><span x-text="count">{{ $cartCount }}</span> item di keranjang</span>
             </span>
@@ -507,7 +512,7 @@
     @if(! $isCartFlow)
     <div class="md:hidden fixed bottom-3 inset-x-0 w-full flex justify-center px-4 z-50 pointer-events-none safe-bottom"
          style="padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.25rem);">
-        <nav class="ui-v2 pointer-events-auto bg-white dark:bg-ink-950 border border-ink-200/90 dark:border-white/15 shadow-[0_10px_28px_rgba(0,0,0,0.16)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.6)] rounded-full px-2 py-1 flex items-center justify-between gap-0.5 sm:gap-1 max-w-xs sm:max-w-sm w-full mx-auto">
+        <nav class="pointer-events-auto bg-white/90 dark:bg-ink-950/90 backdrop-blur-2xl border border-ink-200/90 dark:border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.18)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.7)] rounded-full px-2 py-1 flex items-center justify-between gap-0.5 sm:gap-1 max-w-xs sm:max-w-sm w-full mx-auto">
             <a href="{{ url('/') }}"
                class="group relative flex-1 flex flex-col items-center justify-center min-h-[44px] px-1 py-1 rounded-full text-[11px] font-semibold transition-[background-color,color,transform] duration-140 active:scale-[0.93] {{ request()->is('shop') || request()->is('shop/*') ? 'text-up-primary dark:text-white bg-up-primary/10 dark:bg-white/10' : 'text-ink-500 dark:text-ink-400 hover:text-ink-900 dark:hover:text-white' }}">
                 <div class="relative flex items-center justify-center">
@@ -515,7 +520,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
                     </svg>
                 </div>
-                <span class="mt-0.5 tracking-tight text-[11px] truncate">Katalog</span>
+                <span class="mt-0.5 tracking-tight text-[10px] sm:text-[11px] truncate">Katalog</span>
             </a>
 
             <a href="{{ route('servis.booking') }}"
@@ -525,7 +530,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
                 </div>
-                <span class="mt-0.5 tracking-tight text-[11px] truncate">Booking</span>
+                <span class="mt-0.5 tracking-tight text-[10px] sm:text-[11px] truncate">Booking</span>
             </a>
 
             <a href="{{ route('cart') }}"
@@ -538,12 +543,12 @@
                           @cart-updated.window="count = $event.detail.count"
                           x-show="count > 0"
                           x-cloak
-                          class="absolute -top-1 -right-2 px-1 min-w-[18px] h-[18px] rounded-full bg-up-accent text-white text-[11px] font-bold flex items-center justify-center shadow"
+                          class="absolute -top-1 -right-2 px-1 min-w-[16px] h-4 rounded-full bg-up-accent text-white text-[9px] font-bold flex items-center justify-center shadow"
                           x-text="count">
                         {{ session('shop.cart') ? array_sum(array_column(session('shop.cart'), 'qty')) : 0 }}
                     </span>
                 </div>
-                <span class="mt-0.5 tracking-tight text-[11px] truncate">Keranjang</span>
+                <span class="mt-0.5 tracking-tight text-[10px] sm:text-[11px] truncate">Keranjang</span>
             </a>
 
             @auth('customer')
@@ -554,7 +559,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
                     </div>
-                    <span class="mt-0.5 tracking-tight text-[11px] truncate">Akun</span>
+                    <span class="mt-0.5 tracking-tight text-[10px] sm:text-[11px] truncate">Akun</span>
                 </a>
             @else
                 <a href="{{ route('customer.login') }}"
@@ -564,161 +569,160 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                         </svg>
                     </div>
-                    <span class="mt-0.5 tracking-tight text-[11px] truncate">Masuk</span>
+                    <span class="mt-0.5 tracking-tight text-[10px] sm:text-[11px] truncate">Masuk</span>
                 </a>
             @endauth
         </nav>
     </div>
     @endif
 
+    @php
+        $footerCols = (int) ($webConfig['footer_columns'] ?? 4);
+        $footerGridClass = match ($footerCols) {
+            2 => 'sm:grid-cols-2',
+            3 => 'sm:grid-cols-3',
+            default => 'sm:grid-cols-2 lg:grid-cols-4',
+        };
+        $footerTagline = trim((string) ($webConfig['footer_tagline'] ?? ''))
+            ?: 'Komponen layar, baterai, kamera, dan IC terlengkap dengan kalibrasi uji kualitas untuk teknisi & pengguna.';
+        $footerCopyright = trim((string) ($webConfig['footer_copyright'] ?? ''))
+            ?: '© '.date('Y').' UTEParts. All rights reserved.';
+        $showTrust = (bool) ($webConfig['footer_show_trust'] ?? true);
+        $showLinks = (bool) ($webConfig['footer_show_links'] ?? true);
+        $showSuppliers = (bool) ($webConfig['footer_show_suppliers'] ?? true);
+        $showContact = (bool) ($webConfig['footer_show_contact'] ?? true);
+        $showSocial = (bool) ($webConfig['footer_show_social'] ?? true);
+        $footerLinks = is_array($webConfig['footer_links'] ?? null) ? $webConfig['footer_links'] : [];
+        if ($footerLinks === []) {
+            $footerLinks = [
+                ['label' => 'Katalog Sparepart', 'url' => url('/')],
+                ['label' => 'Panduan Lab', 'url' => route('panduan.index')],
+                ['label' => 'Booking Servis', 'url' => route('servis.booking')],
+                ['label' => 'Lacak Servis', 'url' => url('/tracking')],
+                ['label' => 'Akun & Membership', 'url' => route('customer.account')],
+            ];
+        }
+        $footerSuppliers = is_array($webConfig['supplier_logos'] ?? null) ? $webConfig['supplier_logos'] : [];
+        $trustItems = [
+            ['title' => 'Garansi Toko Nyata', 'text' => 'Ganti baru untuk LCD & baterai dengan QC ketat.', 'class' => 'bg-up-primary/10 text-up-primary'],
+            ['title' => 'Jaringan Multi-Cabang', 'text' => 'Ambil langsung di cabang terdekat tanpa ongkir.', 'class' => 'bg-up-mint/10 text-up-mint'],
+            ['title' => 'Pengiriman Cepat', 'text' => 'Packing anti-statis dengan proteksi busa.', 'class' => 'bg-up-accent/10 text-up-accent'],
+            ['title' => 'Teknisi Bersertifikat', 'text' => 'Peralatan presisi standar industri.', 'class' => 'bg-indigo-500/10 text-indigo-500'],
+        ];
+    @endphp
+
     <!-- Footer: disembunyikan di alur keranjang pada mobile/tablet agar fokus ke checkout -->
     <footer class="mt-auto border-t border-ink-200/60 dark:border-white/[0.08] bg-white dark:bg-ink-950 {{ $isCartFlow ? 'hidden' : '' }}">
-        <!-- Trust badges -->
-        <div class="border-b border-ink-100 dark:border-white/[0.05]">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div class="flex items-start gap-3.5 min-w-0">
-                        <div class="w-10 h-10 rounded-2xl bg-up-primary/10 dark:bg-up-primary/20 text-up-primary flex items-center justify-center flex-shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <h4 class="text-xs sm:text-sm font-bold text-ink-900 dark:text-white tracking-tight">Garansi Toko Nyata</h4>
-                            <p class="text-[11px] text-ink-500 dark:text-ink-400 mt-0.5 leading-relaxed break-words">Garansi ganti baru untuk LCD & baterai dengan QC ketat.</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-start gap-3.5 min-w-0">
-                        <div class="w-10 h-10 rounded-2xl bg-up-mint/10 dark:bg-up-mint/20 text-up-mint flex items-center justify-center flex-shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <h4 class="text-xs sm:text-sm font-bold text-ink-900 dark:text-white tracking-tight">Jaringan Multi-Cabang</h4>
-                            <p class="text-[11px] text-ink-500 dark:text-ink-400 mt-0.5 leading-relaxed break-words">Ambil langsung di cabang terdekat tanpa biaya ongkir.</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-start gap-3.5 min-w-0">
-                        <div class="w-10 h-10 rounded-2xl bg-up-accent/10 dark:bg-up-accent/20 text-up-accent flex items-center justify-center flex-shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <h4 class="text-xs sm:text-sm font-bold text-ink-900 dark:text-white tracking-tight">Pengiriman Cepat</h4>
-                            <p class="text-[11px] text-ink-500 dark:text-ink-400 mt-0.5 leading-relaxed break-words">Packing anti-statis ekstra tebal dengan proteksi busa.</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-start gap-3.5 min-w-0">
-                        <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-500 flex items-center justify-center flex-shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <h4 class="text-xs sm:text-sm font-bold text-ink-900 dark:text-white tracking-tight">Teknisi Bersertifikat</h4>
-                            <p class="text-[11px] text-ink-500 dark:text-ink-400 mt-0.5 leading-relaxed break-words">Peralatan presisi standar industri untuk servis aman.</p>
-                        </div>
+        @if ($showTrust)
+            <div class="border-b border-ink-100 dark:border-white/[0.05]">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                        @foreach ($trustItems as $item)
+                            <div class="flex items-start gap-3 min-w-0">
+                                <span class="w-9 h-9 shrink-0 rounded-xl {{ $item['class'] }} flex items-center justify-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.6-4A10 10 0 0012 3a10 10 0 00-8.6 3A10 10 0 003 12c0 5 3.4 9.3 9 10 5.6-.7 9-5 9-10a10 10 0 00-3.4-7z" />
+                                    </svg>
+                                </span>
+                                <div class="min-w-0">
+                                    <h4 class="text-xs font-bold text-ink-900 dark:text-white tracking-tight">{{ $item['title'] }}</h4>
+                                    <p class="text-[11px] text-ink-500 dark:text-ink-400 mt-0.5 leading-relaxed">{{ $item['text'] }}</p>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
             </div>
-        </div>
+        @endif
 
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div class="space-y-2 max-w-sm">
-                <x-ui.logo size="sm" :with-text="true" mode="auto" subtitle="Pusat Sparepart & Servis HP Terpercaya." :href="url('/')" />
-                <p class="text-xs text-ink-500 dark:text-ink-400 leading-relaxed">
-                    Menyediakan komponen layar, baterai, kamera, dan IC terlengkap dengan kalibrasi uji kualitas tinggi untuk teknisi & pengguna.
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-ink-600 dark:text-ink-400">
-                <a href="{{ url('/') }}" class="hover:text-up-primary transition-colors">Katalog Sparepart</a>
-                <a href="{{ route('panduan.index') }}" class="hover:text-up-primary transition-colors">Panduan Lab</a>
-                <a href="{{ route('servis.booking') }}" class="hover:text-up-primary transition-colors">Booking Servis</a>
-                <a href="{{ url('/tracking') }}" class="hover:text-up-primary transition-colors">Lacak Servis</a>
-                <a href="{{ route('customer.account') }}" class="hover:text-up-primary transition-colors">Akun & Membership</a>
-            </div>
-            <div class="space-y-1">
-                <p class="text-xs text-ink-400 dark:text-ink-500">© {{ date('Y') }} {{ config('app.name', 'UTEParts') }}. All rights reserved.</p>
-                @if (in_array($identityPosition, ['footer', 'both'], true) && ($storePhone || $storeAddress))
-                    <div class="pt-2 space-y-2">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div class="grid gap-8 {{ $footerGridClass }}">
+                <div class="min-w-0">
+                    <x-prism.logo size="sm" :with-text="true" mode="auto" :href="url('/')" />
+                    <p class="text-xs text-ink-500 dark:text-ink-400 leading-relaxed mt-3">{{ $footerTagline }}</p>
+                    @if ($showSocial && !empty($webConfig['social_links']) && is_array($webConfig['social_links']))
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-4 text-[11px]">
+                            @foreach (['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'shopee' => 'Shopee', 'tokopedia' => 'Tokopedia'] as $key => $label)
+                                @if (!empty($webConfig['social_links'][$key]))
+                                    <a href="{{ $webConfig['social_links'][$key] }}" target="_blank" rel="noopener noreferrer" class="text-ink-500 dark:text-ink-400 hover:text-up-primary transition-colors">{{ $label }}</a>
+                                @endif
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+
+                @if ($showLinks)
+                    <div class="min-w-0">
+                        <h3 class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400 mb-3">Navigasi</h3>
+                        <ul class="space-y-2">
+                            @foreach ($footerLinks as $link)
+                                <li>
+                                    <a href="{{ $link['url'] ?? '#' }}" class="text-xs text-ink-600 dark:text-ink-300 hover:text-up-primary transition-colors">{{ $link['label'] ?? '' }}</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if ($showContact)
+                    <div class="min-w-0 space-y-3">
+                        <h3 class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400">Kontak</h3>
                         @if ($storeAddress)
-                            <div class="flex items-start gap-2.5">
-                                <span class="w-6 h-6 shrink-0 rounded-full bg-up-primary/10 text-up-primary flex items-center justify-center">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19.5 10.5c0 4.5-7.5 10.5-7.5 10.5S4.5 15 4.5 10.5a7.5 7.5 0 1115 0z"/>
-                                    </svg>
-                                </span>
-                                <span class="min-w-0">
-                                    <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ink-400 leading-none">Alamat Toko</span>
-                                    <span class="block text-[11px] font-medium text-ink-600 dark:text-ink-300 mt-0.5">{{ $storeAddress }}</span>
-                                </span>
-                            </div>
+                            <p class="text-xs text-ink-600 dark:text-ink-300 leading-relaxed">{{ $storeAddress }}</p>
                         @endif
                         @if ($storePhone)
-                            <a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 group">
-                                <span class="w-6 h-6 shrink-0 rounded-full bg-[#25D366]/15 text-[#16A34A] dark:text-[#25D366] flex items-center justify-center">
-                                    <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M12.032 2c-5.514 0-9.998 4.486-10 10.002 0 1.762.46 3.481 1.335 4.997L2 22l5.126-1.344A9.96 9.96 0 0012.032 22h.004c5.514 0 9.998-4.486 10-10.002A9.93 9.93 0 0019.106 4.93 9.934 9.934 0 0012.032 2zm5.828 14.212c-.245.69-1.425 1.318-1.976 1.402-.503.076-1.139.108-1.838-.116-.424-.135-.968-.315-1.664-.615-2.927-1.264-4.839-4.212-4.985-4.407-.146-.195-1.19-1.584-1.19-3.021 0-1.438.753-2.144 1.02-2.437.268-.292.584-.365.778-.365.195 0 .389.002.56.01.18.009.421-.068.659.503.245.588.831 2.025.904 2.172.073.146.122.317.024.512-.097.195-.146.317-.292.487-.146.17-.307.381-.438.512-.146.146-.299.305-.128.598.17.292.758 1.251 1.628 2.026 1.118.997 2.061 1.306 2.353 1.452.292.146.462.122.633-.073.17-.195.73-.852.925-1.144.195-.292.39-.244.657-.146.268.097 1.703.803 1.995.95.292.146.487.219.56.341.073.121.073.706-.172 1.396z"/>
-                                    </svg>
-                                </span>
-                                <span class="min-w-0">
-                                    <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ink-400 leading-none">Telepon / WhatsApp</span>
-                                    <span class="block text-[11px] font-semibold text-ink-700 dark:text-ink-200 group-hover:text-up-primary transition-colors mt-0.5">{{ $storePhone }}</span>
-                                </span>
-                            </a>
+                            <a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-semibold text-ink-800 dark:text-white hover:text-up-primary transition-colors">{{ $storePhone }}</a>
+                        @endif
+                        @if (!empty($webConfig['operating_hours']))
+                            <p class="text-[11px] text-ink-500 dark:text-ink-400">{{ $webConfig['operating_hours'] }}</p>
                         @endif
                     </div>
                 @endif
-                @if (!empty($webConfig['operating_hours']))
-                    <p class="text-[11px] text-ink-400 dark:text-ink-500">Jam Buka: {{ $webConfig['operating_hours'] }}</p>
-                @endif
-                @if (!empty($webConfig['social_links']) && is_array($webConfig['social_links']))
-                    <div class="flex items-center gap-3 pt-1 text-[11px]">
-                        @if (!empty($webConfig['social_links']['instagram']))
-                            <a href="{{ $webConfig['social_links']['instagram'] }}" target="_blank" rel="noopener noreferrer" class="text-ink-400 hover:text-up-primary transition-colors">Instagram</a>
-                        @endif
-                        @if (!empty($webConfig['social_links']['tiktok']))
-                            <a href="{{ $webConfig['social_links']['tiktok'] }}" target="_blank" rel="noopener noreferrer" class="text-ink-400 hover:text-up-primary transition-colors">TikTok</a>
-                        @endif
-                        @if (!empty($webConfig['social_links']['shopee']))
-                            <a href="{{ $webConfig['social_links']['shopee'] }}" target="_blank" rel="noopener noreferrer" class="text-ink-400 hover:text-up-primary transition-colors">Shopee</a>
-                        @endif
-                        @if (!empty($webConfig['social_links']['tokopedia']))
-                            <a href="{{ $webConfig['social_links']['tokopedia'] }}" target="_blank" rel="noopener noreferrer" class="text-ink-400 hover:text-up-primary transition-colors">Tokopedia</a>
-                        @endif
+
+                @if ($showSuppliers && $footerSuppliers !== [])
+                    <div class="min-w-0">
+                        <h3 class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400 mb-3">Mitra & Supplier</h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            @foreach ($footerSuppliers as $sp)
+                                <div class="flex items-center gap-2 min-w-0" title="{{ $sp['nama'] ?? '' }}">
+                                    @if (!empty($sp['logo']))
+                                        <img src="{{ $sp['logo'] }}" alt="Logo {{ $sp['nama'] ?? 'supplier' }}" class="w-8 h-8 object-contain shrink-0" loading="lazy" />
+                                    @endif
+                                    <span class="text-[11px] font-semibold text-ink-600 dark:text-ink-300 truncate">{{ $sp['nama'] ?? '' }}</span>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 @endif
+            </div>
+
+            <div class="mt-10 pt-5 border-t border-ink-100 dark:border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2">
+                <p class="text-[11px] text-ink-400 dark:text-ink-500">{{ $footerCopyright }}</p>
+                <p class="text-[10px] uppercase tracking-[0.12em] text-ink-400">UTEParts Prism - Precision Parts & Repair</p>
             </div>
         </div>
     </footer>
 
     <!-- Floating WhatsApp Action (@emil-design-eng tactile) -->
-    @if (($webConfig['wa_floating_active'] ?? true) && ! $isCartFlow)
+    @if ($webConfig['wa_floating_active'] ?? true)
         @php
             // Memakai $waLink dari blok identitas: nomor sama, pesan sama, rujukan URL sama.
             $waUrl = $waLink;
-            $hasBottomCtaBar = ($cartCount > 0 || request()->routeIs('shop.detail'));
         @endphp
-        <div class="fixed {{ $hasBottomCtaBar ? 'bottom-[156px]' : 'bottom-24' }} md:bottom-6 right-4 sm:right-6 z-40 group"
+        <div class="fixed bottom-36 md:bottom-6 right-4 sm:right-6 z-40 group"
              x-data="{ showTooltip: false }">
             <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer"
                @mouseenter="showTooltip = true"
                @mouseleave="showTooltip = false"
-               class="flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/35 hover:scale-105 active:scale-95 transition-transform duration-150 cursor-pointer"
+               class="flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#25D366]/95 text-white shadow-lg shadow-[#25D366]/40 hover:scale-105 active:scale-95 transition-all duration-150 cursor-pointer"
                aria-label="Konsultasi WhatsApp">
-                <svg class="w-6 h-6 sm:w-7 sm:h-7 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12.032 2c-5.514 0-9.998 4.486-10 10.002 0 1.762.46 3.481 1.335 4.997L2 22l5.126-1.344A9.96 9.96 0 0012.032 22h.004c5.514 0 9.998-4.486 10-10.002A9.93 9.93 0 0019.106 4.93 9.934 9.934 0 0012.032 2zm5.828 14.212c-.245.69-1.425 1.318-1.976 1.402-.503.076-1.139.108-1.838-.116-.424-.135-.968-.315-1.664-.615-2.927-1.264-4.839-4.212-4.985-4.407-.146-.195-1.19-1.584-1.19-3.021 0-1.438.753-2.144 1.02-2.437.268-.292.584-.365.778-.365.195 0 .389.002.56.01.18.009.421-.068.659.503.245.588.831 2.025.904 2.172.073.146.122.317.024.512-.097.195-.146.317-.292.487-.146.17-.307.381-.438.512-.146.146-.299.305-.128.598.17.292.758 1.251 1.628 2.026 1.118.997 2.061 1.306 2.353 1.452.292.146.462.122.633-.073.17-.195.73-.852.925-1.144.195-.292.39-.244.657-.146.268.097 1.703.803 1.995.95.292.146.487.219.56.341.073.121.073.706-.172 1.396z"/>
+                <svg class="w-6 h-6 sm:w-7 sm:h-7 fill-current" viewBox="0 0 24 24">
+                    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.584 1.761.88 2.791.88 3.181 0 5.767-2.586 5.767-5.766.001-3.182-2.585-5.766-5.767-5.766zm10.009 5.766c0 5.514-4.486 10-10.009 10-1.684 0-3.32-.423-4.787-1.229l-5.244 1.372 1.399-5.114c-.876-1.507-1.368-3.238-1.368-5.029 0-5.514 4.486-10 10.009-10 5.522 0 10 4.486 10 10zm-5.039 4.398c-.279-.14-.649-.319-1.042-.511-.393-.193-.68-.289-.968.14-.288.43-.889 1.118-1.089 1.348-.2.23-.4.26-.679.12-.279-.14-1.179-.434-2.246-1.385-.829-.739-1.389-1.652-1.552-1.932-.163-.279-.017-.43.123-.569.126-.125.279-.328.419-.492.139-.164.186-.279.279-.465.093-.186.047-.349-.023-.489-.07-.14-.628-1.512-.86-2.07-.226-.544-.455-.47-.628-.479-.163-.008-.349-.01-.535-.01-.186 0-.488.07-.744.349-.256.279-.977.954-.977 2.326 0 1.372 1 2.698 1.14 2.884.14.186 1.968 3.005 4.767 4.213.666.287 1.187.459 1.593.588.669.213 1.278.183 1.759.111.536-.08 1.651-.675 1.884-1.326.233-.651.233-1.21.163-1.326-.07-.116-.256-.186-.535-.326z"/>
                 </svg>
             </a>
             <!-- Tooltip origin-aware -->
             <div x-show="showTooltip" x-cloak
-                 x-transition:enter="transition-[transform,opacity] ease-[cubic-bezier(0.23,1,0.32,1)] duration-150"
+                 x-transition:enter="transition ease-out duration-150"
                  x-transition:enter-start="opacity-0 scale-95 translate-y-1"
                  x-transition:enter-end="opacity-100 scale-100 translate-y-0"
                  class="hidden sm:block absolute right-16 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl bg-ink-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-white/10 pointer-events-none">
@@ -768,26 +772,22 @@
                 }
              }"
              x-show="open" x-cloak
-             role="dialog"
-             aria-modal="true"
-             class="ui-v2 fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65"
-             x-transition:enter="transition-opacity ease-[cubic-bezier(0.32,0.72,0,1)] duration-200"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+             x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100"
-             x-transition:leave="transition-opacity ease-[cubic-bezier(0.23,1,0.32,1)] duration-150"
+             x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0">
-            <div class="relative max-w-md w-full bg-up-bg-surface rounded-2xl overflow-hidden shadow-2xl border border-up-border text-up-text"
+            <div class="relative max-w-md w-full bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-white/10"
                  @click.away="close()"
-                 x-transition:enter="transition-[transform,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] duration-200"
+                 x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 scale-95"
                  x-transition:enter-end="opacity-100 scale-100">
                 <button type="button" @click="close()"
-                        class="absolute top-3 right-3 z-10 w-11 h-11 min-h-[44px] min-w-[44px] sm:w-9 sm:h-9 sm:min-h-[36px] sm:min-w-[36px] rounded-full bg-slate-950/75 text-white flex items-center justify-center hover:bg-slate-950 transition-colors cursor-pointer"
+                        class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black transition-colors"
                         aria-label="Tutup promo">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    ✕
                 </button>
                 <a href="{{ $popupBanner->target_url ?: '#' }}" @click="close()" class="block group">
                     @if ($popupBanner->tipe_media === 'video' && ($popupBanner->video_desktop || $popupBanner->video_mobile))
@@ -798,14 +798,14 @@
                         <img src="{{ $popupBanner->gambar_desktop }}" alt="{{ $popupBanner->judul }}" class="w-full h-auto object-cover max-h-[420px]">
                     @endif
                     @if ($popupBanner->judul)
-                        <div class="p-4 bg-up-bg-surface text-up-text flex items-center justify-between gap-3 border-t border-up-border-subtle">
-                            <div class="min-w-0">
+                        <div class="p-4 bg-[#0F172A] text-white flex items-center justify-between">
+                            <div>
                                 @if ($popupBanner->badge_label)
-                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-up-primary/15 text-up-primary uppercase tracking-wider">{{ $popupBanner->badge_label }}</span>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-up-primary/20 text-up-primary uppercase tracking-wider">{{ $popupBanner->badge_label }}</span>
                                 @endif
-                                <h4 class="text-sm font-bold text-up-text mt-1 truncate">{{ $popupBanner->judul }}</h4>
+                                <h4 class="text-xs sm:text-sm font-bold text-white mt-1">{{ $popupBanner->judul }}</h4>
                             </div>
-                            <span class="text-xs font-semibold text-up-mint flex items-center gap-1 shrink-0 group-hover:translate-x-1 transition-transform">
+                            <span class="text-xs font-semibold text-up-mint flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                                 Lihat Promo &rarr;
                             </span>
                         </div>

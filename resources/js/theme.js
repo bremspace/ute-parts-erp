@@ -81,12 +81,6 @@ document.addEventListener('alpine:init', () => {
             const root = document.documentElement;
             root.dataset.theme = effective;
             root.classList.toggle('dark', effective === 'dark');
-
-            const themeMeta = document.querySelector('meta[name="theme-color"]');
-            if (themeMeta) {
-                const bg = getComputedStyle(root).getPropertyValue('--up-bg-surface').trim();
-                themeMeta.setAttribute('content', bg || (effective === 'dark' ? '#090D16' : '#FFFFFF'));
-            }
         },
 
         setPalette(pal) {

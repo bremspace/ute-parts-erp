@@ -30,10 +30,9 @@
         }
 
         body {
-            font-family: 'Plus Jakarta Sans', 'Instrument Sans', system-ui, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             background: #0f172a;
-            color: #e2e8f0;
-            line-height: 1.45;
+            color: #1e293b;
         }
 
         @page {
@@ -52,32 +51,34 @@
         .labels-grid {
             display: flex;
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 10px;
             justify-content: center;
             max-width: 1000px;
             margin: 0 auto;
         }
 
-        /* Screen Preview Card: terbaca jelas tanpa elemen <11px */
+        /* Label Container: Mengikuti ukuran mm persis */
         .qr-label-card {
-            min-width: 240px;
-            max-width: 300px;
-            padding: 10px 12px;
+            width: {{ $cfg['width'] }}mm;
+            height: {{ $cfg['height'] }}mm;
+            padding: {{ $cfg['margin_top'] }}mm {{ $cfg['margin_right'] }}mm {{ $cfg['margin_bottom'] }}mm {{ $cfg['margin_left'] }}mm;
             background: #ffffff;
-            color: #09090b;
-            border-radius: 10px;
-            border: 1px solid #cbd5e1;
+            color: #000000;
+            border-radius: 2px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
             display: flex;
             align-items: center;
-            gap: 10px;
             overflow: hidden;
             position: relative;
+            page-break-inside: avoid;
+            page-break-after: always;
+            break-inside: avoid;
         }
 
         .qr-code-box {
             flex-shrink: 0;
-            width: 56px;
-            height: 56px;
+            width: {{ max(10, min(14, $cfg['height'] - ($cfg['margin_top'] + $cfg['margin_bottom']) - 0.5)) }}mm;
+            height: {{ max(10, min(14, $cfg['height'] - ($cfg['margin_top'] + $cfg['margin_bottom']) - 0.5)) }}mm;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -92,29 +93,30 @@
         .qr-info-box {
             flex: 1;
             min-width: 0;
+            margin-left: 1.2mm;
             display: flex;
             flex-direction: column;
             justify-content: center;
             overflow: hidden;
-            line-height: 1.35;
+            line-height: 1.15;
         }
 
         .brand-text {
-            font-size: 12px;
-            font-weight: 800;
+            font-size: 6px;
+            font-weight: 900;
             text-transform: uppercase;
-            letter-spacing: 0.4px;
-            color: #3730a3;
+            letter-spacing: 0.5px;
+            color: #312e81;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
         .name-text {
-            font-size: 12px;
+            font-size: 6.5px;
             font-weight: 700;
             color: #09090b;
-            margin-top: 2px;
+            margin-top: 0.5px;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -123,38 +125,38 @@
         }
 
         .sku-text {
-            font-size: 12px;
-            font-family: 'JetBrains Mono', monospace;
+            font-size: 5.5px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-weight: 600;
-            color: #334155;
-            margin-top: 2px;
+            color: #4b5563;
+            margin-top: 0.5px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
         .price-text {
-            font-size: 12px;
-            font-weight: 800;
+            font-size: 7px;
+            font-weight: 900;
             color: #047857;
-            font-variant-numeric: tabular-nums;
-            margin-top: 2px;
+            margin-top: 0.5px;
             white-space: nowrap;
         }
 
         /* Toolbar Layar */
         .toolbar {
             background: #1e293b;
-            color: #f8fafc;
+            color: #ffffff;
             border: 1px solid #334155;
             border-radius: 16px;
-            padding: 12px 18px;
+            padding: 12px 20px;
             margin-bottom: 24px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 12px;
-            max-width: 960px;
+            gap: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            max-width: 950px;
             width: 100%;
         }
 
@@ -162,7 +164,6 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            min-height: 44px;
             padding: 8px 16px;
             border-radius: 10px;
             font-size: 13px;
@@ -170,50 +171,41 @@
             text-decoration: none;
             cursor: pointer;
             border: none;
-            transition: background-color 0.15s ease, transform 0.15s ease;
+            transition: all 0.15s ease;
         }
 
         .btn-primary {
-            background: #4338CA;
+            background: #5B4FE9;
             color: #ffffff;
+            box-shadow: 0 4px 14px rgba(91, 79, 233, 0.4);
         }
         .btn-primary:hover {
-            background: #3730A3;
+            background: #4a3ec8;
+            transform: translateY(-1px);
         }
 
         .btn-secondary {
-            background: #334155;
-            color: #f8fafc;
-            border: 1px solid #475569;
+            background: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.15);
         }
         .btn-secondary:hover {
-            background: #475569;
+            background: rgba(255, 255, 255, 0.15);
         }
 
         .select-input, .number-input {
             background: #0f172a;
-            color: #f8fafc;
-            border: 1px solid #475569;
+            color: #ffffff;
+            border: 1px solid #334155;
             border-radius: 8px;
             padding: 6px 10px;
-            min-height: 44px;
-            font-size: 13px;
+            font-size: 12px;
         }
 
-        .empty-note {
-            color: #e2e8f0;
-            text-align: center;
-            padding: 40px 24px;
-            background: #1e293b;
-            border: 1px solid #334155;
-            border-radius: 16px;
-            font-size: 14px;
-        }
-
+        /* Mode Cetak: Sembunyikan chrome dan render pas 1 label per page */
         @media print {
             body {
                 background: #ffffff !important;
-                color: #000000 !important;
                 margin: 0 !important;
                 padding: 0 !important;
             }
@@ -236,64 +228,36 @@
             }
 
             .qr-label-card {
-                width: {{ $cfg['width'] }}mm !important;
-                height: {{ $cfg['height'] }}mm !important;
-                min-width: 0 !important;
-                max-width: none !important;
-                padding: {{ $cfg['margin_top'] }}mm {{ $cfg['margin_right'] }}mm {{ $cfg['margin_bottom'] }}mm {{ $cfg['margin_left'] }}mm !important;
+                box-shadow: none !important;
                 border: none !important;
                 border-radius: 0 !important;
                 margin: 0 !important;
-                gap: 1.2mm !important;
-                page-break-inside: avoid;
-                page-break-after: always;
-                break-inside: avoid;
             }
-
-            .qr-code-box {
-                width: {{ max(10, min(14, $cfg['height'] - ($cfg['margin_top'] + $cfg['margin_bottom']) - 0.5)) }}mm !important;
-                height: {{ max(10, min(14, $cfg['height'] - ($cfg['margin_top'] + $cfg['margin_bottom']) - 0.5)) }}mm !important;
-            }
-
-            .qr-info-box {
-                line-height: 1.3 !important;
-            }
-
-            .brand-text { font-size: 4.5pt !important; }
-            .name-text { font-size: 5pt !important; margin-top: 0.3mm !important; }
-            .sku-text { font-size: 4.2pt !important; margin-top: 0.3mm !important; }
-            .price-text { font-size: 5.4pt !important; margin-top: 0.3mm !important; }
         }
     </style>
 </head>
 <body>
     <div class="screen-canvas">
-        {{-- Floating Toolbar (Screen Only) --}}
+        <!-- Floating Toolbar (Hanya Tampil di Layar) -->
         <div class="toolbar no-print">
-            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <button type="button" id="btn-print-label" onclick="window.print()" class="btn btn-primary">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                    <span>Cetak Label ({{ $produks->count() }} Produk)</span>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button type="button" id="btn-print-label" onclick="window.print()" class="btn btn-primary" style="cursor:pointer; position:relative; z-index:9999;">
+                    🖨️ Cetak Label ({{ $produks->count() }} Produk)
                 </button>
-                <button
-                    type="button"
-                    id="btn-print-label-agent"
-                    data-printer="{{ e($labelConfig['thermal_printer_name'] ?? '') }}"
-                    class="btn btn-primary"
-                >
-                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                    <span>Cetak via Print Agent</span>
+                <button type="button" id="btn-print-label-agent"
+                        data-printer="{{ e($labelConfig['thermal_printer_name'] ?? '') }}"
+                        class="btn btn-primary" style="cursor:pointer; position:relative; z-index:9999; background:#5B4FE9; color:#fff;">
+                    🖨️ Cetak via Print Agent
                 </button>
                 <a href="{{ url('/app/wms') }}" class="btn btn-secondary">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                    <span>Kembali ke WMS</span>
+                    ← Kembali ke WMS
                 </a>
             </div>
 
-            <div style="display:flex; align-items:center; gap:12px; margin-left:auto; flex-wrap:wrap; font-size:12px; color:#e2e8f0;">
-                <div style="display:flex; align-items:center; gap:6px;">
-                    <span>Preset ({{ $cfg['width'] }}mm × {{ $cfg['height'] }}mm):</span>
-                    <select class="select-input" onchange="updateParam('preset', this.value)" aria-label="Preset ukuran label">
+            <div style="display:flex; align-items:center; gap:12px; margin-left:auto; font-size:12px; color:#cbd5e1;">
+                <div>
+                    <span>Preset:</span>
+                    <select class="select-input" onchange="updateParam('preset', this.value)">
                         <option value="33x15" {{ $cfg['preset'] === '33x15' ? 'selected' : '' }}>33mm × 15mm (Default)</option>
                         <option value="40x20" {{ $cfg['preset'] === '40x20' ? 'selected' : '' }}>40mm × 20mm</option>
                         <option value="50x30" {{ $cfg['preset'] === '50x30' ? 'selected' : '' }}>50mm × 30mm</option>
@@ -301,19 +265,18 @@
                     </select>
                 </div>
 
-                <div style="display:flex; align-items:center; gap:6px;">
+                <div>
                     <span>Copy:</span>
-                    <input type="number" min="1" max="20" value="{{ $cfg['copies'] }}" class="number-input" style="width:64px;" onchange="updateParam('copies', this.value)" aria-label="Jumlah copy label">
+                    <input type="number" min="1" max="20" value="{{ $cfg['copies'] }}" class="number-input" style="width:55px;" onchange="updateParam('copies', this.value)">
                 </div>
 
-                <a href="{{ url('/app/pengaturan?tab=printer') }}" class="btn btn-secondary" style="font-size:12px; padding:8px 12px;">
-                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                    <span>Pengaturan Margin</span>
+                <a href="{{ url('/app/pengaturan?tab=printer') }}" class="btn btn-secondary" style="font-size:11px; padding:6px 10px;">
+                    ⚙️ Pengaturan Margin
                 </a>
             </div>
         </div>
 
-        {{-- Render Labels --}}
+        <!-- Render Labels -->
         <div class="labels-grid">
             @forelse($produks as $p)
                 @php
@@ -326,10 +289,12 @@
 
                 @for($c = 0; $c < $copies; $c++)
                     <div class="qr-label-card" title="{{ $p->nama }} ({{ $kode }})">
+                        <!-- QR Code Svg -->
                         <div class="qr-code-box">
                             {!! $qrSvg !!}
                         </div>
 
+                        <!-- Info Produk -->
                         <div class="qr-info-box">
                             @if(!empty($cfg['show_brand']))
                                 <div class="brand-text">{{ $brandNama }}</div>
@@ -348,7 +313,7 @@
                     </div>
                 @endfor
             @empty
-                <div class="empty-note">
+                <div style="color:#94a3b8; text-align:center; padding:40px;">
                     Tidak ada produk yang dipilih untuk dicetak.
                 </div>
             @endforelse
