@@ -337,6 +337,29 @@ php artisan sync:flush
 
 ---
 
+### 7.5 Antrean Cloud Pending tapi Tidak Pernah Turun
+
+Gejala: `pending_count` tetap puluhan, event `attempts=0` dan `last_error=null`. Pull manual sukses, tapi scheduler tidak pernah menarik.
+
+Penyebab: kunci `withoutOverlapping()` `sync:pull` tertinggal di cache saat container di-`force-recreate` di tengah proses. Default Laravel 1440 menit, jadi scheduler mengira masih ada proses berjalan dan melewati jadwal terus.
+
+Diagnosis di node client:
+
+```bash
+php artisan schedule:list | grep sync:pull
+# "Has Mutex" = kunci macet
+```
+
+Penanganan:
+
+```bash
+php artisan sync:scheduler-unlock
+```
+
+Pencegahan yang sudah aktif: TTL kunci scheduler 10 menit, pembersihan kunci otomatis saat entrypoint client start, dan restart otomatis worker bila proses keluar.
+
+---
+
 ## 8. Panduan Mengatasi Masalah (*Incident Runbook*)
 
 ### Skenario A: HTTP 401 "Tanda tangan tidak valid"
