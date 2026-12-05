@@ -931,6 +931,20 @@
     <section id="katalog-produk" class="space-y-3 sm:space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-ink-100/80 dark:border-white/[0.08]">
             <p class="text-xs text-ink-600 dark:text-ink-300">Menampilkan {{ $products->count() }} dari {{ $products->total() }} komponen dalam katalog</p>
+
+            <div class="lg:hidden flex items-center gap-2">
+                <span class="text-[11px] font-semibold text-ink-500 dark:text-ink-400 shrink-0">Tampilan</span>
+                <select
+                    x-model="viewMode"
+                    @change="setViewMode($event.target.value)"
+                    aria-label="Pilih tampilan katalog"
+                    class="px-3 py-2 rounded-xl bg-white/80 dark:bg-ink-900/60 border border-black/10 dark:border-white/10 text-xs font-medium text-ink-900 dark:text-ink-100 cursor-pointer"
+                >
+                    <option value="grid">Grid</option>
+                    <option value="list">List</option>
+                    <option value="compact">Rapat</option>
+                </select>
+            </div>
         </div>
 
         <!-- 1. GRID VIEW -->
