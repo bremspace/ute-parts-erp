@@ -701,14 +701,14 @@
                 </div>
                 @endif
 
-                <div x-data="{ open: {{ request()->is('app/catat-barang*') || request()->is('app/pengaturan/web-konsumen/kontak*') ? 'true' : 'false' }} }">
+                <div x-data="{ open: {{ request()->is('app/catat-barang*') || request()->is('app/kontak*') ? 'true' : 'false' }} }">
                     <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-ink-500 dark:text-ink-300 hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer">
                         <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span>Fitur tambahan</span>
                         <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-90': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                     </button>
                     <div x-show="open" x-collapse class="ml-3 pl-3 border-l border-black/10 dark:border-white/10 space-y-0.5">
-                        @can('pengaturan.manage')
-                            <a href="/app/pengaturan/web-konsumen/kontak" class="{{ $subLinkClass }} {{ request()->is('app/pengaturan/web-konsumen/kontak*') ? $subLinkActive : $subLinkIdle }}">Kontak</a>
+                        @can('crm.view')
+                            <a href="/app/kontak" class="{{ $subLinkClass }} {{ request()->is('app/kontak*') ? $subLinkActive : $subLinkIdle }}">Kontak</a>
                         @endcan
                         @can('wms.view')
                             <a href="/app/catat-barang" class="{{ $subLinkClass }} {{ request()->is('app/catat-barang*') ? $subLinkActive : $subLinkIdle }}">Catat Barang</a>
