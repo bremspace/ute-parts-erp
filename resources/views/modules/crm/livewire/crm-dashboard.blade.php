@@ -72,6 +72,9 @@
                     <td class="py-3.5 px-4 font-semibold text-white">
                         <div class="flex items-center gap-2 flex-wrap">
                             <span>{{ $c->nama }}</span>
+                            @if($c->kode_member)
+                                <span class="text-[10px] font-mono font-semibold text-up-primary bg-up-primary/10 border border-up-primary/25 px-1.5 py-0.5 rounded">{{ $c->kode_member }}</span>
+                            @endif
                             @if($c->status === 'pending')
                                 <span class="text-[9px] font-bold text-amber-300 bg-amber-500/20 border border-amber-500/40 px-1.5 py-0.5 rounded-full">PENDING APPROVAL</span>
                             @endif
@@ -193,6 +196,9 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <h4 class="font-bold text-white text-sm truncate">{{ $c->nama }}</h4>
+                                    @if($c->kode_member)
+                                        <span class="text-[10px] font-mono font-semibold text-up-primary bg-up-primary/10 border border-up-primary/25 px-1.5 py-0.5 rounded">{{ $c->kode_member }}</span>
+                                    @endif
                                     @if($c->tipe_konsumen === 'agen' || $c->kode_agen)
                                         <span class="text-[9px] font-bold text-amber-300 bg-amber-400/15 border border-amber-400/35 px-1.5 py-0.5 rounded-full">AGEN B2B</span>
                                     @elseif($c->is_reseller || $c->tipe_konsumen === 'reseller')
@@ -1339,9 +1345,24 @@
                         <div>
                             <label class="block text-xs font-semibold text-ink-300 mb-1.5">Alamat Lengkap</label>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <input type="text" wire:model="pelangganBaruForm.provinsi" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Provinsi" />
-                                <input type="text" wire:model="pelangganBaruForm.kota" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Kota / Kabupaten" />
-                                <input type="text" wire:model="pelangganBaruForm.kecamatan" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Kecamatan" />
+                                <select wire:model.live="pelangganBaruForm.provinsi_id" wire:change="regionChanged('baru','provinsi')" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs">
+                                    <option value="" class="bg-ink-900">Pilih Provinsi</option>
+                                    @foreach($regionProvinces as $id => $nama)
+                                        <option value="{{ $id }}" class="bg-ink-900">{{ $nama }}</option>
+                                    @endforeach
+                                </select>
+                                <select wire:model.live="pelangganBaruForm.kota_id" wire:change="regionChanged('baru','kota')" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" @if(empty($pelangganBaruForm['provinsi_id'])) disabled @endif>
+                                    <option value="" class="bg-ink-900">Pilih Kota / Kabupaten</option>
+                                    @foreach($regionRegenciesBaru as $id => $nama)
+                                        <option value="{{ $id }}" class="bg-ink-900">{{ $nama }}</option>
+                                    @endforeach
+                                </select>
+                                <select wire:model.live="pelangganBaruForm.kecamatan_id" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" @if(empty($pelangganBaruForm['kota_id'])) disabled @endif>
+                                    <option value="" class="bg-ink-900">Pilih Kecamatan</option>
+                                    @foreach($regionDistrictsBaru as $id => $nama)
+                                        <option value="{{ $id }}" class="bg-ink-900">{{ $nama }}</option>
+                                    @endforeach
+                                </select>
                                 <input type="text" wire:model="pelangganBaruForm.kode_pos" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" placeholder="Kode pos" />
                                 <textarea wire:model="pelangganBaruForm.alamat" rows="2" class="sm:col-span-2 w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Detail alamat, nomor rumah, patokan..."></textarea>
                             </div>
@@ -1450,7 +1471,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-ink-300 mb-1.5">ID MEMBER</label>
-                                <input type="text" wire:model="editPelangganForm.kode_member" readonly class="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-mono text-ink-400" />
+                                <input type="text" value="{{ $editPelangganForm['kode_member'] ?: 'Otomatis saat disimpan' }}" readonly class="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-mono text-ink-400" />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama Toko / Konter</label>
@@ -1484,9 +1505,24 @@
                         <div>
                             <label class="block text-xs font-semibold text-ink-300 mb-1.5">Alamat Lengkap</label>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <input type="text" wire:model="editPelangganForm.provinsi" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Provinsi" />
-                                <input type="text" wire:model="editPelangganForm.kota" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Kota / Kabupaten" />
-                                <input type="text" wire:model="editPelangganForm.kecamatan" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Kecamatan" />
+                                <select wire:model.live="editPelangganForm.provinsi_id" wire:change="regionChanged('edit','provinsi')" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs">
+                                    <option value="" class="bg-ink-900">Pilih Provinsi</option>
+                                    @foreach($regionProvinces as $id => $nama)
+                                        <option value="{{ $id }}" class="bg-ink-900">{{ $nama }}</option>
+                                    @endforeach
+                                </select>
+                                <select wire:model.live="editPelangganForm.kota_id" wire:change="regionChanged('edit','kota')" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" @if(empty($editPelangganForm['provinsi_id'])) disabled @endif>
+                                    <option value="" class="bg-ink-900">Pilih Kota / Kabupaten</option>
+                                    @foreach($regionRegenciesEdit as $id => $nama)
+                                        <option value="{{ $id }}" class="bg-ink-900">{{ $nama }}</option>
+                                    @endforeach
+                                </select>
+                                <select wire:model.live="editPelangganForm.kecamatan_id" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" @if(empty($editPelangganForm['kota_id'])) disabled @endif>
+                                    <option value="" class="bg-ink-900">Pilih Kecamatan</option>
+                                    @foreach($regionDistrictsEdit as $id => $nama)
+                                        <option value="{{ $id }}" class="bg-ink-900">{{ $nama }}</option>
+                                    @endforeach
+                                </select>
                                 <input type="text" wire:model="editPelangganForm.kode_pos" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" placeholder="Kode pos" />
                                 <textarea wire:model="editPelangganForm.alamat" rows="2" class="sm:col-span-2 w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Detail alamat, nomor rumah, patokan..."></textarea>
                             </div>
