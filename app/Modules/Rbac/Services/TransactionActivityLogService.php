@@ -325,6 +325,11 @@ class TransactionActivityLogService
                 $ringkasan .= sprintf(' Konsumen membayar selisih tukar barang sebesar Rp %s.', number_format($selisih, 0, ',', '.'));
             }
 
+            $lokasiBarang = array_values(array_unique(array_filter(array_column($itemsRetur, 'lokasi'))));
+            if ($lokasiBarang !== []) {
+                $ringkasan .= ' Barang disimpan di '.implode(', ', $lokasiBarang).' (karantina, tidak masuk stok siap jual).';
+            }
+
             $cabangId = $retur->cabang_id ?: ($retur->transaksi?->cabang_id ?: (session('cabang_id') ?: 1));
 
             $properties = [
@@ -335,6 +340,7 @@ class TransactionActivityLogService
                 'cabang_id' => $cabangId,
                 'produk_ids' => $produkIds,
                 'ringkasan' => $ringkasan,
+                'lokasi_barang' => $lokasiBarang,
                 'tipe_penyelesaian' => $retur->tipe_penyelesaian,
                 'metode_pengembalian' => $retur->metode_pengembalian,
                 'metode_bayar_selisih' => $retur->metode_bayar_selisih,
