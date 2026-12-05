@@ -7,6 +7,7 @@ use App\Modules\Akunting\Models\AkunCOA;
 use App\Modules\Akunting\Services\PajakService;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Models\TierMembership;
+use App\Modules\Crm\Services\IndonesiaRegionService;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Marketplace\Services\DuitkuService;
 use App\Modules\Marketplace\Services\WebKonsumenService;
@@ -91,7 +92,7 @@ class SettingsRbac extends Component
 
     public const VALID_TABS = [
         'users', 'role', 'cabang', 'master_produk', 'master-produk', 'export_import', 'export-import',
-        'master', 'loyalitas', 'pajak', 'printer', 'integrasi', 'database', 'qris', 'audit', 'keamanan', 'jaringan', 'tema',
+        'master', 'loyalitas', 'pajak', 'printer', 'integrasi', 'database', 'wilayah', 'qris', 'audit', 'keamanan', 'jaringan', 'tema',
     ];
 
     #[Url(as: 'tab')]
@@ -725,6 +726,28 @@ class SettingsRbac extends Component
             $this->dispatch('alert', [
                 'type' => 'error',
                 'message' => 'Gagal membersihkan cache: '.$e->getMessage(),
+            ]);
+        }
+    }
+
+    /** Perbarui dataset dropdown wilayah & kode pos tanpa deploy kode. */
+    public function updateDataWilayah(): void
+    {
+        if (! $this->boleh('pengaturan.manage', 'Anda tidak memiliki izin memperbarui data wilayah.')) {
+            return;
+        }
+
+        try {
+            $res = app(IndonesiaRegionService::class)->refresh();
+            $this->dispatch('alert', [
+                'type' => 'success',
+                'message' => 'Data wilayah diperbarui: '.$res['provinces'].' provinsi, '.$res['districts'].' kecamatan, '
+                    .$res['zip_codes'].' kode pos. Unduh '.$res['downloaded'].' file sumber.',
+            ]);
+        } catch (\Throwable $e) {
+            $this->dispatch('alert', [
+                'type' => 'error',
+                'message' => 'Gagal memperbarui data wilayah: '.$e->getMessage(),
             ]);
         }
     }
@@ -6559,6 +6582,7 @@ class SettingsRbac extends Component
             'qrisWebhookLogs' => $qrisLogs,
             'qrisLastWebhook' => $qrisLast,
             'syncMasterTables' => $syncMasterTables,
+            'wilayahStatus' => app(IndonesiaRegionService::class)->status(),
         ])->layout('layouts.backoffice', ['header' => 'Pengaturan & RBAC']);
     }
 }
