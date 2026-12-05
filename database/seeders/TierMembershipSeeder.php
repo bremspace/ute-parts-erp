@@ -17,6 +17,15 @@ class TierMembershipSeeder extends Seeder
     {
         return [
             [
+                'nama' => 'Basic',
+                'kode' => 'bsc',
+                'min_belanja_12bulan' => 0,
+                'diskon_persen' => 0,
+                'poin_multiplier' => 1.0,
+                'urutan' => 0,
+                'is_active' => true,
+            ],
+            [
                 'nama' => 'Silver',
                 'kode' => 'silver',
                 'min_belanja_12bulan' => 500000,
