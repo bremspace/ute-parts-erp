@@ -40,6 +40,7 @@ class KonfigurasiService
         'komisi_agen_',
         'payment_mp_',
         'voucher_',
+        'member_',
     ];
 
     public static function isSyncAllowedKey(string $kunci): bool

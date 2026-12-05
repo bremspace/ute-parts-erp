@@ -81,7 +81,7 @@
                             Kata Sandi
                         </label>
                         <!-- Trigger Pop-up Info Lupa Kata Sandi via CS WhatsApp / Toko -->
-                        <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer"
+                        <a href="{{ route('customer.password.request') }}"
                            class="text-[11px] font-semibold text-up-primary hover:text-up-primary-dark dark:hover:text-indigo-400 transition-colors">
                             Lupa kata sandi?
                         </a>

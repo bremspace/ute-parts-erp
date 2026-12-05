@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
+use App\Http\Controllers\CustomerPasswordResetController;
 use App\Http\Controllers\GitDeployWebhookController;
 use App\Models\User;
 use App\Modules\Akunting\Controllers\AkuntingController;
@@ -520,6 +521,20 @@ Route::post('/login-pelanggan', function (Request $request) {
         'telepon' => 'Nomor HP/Username atau kata sandi tidak cocok. Jika belum punya kata sandi, ambil kode aktivasi di CS toko.',
     ]);
 })->middleware(['public.cloud', 'throttle:10,1'])->name('customer.login.post');
+
+// Reset kata sandi mandiri: verifikasi WA dulu, lalu link unik sekali pakai via WA.
+Route::get('/lupa-kata-sandi', [CustomerPasswordResetController::class, 'showRequest'])
+    ->middleware('public.cloud')->name('customer.password.request');
+Route::post('/lupa-kata-sandi', [CustomerPasswordResetController::class, 'sendOtp'])
+    ->middleware(['public.cloud', 'throttle:10,1'])->name('customer.password.otp');
+Route::post('/lupa-kata-sandi/verifikasi', [CustomerPasswordResetController::class, 'verifyOtp'])
+    ->middleware(['public.cloud', 'throttle:10,1'])->name('customer.password.verify');
+Route::post('/lupa-kata-sandi/kirim-ulang', [CustomerPasswordResetController::class, 'resendOtp'])
+    ->middleware(['public.cloud', 'throttle:10,1'])->name('customer.password.resend');
+Route::get('/atur-ulang-kata-sandi/{token?}', [CustomerPasswordResetController::class, 'showResetForm'])
+    ->middleware('public.cloud')->name('customer.password.reset');
+Route::post('/atur-ulang-kata-sandi', [CustomerPasswordResetController::class, 'resetPassword'])
+    ->middleware(['public.cloud', 'throttle:10,1'])->name('customer.password.reset.post');
 
 Route::get('/daftar-pelanggan', function () {
     // Registrasi konsumen selalu terjadi di cloud (gateway WA & link publik).

@@ -3932,6 +3932,11 @@ class SettingsRbac extends Component
                 'label' => 'Hapus Pelanggan',
                 'deskripsi' => 'Menghapus akun data pelanggan dari sistem.',
             ],
+            'crm.approval-settings' => [
+                'modul' => 'Pelanggan & CRM',
+                'label' => 'Atur Approval Registrasi Member',
+                'deskripsi' => 'Mengubah pengaturan persetujuan otomatis registrasi member retail.',
+            ],
             'crm.broadcast' => [
                 'modul' => 'Pelanggan & CRM',
                 'label' => 'Kirim Broadcast Pesan / Promo',

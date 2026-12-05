@@ -336,6 +336,31 @@ class WaTemplateService
                 'opsional' => ['alasan', 'nama_approver'],
                 'default' => "Halo {nama},\n\nKata sandi akun {nama_toko} Anda telah diperbarui oleh CS/toko.{alasan}\n\nSilakan masuk dengan kata sandi terbaru: {url_login}\n\nDemikian keamanan akun Anda tetap terjaga. Jangan bagikan kata sandi kepada siapa pun.",
             ],
+            'member_data_kirim' => [
+                'label' => 'Kirim data lengkap member (CRM)',
+                'group' => 'member',
+                'audience' => 'Pelanggan',
+                'aktif' => true,
+                'variabel' => [
+                    'nama', 'telepon', 'email', 'kode_member', 'nama_toko', 'no_identitas', 'jenis_identitas',
+                    'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin', 'provinsi', 'kota', 'kecamatan', 'kode_pos',
+                    'alamat', 'tipe_konsumen', 'tier', 'status', 'poin_loyalty', 'total_belanja',
+                    'password', 'catatan', 'url_login',
+                ],
+                'opsional' => [
+                    'email', 'nama_toko', 'no_identitas', 'jenis_identitas', 'tempat_lahir', 'tanggal_lahir',
+                    'jenis_kelamin', 'provinsi', 'kota', 'kecamatan', 'kode_pos', 'alamat', 'password', 'catatan',
+                ],
+                'default' => "Halo {nama},\n\nBerikut data keanggotaan Anda di {nama_toko}:\n\nID Member: {kode_member}\nNama: {nama}\nNo. HP: {telepon}\nEmail: {email}\nTipe: {tipe_konsumen}\nTier: {tier}\nStatus: {status}\nPoin loyalty: {poin_loyalty}\nTotal belanja 12 bulan: {total_belanja}\n\nTempat, tanggal lahir: {tempat_lahir}, {tanggal_lahir}\nJenis kelamin: {jenis_kelamin}\nIdentitas ({jenis_identitas}): {no_identitas}\nAlamat: {alamat}, {kecamatan}, {kota}, {provinsi} {kode_pos}\n\nKata sandi: {password}\n{catatan}\n\nMasuk ke akun: {url_login}\n\nJangan bagikan kata sandi Anda kepada siapa pun.",
+            ],
+            'member_reset_password_link' => [
+                'label' => 'Link atur ulang kata sandi member',
+                'group' => 'member',
+                'audience' => 'Pelanggan',
+                'aktif' => true,
+                'variabel' => ['nama', 'url_reset', 'berlaku_sampai', 'nama_toko'],
+                'default' => "Halo {nama},\n\nKami menerima permintaan penggantian kata sandi akun {nama_toko}.\n\nBuat kata sandi baru melalui link ini: {url_reset}\n\nLink berlaku sampai {berlaku_sampai} dan hanya bisa dipakai sekali.\n\nBila Anda tidak meminta ini, abaikan pesan ini.",
+            ],
             'member_status_nonaktif' => [
                 'label' => 'Akun member dinonaktifkan',
                 'group' => 'member',

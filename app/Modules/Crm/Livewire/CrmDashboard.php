@@ -14,6 +14,7 @@ use App\Modules\Crm\Services\MemberPhotoService;
 use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Crm\Services\TierService;
 use App\Modules\Notifikasi\Services\CloudWaService;
+use App\Modules\Notifikasi\Services\WaTemplateService;
 use App\Modules\Pos\Models\Transaksi;
 use App\Modules\Rbac\Models\Cabang;
 use App\Modules\Rbac\Services\AuditService;
@@ -157,6 +158,7 @@ class CrmDashboard extends Component
         }
 
         $config = app(KonfigurasiService::class);
+        $this->memberAutoApprove = (bool) $config->get('member_auto_approve', false);
         $this->poinEarnPersenGlobal = (float) ($config->get('poin_earn_persen') ?? $config->defaults()['poin_earn_persen'] ?? 10.0);
         $this->poinRedeemRupiahGlobal = $config->poinRedeemRupiah();
         $this->hargaPartaiAktif = $config->hargaPartaiAktif();
@@ -224,6 +226,14 @@ class CrmDashboard extends Component
     public bool $showBroadcastLogModal = false;
 
     public ?int $selectedBroadcastLogId = null;
+
+    // Pengaturan registrasi mandiri (CRM)
+    public bool $memberAutoApprove = false;
+
+    // Kirim data member via WA dengan template + password opsional
+    public bool $showKirimWaModal = false;
+    public ?int $kirimWaPelangganId = null;
+    public array $kirimWaForm = ['password' => '', 'catatan' => ''];
 
     // [T-04] Tambah pelanggan dari CRM (CRM-06)
     public bool $showPelangganBaruModal = false;
@@ -499,27 +509,87 @@ class CrmDashboard extends Component
         }
     }
 
-    /** Kirim ringkasan data member ke WA lewat gateway cloud. */
-    public function kirimDataWa(int $id): void
+    /** Simpan pengaturan approval registrasi mandiri. */
+    public function simpanPengaturanRegistrasi(): void
     {
-        $pelanggan = Pelanggan::with('tierMembership')->find($id);
+        if (! $this->boleh('crm.approval-settings', 'Anda tidak memiliki izin mengatur approval registrasi member.')) {
+            return;
+        }
+
+        app(KonfigurasiService::class)->set(
+            'member_auto_approve',
+            $this->memberAutoApprove,
+            'Setujui otomatis registrasi member retail'
+        );
+
+        $this->dispatch('alert', [
+            'type' => 'success',
+            'message' => $this->memberAutoApprove
+                ? 'Registrasi mandiri akan disetujui otomatis dengan tier retail dasar.'
+                : 'Registrasi mandiri kembali memerlukan approval admin.',
+        ]);
+    }
+
+    /** Buka modal kirim data member (bisa isi password untuk dikirim). */
+    public function bukaKirimWaModal(int $id): void
+    {
+        if (! $this->boleh('crm.view', 'Anda tidak memiliki izin melihat data pelanggan.')) {
+            return;
+        }
+
+        $pelanggan = Pelanggan::find($id);
         if (! $pelanggan || empty($pelanggan->telepon)) {
             $this->dispatch('alert', ['type' => 'warning', 'message' => 'Nomor WhatsApp pelanggan belum tersedia.']);
 
             return;
         }
 
-        $konten = implode("\n", [
-            config('app.name', 'Bremspace'),
-            'DATA MEMBER',
-            'Nama: '.$pelanggan->nama,
-            'Telepon: '.$pelanggan->telepon,
-            'Tier: '.($pelanggan->tierMembership?->nama ?? 'Retail'),
-            'Tipe: '.ucfirst($pelanggan->tipe_konsumen ?? 'retail'),
-            'Poin loyalty: '.number_format((float) ($pelanggan->poin_loyalty ?? 0), 0, ',', '.'),
-            '',
-            'Terima kasih telah menjadi member kami.',
-        ]);
+        $this->kirimWaPelangganId = $id;
+        $this->kirimWaForm = ['password' => '', 'catatan' => ''];
+        $this->showKirimWaModal = true;
+    }
+
+    /** Kirim ringkasan data member ke WA lewat template yang bisa dikustomisasi. */
+    public function kirimDataWa(): void
+    {
+        if (! $this->boleh('crm.view', 'Anda tidak memiliki izin mengirim data pelanggan.')) {
+            return;
+        }
+
+        $pelanggan = Pelanggan::with('tierMembership')->find($this->kirimWaPelangganId);
+        if (! $pelanggan || empty($pelanggan->telepon)) {
+            $this->dispatch('alert', ['type' => 'warning', 'message' => 'Nomor WhatsApp pelanggan belum tersedia.']);
+
+            return;
+        }
+
+        $vars = [
+            'nama' => $pelanggan->nama,
+            'telepon' => $pelanggan->telepon,
+            'email' => $pelanggan->email ?: '-',
+            'kode_member' => $pelanggan->kode_member ?: '-',
+            'nama_toko' => $pelanggan->nama_toko ?: config('app.name', 'UTEParts'),
+            'no_identitas' => $pelanggan->no_identitas ?: '-',
+            'jenis_identitas' => strtoupper((string) ($pelanggan->jenis_identitas ?: '-')),
+            'tempat_lahir' => $pelanggan->tempat_lahir ?: '-',
+            'tanggal_lahir' => optional($pelanggan->tanggal_lahir)->format('d M Y') ?: '-',
+            'jenis_kelamin' => $pelanggan->jenis_kelamin ?: '-',
+            'provinsi' => $pelanggan->provinsi ?: '-',
+            'kota' => $pelanggan->kota ?: '-',
+            'kecamatan' => $pelanggan->kecamatan ?: '-',
+            'kode_pos' => $pelanggan->kode_pos ?: '-',
+            'alamat' => $pelanggan->alamat ?: '-',
+            'tipe_konsumen' => ucfirst((string) ($pelanggan->tipe_konsumen ?: 'retail')),
+            'tier' => $pelanggan->tierMembership?->nama ?: 'Retail',
+            'status' => ucfirst((string) ($pelanggan->status ?: 'aktif')),
+            'poin_loyalty' => number_format((float) ($pelanggan->poin_loyalty ?? 0), 0, ',', '.'),
+            'total_belanja' => 'Rp '.number_format((float) ($pelanggan->total_belanja_12bulan ?? 0), 0, ',', '.'),
+            'password' => (string) ($this->kirimWaForm['password'] ?? '') ?: '-',
+            'catatan' => (string) ($this->kirimWaForm['catatan'] ?? '') ?: '-',
+            'url_login' => url('/login-pelanggan'),
+        ];
+
+        $konten = app(WaTemplateService::class)->render('member_data_kirim', $vars);
 
         $berhasil = app(CloudWaService::class)->kirim(
             (string) $pelanggan->telepon,
@@ -528,10 +598,18 @@ class CrmDashboard extends Component
             [
                 'audience' => 'pelanggan',
                 'kategori' => 'member',
+                'wa_template' => 'member_data_kirim',
+                'wa_vars' => $vars,
                 'pelanggan_sync_uuid' => $pelanggan->sync_uuid,
                 'sumber' => 'crm',
             ]
         );
+
+        if ($berhasil) {
+            $this->showKirimWaModal = false;
+            $this->kirimWaPelangganId = null;
+            $this->kirimWaForm = ['password' => '', 'catatan' => ''];
+        }
 
         $this->dispatch('alert', $berhasil
             ? ['type' => 'success', 'message' => 'Data member dikirim via WA (cloud).']
