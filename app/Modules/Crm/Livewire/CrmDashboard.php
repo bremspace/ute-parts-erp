@@ -292,10 +292,10 @@ class CrmDashboard extends Component
 
         try {
             $this->applyRegionNames('pelangganBaruForm');
-            $this->validate([
+            $this->validate(array_merge($this->requiredProfileRules('pelangganBaruForm'), [
                 'fotoKtpBaru' => 'nullable|image|max:10240',
                 'fotoSelfieBaru' => 'nullable|image|max:10240',
-            ]);
+            ]), $this->requiredProfileMessages('pelangganBaruForm'));
 
             $fotoService = app(MemberPhotoService::class);
             if ($this->fotoKtpBaru) {
@@ -404,6 +404,32 @@ class CrmDashboard extends Component
         }
     }
 
+    /**
+     * Field wajib untuk data member. Dipakai form CRM; service tetap nullable
+     * agar POS quick-add, servis, dan registrasi lama tidak berubah.
+     */
+    private function requiredProfileRules(string $key): array
+    {
+        return [
+            $key.'.nama' => 'required|string|max:255',
+            $key.'.telepon' => 'required|string|max:20',
+            $key.'.alamat' => 'required|string',
+            $key.'.tempat_lahir' => 'required|string|max:100',
+            $key.'.tanggal_lahir' => 'required|date',
+        ];
+    }
+
+    private function requiredProfileMessages(string $key): array
+    {
+        return [
+            $key.'.nama.required' => 'Nama wajib diisi.',
+            $key.'.telepon.required' => 'Nomor HP / WhatsApp wajib diisi.',
+            $key.'.alamat.required' => 'Alamat lengkap wajib diisi.',
+            $key.'.tempat_lahir.required' => 'Tempat lahir wajib diisi.',
+            $key.'.tanggal_lahir.required' => 'Tanggal lahir wajib diisi.',
+        ];
+    }
+
     private function applyRegionNames(string $key): void
     {
         $service = app(IndonesiaRegionService::class);
@@ -501,7 +527,7 @@ class CrmDashboard extends Component
         }
 
         $this->applyRegionNames('editPelangganForm');
-        $this->validate([
+        $this->validate(array_merge($this->requiredProfileRules('editPelangganForm'), [
             'editPelangganForm.nama' => 'required|string|max:255',
             'editPelangganForm.telepon' => 'required|string|max:20|unique:pelanggan,telepon,'.$this->editPelangganId,
             'editPelangganForm.email' => 'nullable|email|unique:pelanggan,email,'.$this->editPelangganId,
@@ -512,7 +538,7 @@ class CrmDashboard extends Component
             'editPelangganForm.password' => 'nullable|string|min:6',
             'fotoKtpEdit' => 'nullable|image|max:10240',
             'fotoSelfieEdit' => 'nullable|image|max:10240',
-        ]);
+        ]), $this->requiredProfileMessages('editPelangganForm'));
 
         try {
             $fotoService = app(MemberPhotoService::class);

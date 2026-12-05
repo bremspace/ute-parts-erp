@@ -1310,15 +1310,15 @@
                         <div class="text-[11px] font-bold text-up-primary uppercase tracking-wider">Data Member</div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">ID MEMBER</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">ID MEMBER (otomatis)</label>
                                 <input type="text" readonly value="Otomatis saat disimpan" class="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-mono text-ink-400" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama Toko / Konter</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama Toko / Konter (opsional)</label>
                                 <input type="text" wire:model="pelangganBaruForm.nama_toko" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Nama toko / konter" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Jenis Identitas</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Jenis Identitas (opsional)</label>
                                 <select wire:model.live="pelangganBaruForm.jenis_identitas" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs">
                                     <option value="ktp" class="bg-ink-900">KTP</option>
                                     <option value="sim" class="bg-ink-900">SIM</option>
@@ -1326,24 +1326,30 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">No Identitas</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">No Identitas (opsional)</label>
                                 <input type="text" wire:model="pelangganBaruForm.no_identitas" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" placeholder="Nomor KTP / SIM / Paspor" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tempat Lahir</label>
-                                <input type="text" wire:model="pelangganBaruForm.tempat_lahir" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Kota kelahiran" />
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Jenis Kelamin</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Jenis Kelamin (opsional)</label>
                                 <select wire:model="pelangganBaruForm.jenis_kelamin" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs">
                                     <option value="" class="bg-ink-900">Pilih</option>
                                     <option value="laki-laki" class="bg-ink-900">Laki-laki</option>
                                     <option value="perempuan" class="bg-ink-900">Perempuan</option>
                                 </select>
                             </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tempat Lahir *</label>
+                                <input type="text" wire:model="pelangganBaruForm.tempat_lahir" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Kota kelahiran" />
+                                @error('pelangganBaruForm.tempat_lahir') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tanggal Lahir *</label>
+                                <input type="date" wire:model="pelangganBaruForm.tanggal_lahir" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" />
+                                @error('pelangganBaruForm.tanggal_lahir') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
+                            </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Alamat Lengkap</label>
+                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Alamat Lengkap *</label>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <select wire:model.live="pelangganBaruForm.provinsi_id" wire:change="regionChanged('baru','provinsi')" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs">
                                     <option value="" class="bg-ink-900">Pilih Provinsi</option>
@@ -1363,22 +1369,23 @@
                                         <option value="{{ $id }}" class="bg-ink-900">{{ $nama }}</option>
                                     @endforeach
                                 </select>
-                                <input type="text" wire:model="pelangganBaruForm.kode_pos" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" placeholder="Kode pos" />
+                                <input type="text" wire:model="pelangganBaruForm.kode_pos" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" placeholder="Kode pos (opsional)" />
                                 <textarea wire:model="pelangganBaruForm.alamat" rows="2" class="sm:col-span-2 w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Detail alamat, nomor rumah, patokan..."></textarea>
+                                @error('pelangganBaruForm.alamat') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
                             <div class="flex items-center gap-2 mt-2">
-                                <button type="button" @click="navigator.geolocation.getCurrentPosition(p => { $wire.set('pelangganBaruForm.latitude', p.coords.latitude.toFixed(7)); $wire.set('pelangganBaruForm.longitude', p.coords.longitude.toFixed(7)); })" class="px-3 py-1.5 rounded-lg border border-white/10 text-xs font-semibold text-ink-300 hover:bg-white/5">Deteksi Titik Koordinat</button>
+                                <button type="button" @click="navigator.geolocation.getCurrentPosition(p => { $wire.set('pelangganBaruForm.latitude', p.coords.latitude.toFixed(7)); $wire.set('pelangganBaruForm.longitude', p.coords.longitude.toFixed(7)); })" class="px-3 py-1.5 rounded-lg border border-white/10 text-xs font-semibold text-ink-300 hover:bg-white/5">Deteksi Titik Koordinat (opsional)</button>
                                 <span class="text-[11px] text-ink-500 font-mono">{{ $pelangganBaruForm['latitude'] ?: '-' }}, {{ $pelangganBaruForm['longitude'] ?: '-' }}</span>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Foto KTP (maks 10MB)</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Foto KTP (opsional, maks 10MB)</label>
                                 <input type="file" wire:model="fotoKtpBaru" accept="image/*" class="w-full text-xs text-ink-400" />
                                 @error('fotoKtpBaru') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Foto Selfie (maks 10MB)</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Foto Selfie (opsional, maks 10MB)</label>
                                 <input type="file" wire:model="fotoSelfieBaru" accept="image/*" class="w-full text-xs text-ink-400" />
                                 @error('fotoSelfieBaru') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
@@ -1386,10 +1393,6 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tanggal Lahir (opsional)</label>
-                            <input type="date" wire:model="pelangganBaruForm.tanggal_lahir" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" />
-                        </div>
                         <div>
                             <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tipe Konsumen</label>
                             <select wire:model.live="pelangganBaruForm.tipe_konsumen" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium">
@@ -1460,7 +1463,7 @@
                             @error('editPelangganForm.telepon') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Email</label>
+                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Email (opsional)</label>
                             <input type="email" wire:model="editPelangganForm.email" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" />
                             @error('editPelangganForm.email') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
@@ -1470,15 +1473,15 @@
                         <div class="text-[11px] font-bold text-up-primary uppercase tracking-wider">Data Member</div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">ID MEMBER</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">ID MEMBER (otomatis)</label>
                                 <input type="text" value="{{ $editPelangganForm['kode_member'] ?: 'Otomatis saat disimpan' }}" readonly class="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-mono text-ink-400" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama Toko / Konter</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Nama Toko / Konter (opsional)</label>
                                 <input type="text" wire:model="editPelangganForm.nama_toko" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Jenis Identitas</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Jenis Identitas (opsional)</label>
                                 <select wire:model.live="editPelangganForm.jenis_identitas" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs">
                                     <option value="ktp" class="bg-ink-900">KTP</option>
                                     <option value="sim" class="bg-ink-900">SIM</option>
@@ -1486,24 +1489,30 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">No Identitas</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">No Identitas (opsional)</label>
                                 <input type="text" wire:model="editPelangganForm.no_identitas" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tempat Lahir</label>
-                                <input type="text" wire:model="editPelangganForm.tempat_lahir" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" />
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Jenis Kelamin</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Jenis Kelamin (opsional)</label>
                                 <select wire:model="editPelangganForm.jenis_kelamin" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs">
                                     <option value="" class="bg-ink-900">Pilih</option>
                                     <option value="laki-laki" class="bg-ink-900">Laki-laki</option>
                                     <option value="perempuan" class="bg-ink-900">Perempuan</option>
                                 </select>
                             </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tempat Lahir *</label>
+                                <input type="text" wire:model="editPelangganForm.tempat_lahir" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" />
+                                @error('editPelangganForm.tempat_lahir') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tanggal Lahir *</label>
+                                <input type="date" wire:model="editPelangganForm.tanggal_lahir" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs" />
+                                @error('editPelangganForm.tanggal_lahir') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
+                            </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Alamat Lengkap</label>
+                            <label class="block text-xs font-semibold text-ink-300 mb-1.5">Alamat Lengkap *</label>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <select wire:model.live="editPelangganForm.provinsi_id" wire:change="regionChanged('edit','provinsi')" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs">
                                     <option value="" class="bg-ink-900">Pilih Provinsi</option>
@@ -1523,22 +1532,23 @@
                                         <option value="{{ $id }}" class="bg-ink-900">{{ $nama }}</option>
                                     @endforeach
                                 </select>
-                                <input type="text" wire:model="editPelangganForm.kode_pos" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" placeholder="Kode pos" />
+                                <input type="text" wire:model="editPelangganForm.kode_pos" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-mono" placeholder="Kode pos (opsional)" />
                                 <textarea wire:model="editPelangganForm.alamat" rows="2" class="sm:col-span-2 w-full px-3 py-2.5 rounded-xl glass-input text-xs" placeholder="Detail alamat, nomor rumah, patokan..."></textarea>
+                                @error('editPelangganForm.alamat') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
                             <div class="flex items-center gap-2 mt-2">
-                                <button type="button" @click="navigator.geolocation.getCurrentPosition(p => { $wire.set('editPelangganForm.latitude', p.coords.latitude.toFixed(7)); $wire.set('editPelangganForm.longitude', p.coords.longitude.toFixed(7)); })" class="px-3 py-1.5 rounded-lg border border-white/10 text-xs font-semibold text-ink-300 hover:bg-white/5">Deteksi Titik Koordinat</button>
+                                <button type="button" @click="navigator.geolocation.getCurrentPosition(p => { $wire.set('editPelangganForm.latitude', p.coords.latitude.toFixed(7)); $wire.set('editPelangganForm.longitude', p.coords.longitude.toFixed(7)); })" class="px-3 py-1.5 rounded-lg border border-white/10 text-xs font-semibold text-ink-300 hover:bg-white/5">Deteksi Titik Koordinat (opsional)</button>
                                 <span class="text-[11px] text-ink-500 font-mono">{{ $editPelangganForm['latitude'] ?: '-' }}, {{ $editPelangganForm['longitude'] ?: '-' }}</span>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Foto KTP (maks 10MB)</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Foto KTP (opsional, maks 10MB)</label>
                                 <input type="file" wire:model="fotoKtpEdit" accept="image/*" class="w-full text-xs text-ink-400" />
                                 @error('fotoKtpEdit') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Foto Selfie (maks 10MB)</label>
+                                <label class="block text-xs font-semibold text-ink-300 mb-1.5">Foto Selfie (opsional, maks 10MB)</label>
                                 <input type="file" wire:model="fotoSelfieEdit" accept="image/*" class="w-full text-xs text-ink-400" />
                                 @error('fotoSelfieEdit') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
@@ -1592,21 +1602,11 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Alamat</label>
-                        <textarea wire:model="editPelangganForm.alamat" rows="2" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs"></textarea>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Kata Sandi Akun Member</label>
+                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Kata Sandi Akun Member (opsional)</label>
                         <input type="text" wire:model="editPelangganForm.password" placeholder="Kosongkan jika tidak diubah"
                                class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" />
                         <p class="text-[10px] text-ink-400 mt-1">Isi untuk menyetel kata sandi (mis. akun walk-in yang belum punya kata sandi). Minimal 6 karakter.</p>
                         @error('editPelangganForm.password') <span class="text-up-red text-[10px] mt-1 block">{{ $message }}</span> @enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Tanggal Lahir (opsional)</label>
-                        <input type="date" wire:model="editPelangganForm.tanggal_lahir" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" />
                     </div>
 
                     <div class="p-3 rounded-xl bg-white/[0.03] border border-white/5 text-xs">
