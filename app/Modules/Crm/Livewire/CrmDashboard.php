@@ -438,6 +438,59 @@ class CrmDashboard extends Component
         $this->{$key}['kecamatan'] = $service->name($this->{$key}['kecamatan_id'] ?? null) ?: '';
     }
 
+    private function formKey(string $form): string
+    {
+        return $form === 'edit' ? 'editPelangganForm' : 'pelangganBaruForm';
+    }
+
+    /** Isi dropdown wilayah otomatis dari titik koordinat yang dideteksi browser. */
+    public function deteksiWilayah(string $form, float $lat, float $lon): void
+    {
+        $key = $this->formKey($form);
+        $service = app(IndonesiaRegionService::class);
+        $wilayah = $service->nearest($lat, $lon);
+        if ($wilayah === null) {
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Wilayah tidak ditemukan. Silakan isi alamat manual.']);
+
+            return;
+        }
+        $this->{$key}['latitude'] = (string) $lat;
+        $this->{$key}['longitude'] = (string) $lon;
+        $this->applyWilayah($key, $wilayah);
+        $this->dispatch('alert', [
+            'type' => 'success',
+            'message' => 'Wilayah terisi: '.($this->{$key}['kecamatan'] ?: '-').', '.($this->{$key}['kota'] ?: '-').', '.($this->{$key}['provinsi'] ?: '-'),
+        ]);
+    }
+
+    /** Isi dropdown wilayah otomatis dari kode pos. */
+    public function isiDariKodePos(string $form): void
+    {
+        $key = $this->formKey($form);
+        $kodePos = (string) ($this->{$key}['kode_pos'] ?? '');
+        $wilayah = app(IndonesiaRegionService::class)->byPostalCode($kodePos);
+        if ($wilayah === null) {
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Kode pos tidak ditemukan. Silakan pilih wilayah manual.']);
+
+            return;
+        }
+        $this->applyWilayah($key, $wilayah);
+        $this->dispatch('alert', ['type' => 'success', 'message' => 'Alamat terisi dari kode pos '.$kodePos.'.']);
+    }
+
+    private function applyWilayah(string $key, array $wilayah): void
+    {
+        foreach (['provinsi_id', 'kota_id', 'kecamatan_id', 'kode_pos'] as $field) {
+            if (! empty($wilayah[$field])) {
+                $this->{$key}[$field] = (string) $wilayah[$field];
+            }
+        }
+        $this->applyRegionNames($key);
+        if (empty(trim((string) ($this->{$key}['alamat'] ?? ''))) && ! empty($wilayah['kelurahan'])) {
+            $this->{$key}['alamat'] = 'Kel. '.$wilayah['kelurahan'].', Kec. '.$this->{$key}['kecamatan'];
+        }
+    }
+
     public function updatedEditPelangganFormTipeKonsumen($value): void
     {
         $this->editPelangganForm['is_reseller'] = in_array($value, ['reseller', 'agen'], true);
