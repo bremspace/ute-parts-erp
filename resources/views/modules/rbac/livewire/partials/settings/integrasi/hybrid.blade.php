@@ -56,6 +56,23 @@
     </div>
 
     <div class="space-y-4">
+        <div class="p-3.5 rounded-xl bg-up-bg-muted border border-up-border space-y-2">
+            <div>
+                <p class="text-xs font-bold text-up-text">Tabel Master Dua Arah</p>
+                <p class="text-[11px] text-up-text-secondary mt-0.5">Centang tabel yang boleh diubah di cabang/client lalu didorong ke cloud. Tidak dicentang = hanya cloud yang mengubah (client menarik saja).</p>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-1.5 max-h-52 overflow-y-auto pr-1">
+                @foreach($syncMasterTables as $table => $label)
+                    <label class="flex items-center gap-2 min-h-[32px] text-[11px] text-up-text-secondary cursor-pointer">
+                        <input type="checkbox" value="{{ $table }}" wire:model.live="integrasiForm.sync_bidirectional_tables" class="rounded border-up-border text-up-primary focus:ring-0">
+                        <span class="truncate font-mono">{{ $label }}</span>
+                        <span class="text-[10px] text-up-text-muted truncate">/ {{ $table }}</span>
+                    </label>
+                @endforeach
+            </div>
+            <p class="text-[10px] text-up-text-muted">Konflik dijaga oleh timestamp LWW ketat dan antrean keluar yang masih tertunda.</p>
+        </div>
+
         <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60">
             <div>
                 <p class="text-xs font-bold text-slate-900 dark:text-white">Status Sinkronisasi Hibrida</p>

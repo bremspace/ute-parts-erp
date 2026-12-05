@@ -324,9 +324,10 @@ trait SyncsModelEvents
             return false;
         }
 
-        // SKU varian boleh dua arah: client juga boleh mengirim perubahan ke cloud.
-        // Konflik dijaga oleh LWW timestamp + pending-outbox guard di processor.
-        if ($table === 'sku_variants') {
+        // Tabel master yang dicentang di Pengaturan → Integrasi → Hybrid Sync
+        // boleh dua arah: client juga mengirim perubahan ke cloud.
+        $bidirectional = array_values(array_filter(array_map('strval', (array) config('sync.bidirectional_tables', []))));
+        if (in_array($table, $bidirectional, true)) {
             return false;
         }
 

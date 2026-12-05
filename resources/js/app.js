@@ -56,7 +56,7 @@ function showToast(message, type = 'info', options = {}) {
     if (!container) {
         container = document.createElement('div');
         container.id = 'ute-toast-container';
-        container.className = 'fixed right-3 sm:right-4 z-[9999] flex flex-col gap-2.5 max-w-sm sm:max-w-md w-[calc(100vw-1.5rem)] sm:w-full pointer-events-none';
+        container.className = 'fixed right-3 sm:right-4 z-[9999] flex flex-col gap-2.5 max-w-sm sm:max-w-md w-[calc(100vw-1.5rem)] sm:w-full pointer-events-none transition-all duration-200';
         container.style.top = 'max(env(safe-area-inset-top, 0px), 1rem)';
         document.body.appendChild(container);
     }
@@ -71,130 +71,126 @@ function showToast(message, type = 'info', options = {}) {
     const actionUrl = options.actionUrl || null;
     const actionLabel = options.actionLabel || ((actionUrl || actionCallback) ? 'Buka / Proses' : null);
     const isUnprocessed = options.unprocessed ?? (type === 'warning' || type === 'error' || type === 'approval' || Boolean(actionUrl));
-    const dismissMs = isUnprocessed ? 20000 : 7000;
 
     const colors = {
         success: {
-            border: 'border-emerald-500/40 bg-white dark:bg-[#0B1E18] text-ink-900 dark:text-emerald-100',
-            iconWrap: 'bg-emerald-500/12 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
+            border: 'border-emerald-500/40 bg-emerald-950/80 text-emerald-100 dark:border-emerald-500/50 dark:bg-[#06231a]/95',
+            glow: 'shadow-[0_10px_35px_rgba(16,185,129,0.25)]',
             accent: 'bg-emerald-500',
-            icon: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
+            pill: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+            icon: `<svg class="w-5 h-5 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
         },
         warning: {
-            border: 'border-amber-500/45 bg-white dark:bg-[#231707] text-ink-900 dark:text-amber-100',
-            iconWrap: 'bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-400',
+            border: 'border-amber-500/50 bg-amber-950/85 text-amber-100 dark:border-amber-500/60 dark:bg-[#2b1803]/95',
+            glow: 'shadow-[0_12px_40px_rgba(245,166,35,0.3)]',
             accent: 'bg-amber-500',
-            icon: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>`
+            pill: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+            icon: `<svg class="w-5 h-5 text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>`
         },
         error: {
-            border: 'border-rose-500/45 bg-white dark:bg-[#240B10] text-ink-900 dark:text-rose-100',
-            iconWrap: 'bg-rose-500/15 border-rose-500/30 text-rose-700 dark:text-rose-400',
+            border: 'border-rose-500/50 bg-rose-950/90 text-rose-100 dark:border-rose-500/60 dark:bg-[#2e090f]/95',
+            glow: 'shadow-[0_12px_40px_rgba(239,68,68,0.35)]',
             accent: 'bg-rose-500',
-            icon: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
+            pill: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
+            icon: `<svg class="w-5 h-5 text-rose-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
         },
         approval: {
-            border: 'border-up-primary/45 bg-white dark:bg-[#13172B] text-ink-900 dark:text-ink-100',
-            iconWrap: 'bg-up-primary/12 border-up-primary/25 text-up-primary',
-            accent: 'bg-up-primary',
-            icon: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>`
+            border: 'border-indigo-500/50 bg-indigo-950/90 text-indigo-100 dark:border-indigo-500/60 dark:bg-[#110e38]/95',
+            glow: 'shadow-[0_12px_40px_rgba(91,79,233,0.35)]',
+            accent: 'bg-indigo-500',
+            pill: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
+            icon: `<svg class="w-5 h-5 text-indigo-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>`
         },
         info: {
-            border: 'border-slate-200 dark:border-white/15 bg-white dark:bg-[#0F172A] text-ink-900 dark:text-slate-100',
-            iconWrap: 'bg-up-primary/12 border-up-primary/25 text-up-primary',
+            border: 'border-up-primary/40 bg-slate-950/85 text-slate-100 dark:border-white/20 dark:bg-[#070b14]/95',
+            glow: 'shadow-[0_10px_35px_rgba(91,79,233,0.22)]',
             accent: 'bg-up-primary',
-            icon: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
+            pill: 'bg-up-primary/20 text-indigo-300 border-up-primary/30',
+            icon: `<svg class="w-5 h-5 text-indigo-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
         }
     };
 
     const scheme = colors[type] || colors.info;
-    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const toast = document.createElement('div');
     toast.setAttribute('role', 'alert');
-    toast.className = `pointer-events-auto relative overflow-hidden rounded-2xl border shadow-[0_12px_32px_rgba(15,23,42,0.18)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] p-4 transition-[transform,opacity] duration-180 ${scheme.border}`;
-    toast.style.transitionTimingFunction = 'cubic-bezier(0.23, 1, 0.32, 1)';
-    toast.style.opacity = reducedMotion ? '1' : '0';
-    toast.style.transform = reducedMotion ? 'none' : 'translateY(-8px) scale(0.97)';
+    toast.className = `group pointer-events-auto relative overflow-hidden rounded-2xl border backdrop-blur-2xl p-4 transition-all duration-300 transform translate-y-[-10px] opacity-0 ${scheme.border} ${scheme.glow}`;
+
+    // Persistent blinking indicator if unprocessed
+    const blinkBadge = isUnprocessed ? `
+        <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500/25 border border-rose-500/40 text-rose-300">
+            <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500 animate-pulse"></span>
+            </span>
+            <span>Belum Diproses</span>
+        </div>
+    ` : '';
+
+    const actionButtonHtml = actionUrl ? `
+        <a href="${actionUrl}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-up-primary hover:bg-indigo-500 shadow-md shadow-up-primary/30 transition-all duration-150 cursor-pointer">
+            <span>${actionLabel}</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </a>
+    ` : (actionCallback ? `
+        <button type="button" data-toast-action class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-up-primary hover:bg-indigo-500 shadow-md shadow-up-primary/30 transition-all duration-150 cursor-pointer">
+            <span>${actionLabel}</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </button>
+    ` : '');
 
     toast.innerHTML = `
         <div class="flex items-start gap-3">
-            <div class="mt-0.5 p-2 rounded-xl border flex-shrink-0 ${scheme.iconWrap}">
+            <div class="mt-0.5 p-2 rounded-xl bg-black/20 dark:bg-white/5 border border-white/10 flex-shrink-0">
                 ${scheme.icon}
             </div>
-            <div class="flex-1 min-w-0 pr-8">
-                <div class="flex items-center gap-2 flex-wrap mb-1" data-toast-head>
-                    <span class="text-xs font-bold uppercase tracking-wider text-ink-900 dark:text-white" data-toast-title></span>
+            <div class="flex-1 min-w-0 pr-6">
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <span class="text-xs font-black uppercase tracking-wider text-white">${title}</span>
+                    ${blinkBadge}
                 </div>
-                <p class="text-xs sm:text-sm font-medium leading-relaxed text-ink-700 dark:text-slate-200 break-words" data-toast-msg></p>
-                <div class="mt-2.5 hidden flex items-center gap-2" data-toast-actions></div>
+                <p class="text-xs sm:text-sm font-medium leading-relaxed text-slate-200">${message}</p>
+                ${actionButtonHtml ? `<div class="mt-2.5 flex items-center gap-2">${actionButtonHtml}</div>` : ''}
             </div>
-            <button type="button" aria-label="Tutup notifikasi" class="absolute top-2 right-2 min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] p-1.5 rounded-xl text-ink-500 hover:text-ink-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer flex items-center justify-center">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" aria-label="Tutup notifikasi" class="absolute top-3 right-3 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
-        <div class="absolute bottom-0 left-0 right-0 h-1 bg-black/5 dark:bg-white/10 overflow-hidden">
-            <div class="h-full ${scheme.accent} origin-left transition-transform ease-linear" style="transform: scaleX(1);" data-toast-progress></div>
+        <div class="absolute bottom-0 left-0 right-0 h-1 bg-white/10 overflow-hidden">
+            <div class="h-full ${scheme.accent} transition-all duration-[7000ms] ease-linear w-full" id="toast-progress"></div>
         </div>
     `;
 
-    toast.querySelector('[data-toast-title]').textContent = title;
-    toast.querySelector('[data-toast-msg]').textContent = message;
-
-    if (isUnprocessed) {
-        const badge = document.createElement('span');
-        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300';
-        badge.innerHTML = '<span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden="true"></span><span>Perlu Tindak Lanjut</span>';
-        toast.querySelector('[data-toast-head]').appendChild(badge);
-    }
-
-    const actionsWrap = toast.querySelector('[data-toast-actions]');
-    const closeBtn = toast.querySelector('button[aria-label="Tutup notifikasi"]');
+    // Close button handler
+    const closeBtn = toast.querySelector('button');
     const dismiss = () => {
-        if (reducedMotion) {
-            toast.remove();
-            return;
-        }
         toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-8px) scale(0.97)';
-        setTimeout(() => toast.remove(), 180);
+        toast.style.transform = 'translateY(-12px) scale(0.95)';
+        setTimeout(() => toast.remove(), 250);
     };
     closeBtn.addEventListener('click', dismiss);
 
-    if (actionUrl || actionCallback) {
-        actionsWrap.classList.remove('hidden');
-        const btn = document.createElement(actionUrl ? 'a' : 'button');
-        if (actionUrl) {
-            btn.href = actionUrl;
-        } else {
-            btn.type = 'button';
-            btn.addEventListener('click', () => {
-                actionCallback();
-                dismiss();
-            });
-        }
-        btn.className = 'inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-up-primary hover:bg-up-primary-dark text-up-primary-fg transition-[transform,background-color] duration-140 active:scale-[0.97] cursor-pointer';
-        btn.textContent = actionLabel;
-        actionsWrap.appendChild(btn);
+    const actionBtn = toast.querySelector('[data-toast-action]');
+    if (actionBtn && actionCallback) {
+        actionBtn.addEventListener('click', () => {
+            actionCallback();
+            dismiss();
+        });
     }
 
     container.appendChild(toast);
-
-    const progressEl = toast.querySelector('[data-toast-progress]');
-    if (!reducedMotion && progressEl) {
-        progressEl.style.transitionDuration = `${dismissMs}ms`;
-    }
-
     requestAnimationFrame(() => {
         toast.style.opacity = '1';
         toast.style.transform = 'translateY(0) scale(1)';
-        if (!reducedMotion && progressEl) {
-            requestAnimationFrame(() => {
-                progressEl.style.transform = 'scaleX(0)';
-            });
-        }
     });
 
-    setTimeout(dismiss, dismissMs);
+    // Auto-dismiss duration: longer (10s) or persistent if explicitly marked
+    if (!isUnprocessed) {
+        setTimeout(dismiss, 7000);
+    } else {
+        // Unprocessed stays longer (20s) before gentle minimize, but user can dismiss anytime
+        setTimeout(dismiss, 20000);
+    }
 }
 
 window.showToast = showToast;
@@ -365,81 +361,6 @@ window.screenWakeLock = function () {
         }
     };
 };
-
-// Prevent double animation when Cross-Document View Transitions API is active
-if ('onpagereveal' in window) {
-    document.documentElement.classList.add('has-cross-doc-vt');
-}
-
-function getNavProgressBar() {
-    let bar = document.getElementById('nav-progress-bar');
-    if (!bar && document.body) {
-        bar = document.createElement('div');
-        bar.id = 'nav-progress-bar';
-        bar.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(bar);
-    }
-    return bar;
-}
-
-function startNavProgress() {
-    const bar = getNavProgressBar();
-    if (!bar) return;
-    bar.classList.remove('is-done');
-    bar.getBoundingClientRect();
-    bar.classList.add('is-loading');
-}
-
-function finishNavProgress() {
-    const bar = document.getElementById('nav-progress-bar');
-    if (!bar || !bar.classList.contains('is-loading')) return;
-    bar.classList.remove('is-loading');
-    bar.classList.add('is-done');
-}
-
-// Instant feedback on internal page/module link click
-document.addEventListener('click', (e) => {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    const link = e.target.closest('a[href]');
-    if (!link) return;
-    const href = link.getAttribute('href');
-    if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.hasAttribute('download') || link.target === '_blank') return;
-    if (link.origin && link.origin !== window.location.origin) return;
-    if (link.href === window.location.href) return;
-    startNavProgress();
-});
-
-window.addEventListener('pageshow', finishNavProgress);
-document.addEventListener('livewire:navigating', startNavProgress);
-
-// Smooth scroll active sidebar item into view only when outside visible bounds
-function syncNavigationMotion() {
-    const nav = document.querySelector('#sidebar nav');
-    const activeLink = nav?.querySelector('a.bg-up-primary, a.text-up-primary');
-    if (!nav || !activeLink) return;
-
-    const navRect = nav.getBoundingClientRect();
-    const linkRect = activeLink.getBoundingClientRect();
-    if (linkRect.top < navRect.top || linkRect.bottom > navRect.bottom) {
-        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        activeLink.scrollIntoView({
-            block: 'nearest',
-            behavior: reduced ? 'auto' : 'smooth',
-        });
-    }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-    requestAnimationFrame(syncNavigationMotion);
-});
-document.addEventListener('livewire:navigated', () => {
-    finishNavProgress();
-    const main = document.getElementById('main-content');
-    if (main) {
-        main.scrollTo({ top: 0, behavior: 'instant' });
-    }
-    requestAnimationFrame(syncNavigationMotion);
-});
 
 // Alpine.js components will be registered in their respective blade files
 console.log('[App] Initialized');

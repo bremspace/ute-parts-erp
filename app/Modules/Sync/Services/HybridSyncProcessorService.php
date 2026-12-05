@@ -120,6 +120,15 @@ class HybridSyncProcessorService
             }
         }
 
+        // Anti-konflik: jangan timpa edit lokal yang masih antre dikirim ke cloud.
+        if ($this->hasPendingOutboxFor($syncUuid)) {
+            return [
+                'success' => true,
+                'data' => ['sync_uuid' => $syncUuid, 'status' => 'deferred'],
+                'message' => 'Ditunda: event lokal dengan UUID sama masih menunggu dikirim.',
+            ];
+        }
+
         $payloadHash = hash('sha256', (string) json_encode($payload));
 
         $inboxAttributes = [
@@ -984,7 +993,7 @@ class HybridSyncProcessorService
             return;
         }
 
-        if ($produk && ! $this->isIncomingNewer($payload['updated_at'] ?? null, $produk->updated_at)) {
+        if ($produk && ! $this->isIncomingStrictlyNewer($payload['updated_at'] ?? null, $produk->updated_at)) {
             return;
         }
 
@@ -1168,7 +1177,7 @@ class HybridSyncProcessorService
             return;
         }
 
-        if ($pelanggan && ! $this->isIncomingNewer($payload['updated_at'] ?? null, $pelanggan->updated_at)) {
+        if ($pelanggan && ! $this->isIncomingStrictlyNewer($payload['updated_at'] ?? null, $pelanggan->updated_at)) {
             return;
         }
 
@@ -1269,7 +1278,7 @@ class HybridSyncProcessorService
             return;
         }
 
-        if ($kategori && ! $this->isIncomingNewer($payload['updated_at'] ?? null, $kategori->updated_at)) {
+        if ($kategori && ! $this->isIncomingStrictlyNewer($payload['updated_at'] ?? null, $kategori->updated_at)) {
             return;
         }
 
@@ -1321,7 +1330,7 @@ class HybridSyncProcessorService
             return;
         }
 
-        if ($brand && ! $this->isIncomingNewer($payload['updated_at'] ?? null, $brand->updated_at)) {
+        if ($brand && ! $this->isIncomingStrictlyNewer($payload['updated_at'] ?? null, $brand->updated_at)) {
             return;
         }
 
@@ -1362,7 +1371,7 @@ class HybridSyncProcessorService
             return;
         }
 
-        if ($kualitas && ! $this->isIncomingNewer($payload['updated_at'] ?? null, $kualitas->updated_at)) {
+        if ($kualitas && ! $this->isIncomingStrictlyNewer($payload['updated_at'] ?? null, $kualitas->updated_at)) {
             return;
         }
 
@@ -1413,7 +1422,7 @@ class HybridSyncProcessorService
             return;
         }
 
-        if ($satuan && ! $this->isIncomingNewer($payload['updated_at'] ?? null, $satuan->updated_at)) {
+        if ($satuan && ! $this->isIncomingStrictlyNewer($payload['updated_at'] ?? null, $satuan->updated_at)) {
             return;
         }
 
@@ -1468,7 +1477,7 @@ class HybridSyncProcessorService
             return;
         }
 
-        if ($tipeHp && ! $this->isIncomingNewer($payload['updated_at'] ?? null, $tipeHp->updated_at)) {
+        if ($tipeHp && ! $this->isIncomingStrictlyNewer($payload['updated_at'] ?? null, $tipeHp->updated_at)) {
             return;
         }
 
@@ -2513,7 +2522,7 @@ class HybridSyncProcessorService
             return;
         }
 
-        if ($tiket && ! $this->isIncomingNewer($payload['updated_at'] ?? null, $tiket->updated_at)) {
+        if ($tiket && ! $this->isIncomingStrictlyNewer($payload['updated_at'] ?? null, $tiket->updated_at)) {
             return;
         }
 
@@ -3182,7 +3191,7 @@ class HybridSyncProcessorService
 
         $schema = $this->getTableSchemaInfo($tableName);
         if ($existing && in_array('updated_at', $schema['columns'], true)) {
-            if (! $this->isIncomingNewer($resolved['updated_at'] ?? null, $existing->getAttribute('updated_at'))) {
+            if (! $this->isIncomingStrictlyNewer($resolved['updated_at'] ?? null, $existing->getAttribute('updated_at'))) {
                 return;
             }
         }

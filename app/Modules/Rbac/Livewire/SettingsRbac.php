@@ -418,6 +418,7 @@ class SettingsRbac extends Component
         'sync_remote_url' => '',
         'sync_api_secret' => '',
         'sync_pull_interval_seconds' => 30,
+        'sync_bidirectional_tables' => [],
 
         // Host gambar khusus (img.uteparts.id)
         'image_host_enabled' => false,
@@ -1651,12 +1652,18 @@ class SettingsRbac extends Component
             $this->integrasiForm['sync_node_id'] = (string) ($savedSync['node_id'] ?? config('sync.node_id', 'STORE-01'));
             $this->integrasiForm['sync_remote_url'] = (string) ($savedSync['remote_url'] ?? config('sync.remote_url', ''));
             $this->integrasiForm['sync_pull_interval_seconds'] = (int) ($savedSync['pull_interval_seconds'] ?? config('sync.pull_interval_seconds', 30));
+            $this->integrasiForm['sync_bidirectional_tables'] = array_values(array_filter(
+                array_map('strval', (array) ($savedSync['bidirectional_tables'] ?? config('sync.bidirectional_tables', [])))
+            ));
         } else {
             $this->integrasiForm['sync_enabled'] = (bool) config('sync.enabled', false);
             $this->integrasiForm['sync_node_role'] = (string) config('sync.node_role', 'primary_store');
             $this->integrasiForm['sync_node_id'] = (string) config('sync.node_id', 'STORE-01');
             $this->integrasiForm['sync_remote_url'] = (string) config('sync.remote_url', '');
             $this->integrasiForm['sync_pull_interval_seconds'] = (int) config('sync.pull_interval_seconds', 30);
+            $this->integrasiForm['sync_bidirectional_tables'] = array_values(array_filter(
+                array_map('strval', (array) config('sync.bidirectional_tables', []))
+            ));
         }
 
         // Host gambar khusus
@@ -2258,6 +2265,8 @@ class SettingsRbac extends Component
             'integrasiForm.sync_remote_url' => 'nullable|url|max:2048',
             'integrasiForm.sync_api_secret' => 'nullable|string|max:512',
             'integrasiForm.sync_pull_interval_seconds' => 'required|integer|min:5|max:3600',
+            'integrasiForm.sync_bidirectional_tables' => 'nullable|array',
+            'integrasiForm.sync_bidirectional_tables.*' => 'string|max:64',
             'integrasiForm.image_host_enabled' => 'required|boolean',
             'integrasiForm.image_host_url' => 'nullable|url|max:2048',
             'integrasiForm.image_host_token' => 'nullable|string|max:512',
@@ -2345,6 +2354,10 @@ class SettingsRbac extends Component
         $syncNodeId = (string) ($this->integrasiForm['sync_node_id'] ?? 'STORE-01');
         $syncRemoteUrl = trim((string) ($this->integrasiForm['sync_remote_url'] ?? ''));
         $syncPullInterval = max(5, (int) ($this->integrasiForm['sync_pull_interval_seconds'] ?? 30));
+        $syncBidirectionalTables = array_values(array_unique(array_filter(array_map(
+            'strval',
+            (array) ($this->integrasiForm['sync_bidirectional_tables'] ?? [])
+        ))));
 
         $rawSyncInput = trim((string) ($this->integrasiForm['sync_api_secret'] ?? ''));
         $existingSync = $config->get('hybrid_sync_config');
@@ -2361,6 +2374,7 @@ class SettingsRbac extends Component
             'remote_url' => $syncRemoteUrl,
             'api_secret' => $secretToStore !== '' ? Crypt::encryptString($secretToStore) : '',
             'pull_interval_seconds' => $syncPullInterval,
+            'bidirectional_tables' => $syncBidirectionalTables,
         ], 'Konfigurasi Asymmetric Hybrid Sync');
 
         // 6. Host gambar khusus (img.uteparts.id)
@@ -2387,6 +2401,7 @@ class SettingsRbac extends Component
             'sync.node_role' => in_array($syncRole, ['primary_store', 'cloud_storefront'], true) ? $syncRole : 'primary_store',
             'sync.node_id' => $syncNodeId,
             'sync.pull_interval_seconds' => $syncPullInterval,
+            'sync.bidirectional_tables' => $syncBidirectionalTables,
         ]);
         if ($syncRemoteUrl !== '') {
             config(['sync.remote_url' => $syncRemoteUrl]);
@@ -6509,6 +6524,16 @@ class SettingsRbac extends Component
         $qrisLogs = ($activeTab === 'qris') ? Cache::get('qris_webhook_log_history', []) : [];
         $qrisLast = ($activeTab === 'qris') ? Cache::get('qris_last_webhook_received') : null;
 
+        $syncMasterTables = [];
+        $syncMasterKeys = array_merge(
+            array_keys(\App\Modules\Sync\Services\SyncBootstrapService::MODEL_MAP),
+            array_keys(\App\Modules\Sync\BackofficeSyncRegistry::tables())
+        );
+        foreach (array_values(array_unique($syncMasterKeys)) as $table) {
+            $syncMasterTables[$table] = Str::headline($table);
+        }
+        ksort($syncMasterTables);
+
         return view('modules.rbac.livewire.settings-rbac', [
             'roles' => $roles,
             'rolesFull' => $rolesFull,
@@ -6533,6 +6558,7 @@ class SettingsRbac extends Component
             'existingModelsForSelectedMerk' => $existingModelsForSelectedMerk,
             'qrisWebhookLogs' => $qrisLogs,
             'qrisLastWebhook' => $qrisLast,
+            'syncMasterTables' => $syncMasterTables,
         ])->layout('layouts.backoffice', ['header' => 'Pengaturan & RBAC']);
     }
 }
