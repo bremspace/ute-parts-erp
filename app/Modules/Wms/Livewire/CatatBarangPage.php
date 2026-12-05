@@ -369,6 +369,22 @@ class CatatBarangPage extends Component
         $this->exportColumns = $sorted;
     }
 
+    public function bukaPdf()
+    {
+        $header = $this->exportHeader();
+        if (! $header) {
+            return null;
+        }
+        $kolom = array_column(array_filter($this->exportColumns, fn ($c) => (bool) $c['aktif']), 'key');
+
+        return $this->redirect(route('catat-barang.cetak', [
+            'id' => $header->id,
+            'kolom' => implode(',', $kolom),
+            'kop' => $this->exportKop ? 1 : 0,
+            'pisah' => $this->exportPisahSupplier ? 1 : 0,
+        ]));
+    }
+
     public function pindahKolom(string $key, string $arah): void
     {
         $index = collect($this->exportColumns)->search(fn ($c) => $c['key'] === $key);
@@ -560,14 +576,6 @@ class CatatBarangPage extends Component
             'totalJumlah' => self::formatAngka($details->sum('jumlah')),
             'totalNilai' => self::formatAngka($details->sum(fn ($d) => (float) $d->jumlah * (float) $d->harga_beli)),
             'exportHeader' => $exportHeader,
-            'urlCetak' => $exportHeader
-                ? route('catat-barang.cetak', [
-                    'id' => $exportHeader->id,
-                    'kolom' => implode(',', array_column(array_filter($this->exportColumns, fn ($c) => (bool) $c['aktif']), 'key')),
-                    'kop' => $this->exportKop ? 1 : 0,
-                    'pisah' => $this->exportPisahSupplier ? 1 : 0,
-                ])
-                : '',
             'preview' => $preview,
             'previewGroups' => $previewGroups,
             'identitasToko' => $this->identitasToko(),
