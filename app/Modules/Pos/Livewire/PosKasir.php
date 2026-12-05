@@ -4112,8 +4112,12 @@ class PosKasir extends Component
 
         $productsQuery->filterKatalog($filters);
 
+        // Urutan "stok + terlaris" meng-agregasi seluruh katalog & transaksi
+        // pada SETIAP render (~100ms di cloud dengan ribuan SKU). POS butuh
+        // responsif; katalog cukup diurutkan by ID. Pencarian nama tetap
+        // memakai ranking relevansi dari SmartSearchService.
         if (empty($this->search)) {
-            $productsQuery->urutKetersediaanDanTerlaris($this->selectedGudangId, session('cabang_id'));
+            $productsQuery->orderBy('produk.id');
         }
 
         // [B-02/P1-5] Load-more: ambil batas+1 utk tahu masih ada sisanya
@@ -4161,19 +4165,21 @@ class PosKasir extends Component
                 });
         }
 
-        $rawModelList = TipeHp::where('is_active', true)
-            ->when($selectedMerk, fn ($q) => $q->where('merk', $selectedMerk))
-            ->distinct()
-            ->pluck('model')
-            ->merge(
-                $modelHpQuery->pluck('model_kompatibel')
-                    ->flatMap(fn ($m) => preg_split('/[,;\/]+/', (string) $m))
-                    ->map(fn ($m) => trim($m))
-            )
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        $rawModelList = Cache::remember('pos_filter_model_kompatibel_raw_'.md5((string) $selectedMerk), 300, function () use ($modelHpQuery, $selectedMerk) {
+            return TipeHp::where('is_active', true)
+                ->when($selectedMerk, fn ($q) => $q->where('merk', $selectedMerk))
+                ->distinct()
+                ->pluck('model')
+                ->merge(
+                    $modelHpQuery->pluck('model_kompatibel')
+                        ->flatMap(fn ($m) => preg_split('/[,;\/]+/', (string) $m))
+                        ->map(fn ($m) => trim($m))
+                )
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+        });
 
         $modelKompatibelList = TipeHp::sortModelsByBrandAndAlphabet($rawModelList, $selectedMerk);
 
