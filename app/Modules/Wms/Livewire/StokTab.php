@@ -3,6 +3,7 @@
 namespace App\Modules\Wms\Livewire;
 
 use App\Modules\Akunting\Jobs\ExportLaporanJob;
+use App\Modules\Pos\Models\ReturnPenjualanItem;
 use App\Modules\Akunting\Services\ExportLaporanService;
 use App\Modules\Rbac\Traits\PunyaRiwayatAktivitas;
 use App\Modules\Wms\Models\Gudang;
@@ -295,9 +296,27 @@ class StokTab extends Component
         }
         $stokItems = $stokQuery->paginate(15);
 
+        // Barang cacat tidak masuk stok siap jual. Tampilkan sebagai penanda
+        // karantina di tabel stok + daftar fisik saat gudang retur dipilih.
+        $karantinaBase = ReturnPenjualanItem::with(['produk', 'supplier', 'returnPenjualan'])
+            ->where('status_karantina', 'karantina')
+            ->whereNull('return_pembelian_id')
+            ->whereHas('returnPenjualan', fn ($q) => $q->when($cabangId, fn ($sq) => $sq->where('cabang_id', $cabangId)));
+        if (! empty($this->search)) {
+            $s = $this->search;
+            $karantinaBase->whereIn('produk_id', Produk::cariPintar($s)->select('id'));
+        }
+        // Badge karantina tetap tampil walau filter gudang aktif ke gudang lain.
+        $karantinaCounts = (clone $karantinaBase)->get()->groupBy('produk_id')->map->count()->all();
+        $karantinaItems = (clone $karantinaBase)
+            ->when($filterGudangId, fn ($q) => $q->where('gudang_id', $filterGudangId))
+            ->latest()->get();
+
         return view('modules.wms.livewire.stok-tab', [
             'gudangs' => $gudangs,
             'stokItems' => $stokItems,
+            'karantinaItems' => $karantinaItems,
+            'karantinaCounts' => $karantinaCounts,
             'raks' => Rak::with('gudang')
                 ->when($cabangId, fn ($q) => $q->whereHas('gudang', fn ($g) => $g->where('cabang_id', $cabangId)))
                 ->get(),
