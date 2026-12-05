@@ -379,7 +379,8 @@
                 <x-prism.barcode-scan-input
                     placeholder="Scan Barcode / ketik nama barang (F2 / Kamera)..."
                     model="search"
-                    @keydown.enter.prevent="$wire.scanBarcodeDirect($refs.barcodeInput.value); $wire.set('search', '', true); $refs.barcodeInput.value = ''"
+                    binding="blur"
+                    @keydown.enter.prevent="$wire.scanAtauCari($refs.barcodeInput.value.trim())"
                     :continuous="true"
                     title="Kamera Scanner Barcode Kasir"
                     @focus="searchOpen = true"

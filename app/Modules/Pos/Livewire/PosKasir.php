@@ -1444,6 +1444,24 @@ class PosKasir extends Component
     }
 
     /**
+     * Enter di kolom scan: barcode/SKU dikenali → langsung masuk keranjang.
+     * Bukan barcode → dipakai sebagai pencarian teks katalog (tanpa auto-suggest
+     * tiap ketikan, supaya render POS tidak berat).
+     */
+    public function scanAtauCari(string $code): void
+    {
+        $code = trim($code);
+        if ($code === '') {
+            return;
+        }
+        $result = app(ScanResolverService::class)->resolveProduct($code);
+        $this->search = $code;
+        if ($result['found']) {
+            $this->scanEnter();
+        }
+    }
+
+    /**
      * [B-02/P0-1] Hard-block stok kosong (kebijakan owner final — backorder
      * dibatalkan): produk dgn stok 0 di gudang aktif TIDAK BOLEH masuk keranjang.
      * Pesan berbahasa Indonesia; kalau masalahnya gudang belum dipilih, kasir
