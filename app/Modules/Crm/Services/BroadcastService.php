@@ -33,7 +33,18 @@ class BroadcastService
         'tipe_konsumen',
         'belum_pernah_belanja',
         'kontak_ids',
+        'kontak_semua',
+        'grup',
     ];
+
+    /** Channel peut ditulis sebagai "wa" (legacy) atau "wa,email,inapp". */
+    public function channels(KampanyeBroadcast $kampanye): array
+    {
+        $raw = trim((string) $kampanye->channel);
+        $channels = array_values(array_filter(array_map('trim', explode(',', $raw)), static fn ($c) => $c !== ''));
+
+        return $channels ?: ['inapp'];
+    }
 
     public function __construct(
         protected NotificationService $notifService
@@ -51,13 +62,31 @@ class BroadcastService
             ->with('tierMembership')
             ->orderBy('id');
 
-        if ($kampanye->channel === 'wa') {
-            $target->whereNotNull('telepon')->where('telepon', '!=', '');
-        } elseif ($kampanye->channel === 'email') {
-            $target->whereNotNull('email')->where('email', '!=', '');
+        $channels = $this->channels($kampanye);
+        if (! in_array('inapp', $channels, true)) {
+            if (in_array('email', $channels, true)) {
+                $target->whereNotNull('email')->where('email', '!=', '');
+            } elseif (in_array('wa', $channels, true)) {
+                $target->whereNotNull('telepon')->where('telepon', '!=', '');
+            }
         }
 
         $segments = $kampanye->segment ?? [];
+        $grup = [];
+        foreach ($segments as $seg) {
+            if (is_array($seg) && ($seg['tipe'] ?? '') === 'grup' && ! empty($seg['nilai'])) {
+                $grup[] = (string) $seg['nilai'];
+            }
+        }
+        if ($grup !== [] && ! in_array('kontak', $grup, true)) {
+            if (in_array('member', $grup, true)) {
+                // semua pelanggan — tidak ada filter tambahan
+            } elseif (in_array('mitra', $grup, true)) {
+                $target->where('is_reseller', true);
+            } else {
+                $target->whereRaw('1 = 0');
+            }
+        }
 
         foreach ($segments as $seg) {
             if (! is_array($seg)) {
@@ -125,43 +154,80 @@ class BroadcastService
     {
         $ids = [];
         $cabangId = null;
+        $semuaKontak = false;
 
         foreach ($kampanye->segment ?? [] as $seg) {
             if (! is_array($seg)) {
                 continue;
             }
-            if (($seg['tipe'] ?? '') === 'kontak_ids') {
+            $tipe = (string) ($seg['tipe'] ?? '');
+            if ($tipe === 'kontak_ids') {
                 $ids = array_values(array_filter(
                     (array) ($seg['nilai'] ?? []),
                     static fn ($id) => is_numeric($id)
                 ));
-            } elseif (($seg['tipe'] ?? '') === 'cabang_id' && ! empty($seg['nilai'])) {
+            } elseif ($tipe === 'kontak_semua') {
+                $semuaKontak = true;
+            } elseif ($tipe === 'grup' && in_array((string) ($seg['nilai'] ?? ''), ['kontak', 'semua_kontak'], true)) {
+                $semuaKontak = true;
+            } elseif ($tipe === 'cabang_id' && ! empty($seg['nilai'])) {
                 $cabangId = (int) $seg['nilai'];
             }
         }
 
-        // whereIn dengan array kosong sengaja dipertahankan: tidak boleh
-        // mengirim ke seluruh kontak saat tidak ada kontak yang dicentang.
-        return Kontak::query()
-            ->whereIn('id', $ids)
-            ->when($cabangId, fn ($q) => $q->where('cabang_id', $cabangId))
-            ->when($kampanye->channel === 'wa', fn ($q) => $q->whereNotNull('telepon')->where('telepon', '!=', ''))
-            ->orderBy('id');
+        $query = Kontak::query()
+            ->when(! $semuaKontak, fn ($q) => $q->whereIn('id', $ids))
+            ->when($cabangId, fn ($q) => $q->where('cabang_id', $cabangId));
+
+        $channels = $this->channels($kampanye);
+        if (! in_array('inapp', $channels, true) && in_array('wa', $channels, true)) {
+            $query->whereNotNull('telepon')->where('telepon', '!=', '');
+        }
+
+        return $query->orderBy('id');
     }
 
     public function hitungTarget(KampanyeBroadcast $kampanye): int
     {
+        $total = 0;
         if ($this->punyaSegmentKontak($kampanye)) {
-            return $this->resolveKontakTarget($kampanye)->count();
+            $total += $this->resolveKontakTarget($kampanye)->count();
         }
 
-        return $this->resolveTarget($kampanye)->count();
+        if ($this->punyaSegmentPelanggan($kampanye)) {
+            $total += $this->resolveTarget($kampanye)->count();
+        }
+
+        return $total;
+    }
+
+    protected function punyaSegmentPelanggan(KampanyeBroadcast $kampanye): bool
+    {
+        $adaGrupPelanggan = false;
+        foreach ($kampanye->segment ?? [] as $seg) {
+            if (! is_array($seg)) {
+                continue;
+            }
+            $tipe = (string) ($seg['tipe'] ?? '');
+            if ($tipe === 'grup' && in_array((string) ($seg['nilai'] ?? ''), ['member', 'mitra'], true)) {
+                $adaGrupPelanggan = true;
+            }
+        }
+
+        return $adaGrupPelanggan || ! $this->punyaSegmentKontak($kampanye);
     }
 
     protected function punyaSegmentKontak(KampanyeBroadcast $kampanye): bool
     {
         foreach ($kampanye->segment ?? [] as $seg) {
-            if (is_array($seg) && ($seg['tipe'] ?? '') === 'kontak_ids') {
+            if (! is_array($seg)) {
+                continue;
+            }
+            $tipe = (string) ($seg['tipe'] ?? '');
+            if ($tipe === 'kontak_ids' || $tipe === 'kontak_semua') {
+                return true;
+            }
+            if ($tipe === 'grup' && in_array((string) ($seg['nilai'] ?? ''), ['kontak', 'semua_kontak'], true)) {
                 return true;
             }
         }
@@ -322,7 +388,8 @@ class BroadcastService
      */
     protected function kirimKeKontak(KampanyeBroadcast $kampanye): KampanyeBroadcast
     {
-        if (! in_array($kampanye->channel, ['wa', 'inapp'], true)) {
+        $channels = array_values(array_intersect($this->channels($kampanye), ['wa', 'inapp']));
+        if ($channels === []) {
             $kampanye->update([
                 'status' => 'terkirim_sebagian',
                 'dikirim_at' => now(),
@@ -340,6 +407,7 @@ class BroadcastService
 
         $this->resolveKontakTarget($kampanye)->chunkById(100, function (Collection $kontakList) use (
             $kampanye,
+            $channels,
             &$totalTarget,
             &$terkirim,
             &$gagal
@@ -347,49 +415,51 @@ class BroadcastService
             foreach ($kontakList as $kontak) {
                 $totalTarget++;
 
-                if ($kampanye->channel === 'inapp' && ! $kontak->user_id) {
-                    continue; // tanpa akun tidak ada penerima in-app
-                }
-
                 $konten = str_replace(
                     ['{nama}', '{tier}', '{kode_voucher}', '{nilai_voucher}', '{expired_voucher}', '{link_voucher}'],
                     [$kontak->nama, 'Member', '', '', '-', ''],
                     $kampanye->pesan
                 );
 
-                $payload = [
-                    'audience' => $kampanye->channel === 'wa' ? 'pelanggan' : 'staf',
-                    'kontak_id' => $kontak->id,
-                ];
+                foreach ($channels as $channel) {
+                    if ($channel === 'inapp' && ! $kontak->user_id) {
+                        continue; // tanpa akun tidak ada penerima in-app
+                    }
 
-                if ($kampanye->channel === 'wa') {
-                    $payload['wa_template'] = 'broadcast';
-                    $payload['wa_judul'] = $kampanye->judul;
-                    $payload['wa_vars'] = [
-                        'nama' => $kontak->nama,
-                        'tier' => 'Member',
-                        'pesan' => $konten,
-                        'kode_voucher' => '',
-                        'nilai_voucher' => '',
-                        'expired_voucher' => '-',
-                        'link_voucher' => '',
+                    $payload = [
+                        'audience' => $channel === 'wa' ? 'pelanggan' : 'staf',
+                        'kontak_id' => $kontak->id,
                     ];
-                } else {
-                    $payload['user_id'] = $kontak->user_id;
-                }
 
-                try {
-                    $this->notifService->kirim(
-                        $kampanye->channel,
-                        $kampanye->channel === 'wa' ? $kontak->telepon : null,
-                        $kampanye->judul,
-                        $konten,
-                        $payload,
-                        $kampanye->id
-                    );
-                    $terkirim++;
-                } catch (\Throwable) {
-                    $gagal++;
+                    if ($channel === 'wa') {
+                        $payload['wa_template'] = 'broadcast';
+                        $payload['wa_judul'] = $kampanye->judul;
+                        $payload['wa_vars'] = [
+                            'nama' => $kontak->nama,
+                            'tier' => 'Member',
+                            'pesan' => $konten,
+                            'kode_voucher' => '',
+                            'nilai_voucher' => '',
+                            'expired_voucher' => '-',
+                            'link_voucher' => '',
+                        ];
+                    } else {
+                        $payload['user_id'] = $kontak->user_id;
+                    }
+
+                    try {
+                        $this->notifService->kirim(
+                            $channel,
+                            $channel === 'wa' ? $kontak->telepon : null,
+                            $kampanye->judul,
+                            $konten,
+                            $payload,
+                            $kampanye->id
+                        );
+                        $terkirim++;
+                    } catch (\Throwable) {
+                        $gagal++;
+                    }
                 }
             }
         });

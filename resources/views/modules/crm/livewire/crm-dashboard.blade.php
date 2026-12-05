@@ -1034,29 +1034,59 @@
                         <textarea wire:model="broadcastPesan" rows="3" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" placeholder="Dapatkan diskon sparepart 10% khusus member minggu ini..."></textarea>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Saluran / Channel *</label>
-                        <select wire:model="broadcastChannel" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium">
-                            <option value="inapp" class="bg-ink-900">In-App Notifikasi</option>
-                            <option value="wa" class="bg-ink-900">WhatsApp Gateway</option>
-                            <option value="email" class="bg-ink-900" @disabled($broadcastSegmentType === 'kontak')>Email Broadcast</option>
-                        </select>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-ink-300">Saluran / Channel * (bisa banyak)</label>
+                            <button type="button" wire:click="pilihSemuaChannelBroadcast" class="text-[10px] text-up-primary cursor-pointer">Pilih Semua</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="flex items-center gap-2 px-2 py-2 rounded-lg bg-white/5 text-[11px] text-ink-200 cursor-pointer">
+                                <input type="checkbox" value="inapp" wire:model.live="broadcastChannels" class="accent-up-primary w-3.5 h-3.5 cursor-pointer" /> In-App
+                            </label>
+                            <label class="flex items-center gap-2 px-2 py-2 rounded-lg bg-white/5 text-[11px] text-ink-200 cursor-pointer">
+                                <input type="checkbox" value="wa" wire:model.live="broadcastChannels" class="accent-up-primary w-3.5 h-3.5 cursor-pointer" /> WhatsApp
+                            </label>
+                            <label class="flex items-center gap-2 px-2 py-2 rounded-lg bg-white/5 text-[11px] text-ink-200 cursor-pointer" @if($broadcastGroups === ['kontak']) title="Kontak tidak punya email" @endif>
+                                <input type="checkbox" value="email" wire:model.live="broadcastChannels" class="accent-up-primary w-3.5 h-3.5 cursor-pointer" @disabled($broadcastGroups === ['kontak']) /> Email
+                            </label>
+                        </div>
+                        @error('broadcastChannels') <p class="text-up-red text-[11px] mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Segmentasi Target Pelanggan</label>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-ink-300">Kirim Ke * (bisa banyak)</label>
+                            <button type="button" wire:click="pilihSemuaGrupBroadcast" class="text-[10px] text-up-primary cursor-pointer">Pilih Semua</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="flex items-center gap-2 px-2 py-2 rounded-lg bg-white/5 text-[11px] text-ink-200 cursor-pointer">
+                                <input type="checkbox" value="member" wire:model.live="broadcastGroups" class="accent-up-primary w-3.5 h-3.5 cursor-pointer" /> Member
+                            </label>
+                            <label class="flex items-center gap-2 px-2 py-2 rounded-lg bg-white/5 text-[11px] text-ink-200 cursor-pointer">
+                                <input type="checkbox" value="kontak" wire:model.live="broadcastGroups" class="accent-up-primary w-3.5 h-3.5 cursor-pointer" /> Kontak
+                            </label>
+                            <label class="flex items-center gap-2 px-2 py-2 rounded-lg bg-white/5 text-[11px] text-ink-200 cursor-pointer">
+                                <input type="checkbox" value="mitra" wire:model.live="broadcastGroups" class="accent-up-primary w-3.5 h-3.5 cursor-pointer" /> Mitra
+                            </label>
+                        </div>
+                        @error('broadcastGroups') <p class="text-up-red text-[11px] mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Filter Tambahan Member/Mitra (opsional)</label>
                         <select wire:model.live="broadcastSegmentType" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium">
-                            <option value="semua" class="bg-ink-900">Semua Pelanggan</option>
+                            <option value="semua" class="bg-ink-900">Semua yang dipilih</option>
                             <option value="tier" class="bg-ink-900">Berdasarkan Tier Membership</option>
                             <option value="reseller" class="bg-ink-900">Khusus Mitra Reseller / Agen</option>
-                            <option value="belum_belanja" class="bg-ink-900">Pelanggan Tidak Belanja > X Hari</option>
-                            <option value="birthday" class="bg-ink-900">Pelanggan Ulang Tahun Bulan Ini</option>
-                            <option value="kontak" class="bg-ink-900">Kontak Terpilih (Buku Kontak)</option>
+                            <option value="belum_belanja" class="bg-ink-900">Tidak Belanja > X Hari</option>
+                            <option value="birthday" class="bg-ink-900">Ulang Tahun Bulan Ini</option>
                         </select>
                     </div>
 
-                    @if($broadcastSegmentType === 'kontak')
+                    @if(in_array('kontak', $broadcastGroups, true))
                     <div>
-                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Pilih Kontak ({{ count($broadcastKontakIds) }} terpilih)</label>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-ink-300">Pilih Kontak ({{ count($broadcastKontakIds) }} terpilih) — kosong = semua kontak</label>
+                        </div>
                         <input type="text" wire:model.live.debounce.300ms="broadcastKontakSearch" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" placeholder="Cari nama / nomor HP..." />
                         <div class="max-h-52 overflow-y-auto rounded-xl border border-white/10 bg-white/[0.02] mt-2">
                             @forelse($broadcastKontakList ?? [] as $kontak)
@@ -1072,7 +1102,7 @@
                             @endforelse
                         </div>
                         @error('broadcastKontakIds') <p class="text-up-red text-[11px] mt-1">{{ $message }}</p> @enderror
-                        @error('broadcastChannel') <p class="text-up-red text-[11px] mt-1">{{ $message }}</p> @enderror
+                        @error('broadcastChannels') <p class="text-up-red text-[11px] mt-1">{{ $message }}</p> @enderror
                         <p class="text-[10px] text-ink-400 mt-1">WA dikirim ke nomor HP. In-app hanya untuk kontak yang punya akun.</p>
                     </div>
                     @endif

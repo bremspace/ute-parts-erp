@@ -204,9 +204,13 @@ class CrmDashboard extends Component
 
     public string $broadcastPesan = '';
 
-    public string $broadcastChannel = 'inapp';
+    /** @var list<string> inapp, wa, email — bisa beberapa sekaligus */
+    public array $broadcastChannels = ['inapp'];
 
-    public string $broadcastSegmentType = 'semua'; // 'semua', 'tier', 'reseller', 'belum_belanja', 'birthday', 'kontak'
+    /** @var list<string> member, kontak, mitra — bisa beberapa sekaligus */
+    public array $broadcastGroups = ['member'];
+
+    public string $broadcastSegmentType = 'semua'; // filter lanjutan: semua, tier, reseller, belum_belanja, birthday
 
     /** @var array<int, int> */
     public array $broadcastKontakIds = [];
@@ -1327,45 +1331,71 @@ class CrmDashboard extends Component
         $this->showBroadcastLogModal = true;
     }
 
-    public function updatedBroadcastSegmentType(string $value): void
+    public function updatedBroadcastGroups(): void
     {
         // Tabel `kontak` tidak menyimpan email.
-        if ($value === 'kontak' && $this->broadcastChannel === 'email') {
-            $this->broadcastChannel = 'wa';
+        if ($this->broadcastGroups === ['kontak']) {
+            $this->broadcastChannels = array_values(array_filter($this->broadcastChannels, fn ($c) => $c !== 'email'));
+            if ($this->broadcastChannels === []) {
+                $this->broadcastChannels = ['wa'];
+            }
         }
+    }
+
+    public function pilihSemuaGrupBroadcast(): void
+    {
+        $this->broadcastGroups = ['member', 'kontak', 'mitra'];
+        $this->updatedBroadcastGroups();
+    }
+
+    public function pilihSemuaChannelBroadcast(): void
+    {
+        $this->broadcastChannels = ['inapp', 'wa', 'email'];
+        $this->updatedBroadcastGroups();
     }
 
     private function buildBroadcastSegment(): array
     {
         $segment = [];
-        if ($this->broadcastSegmentType === 'kontak') {
+        $groups = array_values(array_filter($this->broadcastGroups, static fn ($g) => in_array($g, ['member', 'kontak', 'mitra'], true)));
+        if ($groups === []) {
+            $groups = ['member'];
+        }
+
+        $grupPelanggan = array_values(array_intersect($groups, ['member', 'mitra']));
+        if ($grupPelanggan !== []) {
+            // "member" mencakup mitra, jadi tidak perlu segment ganda.
+            $segment[] = ['tipe' => 'grup', 'nilai' => in_array('member', $grupPelanggan, true) ? 'member' : 'mitra'];
+
+            if ($this->broadcastSegmentType === 'tier' && $this->broadcastTierId) {
+                $segment[] = ['tipe' => 'tier', 'nilai' => $this->broadcastTierId];
+            } elseif ($this->broadcastSegmentType === 'reseller') {
+                $segment[] = ['tipe' => 'reseller', 'nilai' => true];
+            } elseif ($this->broadcastSegmentType === 'belum_belanja') {
+                $segment[] = ['tipe' => 'belum_belanja_hari', 'nilai' => max(1, (int) $this->broadcastHariBelanja)];
+            } elseif ($this->broadcastSegmentType === 'birthday') {
+                $segment[] = ['tipe' => 'birthday_month', 'nilai' => max(1, min(12, (int) $this->broadcastBulanLahir))];
+            } elseif ($this->broadcastSegmentType === 'belum_pernah_belanja') {
+                $segment[] = ['tipe' => 'belum_pernah_belanja', 'nilai' => true];
+            }
+
+            if ($this->broadcastCabangId) {
+                $segment[] = ['tipe' => 'cabang_id', 'nilai' => $this->broadcastCabangId];
+            }
+        }
+
+        if (in_array('kontak', $groups, true)) {
             if ($this->broadcastKontakIds !== []) {
                 $segment[] = [
                     'tipe' => 'kontak_ids',
                     'nilai' => array_values(array_map('intval', $this->broadcastKontakIds)),
                 ];
+            } else {
+                $segment[] = ['tipe' => 'kontak_semua'];
             }
-        } elseif ($this->broadcastSegmentType === 'tier' && $this->broadcastTierId) {
-            $segment[] = ['tipe' => 'tier', 'nilai' => $this->broadcastTierId];
-        } elseif ($this->broadcastSegmentType === 'reseller') {
-            $segment[] = ['tipe' => 'reseller', 'nilai' => true];
-        } elseif ($this->broadcastSegmentType === 'belum_belanja') {
-            $segment[] = ['tipe' => 'belum_belanja_hari', 'nilai' => max(1, (int) $this->broadcastHariBelanja)];
-        } elseif ($this->broadcastSegmentType === 'birthday') {
-            $segment[] = ['tipe' => 'birthday_month', 'nilai' => max(1, min(12, (int) $this->broadcastBulanLahir))];
-        } elseif ($this->broadcastSegmentType === 'belum_pernah_belanja') {
-            $segment[] = ['tipe' => 'belum_pernah_belanja', 'nilai' => true];
-        } else {
-            if ($this->broadcastTierId) {
-                $segment[] = ['tipe' => 'tier', 'nilai' => $this->broadcastTierId];
+            if ($this->broadcastCabangId) {
+                $segment[] = ['tipe' => 'cabang_id', 'nilai' => $this->broadcastCabangId];
             }
-            if ($this->broadcastReseller) {
-                $segment[] = ['tipe' => 'reseller', 'nilai' => true];
-            }
-        }
-
-        if ($this->broadcastCabangId) {
-            $segment[] = ['tipe' => 'cabang_id', 'nilai' => $this->broadcastCabangId];
         }
 
         return $segment;
@@ -1379,51 +1409,61 @@ class CrmDashboard extends Component
         $this->validate([
             'broadcastJudul' => 'required|string|max:255',
             'broadcastPesan' => 'required|string',
-            'broadcastChannel' => 'required|in:inapp,wa,email',
+            'broadcastGroups' => 'required|array|min:1',
+            'broadcastGroups.*' => 'in:member,kontak,mitra',
+            'broadcastChannels' => 'required|array|min:1',
+            'broadcastChannels.*' => 'in:inapp,wa,email',
             'broadcastJadwalAt' => 'nullable|date|after:now',
         ]);
 
-        if ($this->broadcastSegmentType === 'kontak') {
-            if ($this->broadcastKontakIds === []) {
-                $this->addError('broadcastKontakIds', 'Pilih minimal satu kontak.');
+        $groups = array_values(array_unique(array_filter($this->broadcastGroups)));
+        $channels = array_values(array_unique(array_filter($this->broadcastChannels)));
+        if ($groups === ['kontak'] && in_array('email', $channels, true)) {
+            $this->addError('broadcastChannels', 'Kontak hanya bisa menerima WA atau In-App Notifikasi.');
 
-                return;
-            }
-            if ($this->broadcastChannel === 'email') {
-                $this->addError('broadcastChannel', 'Kontak hanya bisa menerima WA atau In-App Notifikasi.');
-
-                return;
-            }
+            return;
         }
 
         $segment = $this->buildBroadcastSegment();
         $dijadwalkan = $this->broadcastJadwalAt !== '' ? Carbon::parse($this->broadcastJadwalAt) : null;
-
-        $kampanye = KampanyeBroadcast::create([
-            'judul' => $this->broadcastJudul,
-            'pesan' => $this->broadcastPesan,
-            'channel' => $this->broadcastChannel ?: 'inapp',
-            'segment' => $segment,
-            'voucher_campaign_id' => $this->broadcastVoucherCampaignId ?: null,
-            'status' => $dijadwalkan ? 'dijadwalkan' : 'antrean',
-            'dijadwalkan_at' => $dijadwalkan,
-            'user_id' => auth()->id(),
-        ]);
-
         $broadcastService = app(BroadcastService::class);
-        $targetCount = $broadcastService->hitungTarget($kampanye);
+        $totalSemua = 0;
+        $namaChannel = ['inapp' => 'In-App', 'wa' => 'WA', 'email' => 'Email'];
 
-        if ($dijadwalkan) {
-            $kampanye->update(['total_target' => $targetCount]);
-            $pesanAlert = "Broadcast dijadwalkan untuk {$targetCount} pelanggan pada ".$dijadwalkan->format('d/m/Y H:i').'.';
-        } elseif ($targetCount > 25 || $kampanye->voucherCampaign?->mode_kode === 'unique_batch') {
-            $kampanye->update(['total_target' => $targetCount]);
-            DispatchBroadcastKampanyeJob::dispatch($kampanye->id);
-            $pesanAlert = "Broadcast dimasukkan ke antrean untuk {$targetCount} pelanggan.";
-        } else {
-            $kampanye = $broadcastService->kirimSekarang($kampanye);
-            $pesanAlert = "Broadcast dikirim ke {$kampanye->total_target} pelanggan via antrian.";
+        // Satu kampanye per kanal agar tiap penerima mendapat satu notifikasi
+        // per saluran yang dicentang, tanpa mengubah skema kolom `channel`.
+        foreach ($channels as $channel) {
+            $judul = count($channels) > 1
+                ? $this->broadcastJudul.' · '.($namaChannel[$channel] ?? $channel)
+                : $this->broadcastJudul;
+
+            $kampanye = KampanyeBroadcast::create([
+                'judul' => $judul,
+                'pesan' => $this->broadcastPesan,
+                'channel' => $channel,
+                'segment' => $segment,
+                'voucher_campaign_id' => $this->broadcastVoucherCampaignId ?: null,
+                'status' => $dijadwalkan ? 'dijadwalkan' : 'antrean',
+                'dijadwalkan_at' => $dijadwalkan,
+                'user_id' => auth()->id(),
+            ]);
+
+            $targetCount = $broadcastService->hitungTarget($kampanye);
+            $totalSemua += $targetCount;
+
+            if ($dijadwalkan) {
+                $kampanye->update(['total_target' => $targetCount]);
+            } elseif ($targetCount > 25 || $kampanye->voucherCampaign?->mode_kode === 'unique_batch') {
+                $kampanye->update(['total_target' => $targetCount]);
+                DispatchBroadcastKampanyeJob::dispatch($kampanye->id);
+            } else {
+                $broadcastService->kirimSekarang($kampanye);
+            }
         }
+
+        $label = $dijadwalkan
+            ? 'dijadwalkan untuk '.$totalSemua.' penerima pada '.$dijadwalkan->format('d/m/Y H:i')
+            : 'diproses untuk '.$totalSemua.' penerima ('.count($channels).' kanal)';
 
         $this->showBroadcastModal = false;
         $this->broadcastJudul = '';
@@ -1431,9 +1471,11 @@ class CrmDashboard extends Component
         $this->broadcastVoucherCampaignId = null;
         $this->broadcastJadwalAt = '';
         $this->broadcastKontakIds = [];
+        $this->broadcastGroups = ['member'];
+        $this->broadcastChannels = ['inapp'];
         $this->dispatch('alert', [
             'type' => 'success',
-            'message' => $pesanAlert,
+            'message' => 'Broadcast '.$label.'.',
         ]);
     }
 
@@ -1502,7 +1544,7 @@ class CrmDashboard extends Component
         $broadcastTargetCount = 0;
         if ($this->showBroadcastModal) {
             $previewKampanye = new KampanyeBroadcast([
-                'channel' => $this->broadcastChannel ?: 'inapp',
+                'channel' => $this->broadcastChannels[0] ?? 'inapp',
                 'segment' => $this->buildBroadcastSegment(),
             ]);
             $broadcastTargetCount = app(BroadcastService::class)->hitungTarget($previewKampanye);
