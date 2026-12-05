@@ -138,6 +138,8 @@ php artisan sync:scheduler-unlock || true
         su -s /bin/sh www-data -c "cd /var/www/html && php artisan schedule:work" >> /var/www/html/storage/logs/scheduler.log 2>&1
         echo "[$(date '+%F %T')] schedule:work berhenti, restart dalam 5 detik" >> /var/www/html/storage/logs/scheduler.log
         sleep 5
+        # Proses bisa mati di tengah sync:pull dan meninggalkan kunci. Bersihkan sebelum start ulang.
+        php artisan sync:scheduler-unlock >> /var/www/html/storage/logs/scheduler.log 2>&1 || true
     done
 ) &
 
