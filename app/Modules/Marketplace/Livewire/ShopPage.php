@@ -1125,7 +1125,7 @@ class ShopPage extends Component
                 'webConfig' => $webService->getAll(),
                 'reviews' => $reviews,
                 'fotoDefault' => $this->fotoDefault,
-                'relatedProducts' => $this->relatedLoaded ? $this->relatedProducts : collect(),
+                'relatedProducts' => $this->relatedProducts,
                 'relatedTitle' => trim((string) ($webService->get('related_products', [])['judul'] ?? '')) ?: 'Produk Terkait',
             ])->layout('layouts.marketplace', ['title' => $this->productDetail?->nama ?? 'Produk']);
         }
