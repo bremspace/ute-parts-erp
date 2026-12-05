@@ -89,6 +89,47 @@
                 </div>
             </div>
 
+            @if($filterGudangId && $karantinaItems->count() > 0)
+                <div class="p-4 rounded-2xl bg-up-red/[0.06] border border-up-red/20 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-bold text-white">Barang Cacat / Karantina di Gudang Ini</p>
+                            <p class="text-[10px] text-ink-400 mt-0.5">Tidak masuk stok siap jual. Menunggu retur ke supplier.</p>
+                        </div>
+                        <a href="{{ url('/app/wms/retur') }}" class="px-2.5 py-1.5 rounded-lg bg-up-red/15 border border-up-red/30 text-up-red text-[10px] font-bold hover:bg-up-red/25 cursor-pointer">Buka Pool Karantina →</a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-[11px]">
+                            <thead class="text-ink-400 uppercase text-[9px]">
+                                <tr>
+                                    <th class="text-left py-1.5 px-2">Produk</th>
+                                    <th class="text-left py-1.5 px-2">Supplier Asal</th>
+                                    <th class="text-left py-1.5 px-2">Alasan</th>
+                                    <th class="text-left py-1.5 px-2">Qty</th>
+                                    <th class="text-left py-1.5 px-2">No. Retur</th>
+                                    <th class="text-left py-1.5 px-2">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($karantinaItems as $kit)
+                                    <tr class="border-t border-white/5">
+                                        <td class="py-1.5 px-2">
+                                            <div class="font-semibold text-white">{{ $kit->produk?->nama ?: 'Produk #'.$kit->produk_id }}</div>
+                                            <div class="font-mono text-ink-400">{{ $kit->produk?->sku ?: $kit->produk?->barcode }}</div>
+                                        </td>
+                                        <td class="py-1.5 px-2 text-ink-300">{{ $kit->supplier?->nama ?: '-' }}</td>
+                                        <td class="py-1.5 px-2 text-ink-300">{{ $kit->alasan ?: '-' }}</td>
+                                        <td class="py-1.5 px-2 font-mono text-white">{{ $kit->jumlah }}</td>
+                                        <td class="py-1.5 px-2 font-mono text-up-accent">{{ $kit->returnPenjualan?->no_return ?: '-' }}</td>
+                                        <td class="py-1.5 px-2"><span class="px-1.5 py-0.5 rounded bg-up-red/15 text-up-red text-[9px] font-bold uppercase">Tidak dijual</span></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+
             <!-- 1. Table View -->
             <div x-show="stokViewMode === 'table'">
                 <x-prism.data-table :headers="['Produk & SKU', 'Kategori', 'Kompatibilitas', 'Gudang', 'Lokasi Rak', 'Harga Retail', 'Stok', 'Status', '']">
@@ -98,6 +139,11 @@
                                 <div>{{ $stok->produk?->nama }}</div>
                                 @if($stok->skuVariant)
                                     <span class="text-[11px] font-mono text-ink-400">{{ $stok->skuVariant->sku }} ({{ $stok->skuVariant->nama_varian }})</span>
+                                @endif
+                                @if(($karantinaCounts[$stok->produk_id] ?? 0) > 0)
+                                    <a href="{{ url('/app/wms/retur') }}" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-up-red/15 border border-up-red/30 text-up-red text-[10px] font-bold hover:bg-up-red/25 cursor-pointer" title="Barang cacat menunggu retur supplier">
+                                        ⚠ Karantina: {{ $karantinaCounts[$stok->produk_id] }}
+                                    </a>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-ink-300 text-xs uppercase">{{ $stok->produk?->kategori ?? '-' }}</td>
