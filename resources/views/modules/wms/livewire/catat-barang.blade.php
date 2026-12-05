@@ -1,4 +1,18 @@
 <div class="space-y-5">
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            #pdf-area { display: block !important; }
+            body { background: #fff !important; color: #000 !important; }
+            #pdf-area, #pdf-area * { color: #000 !important; }
+            #pdf-area .glass-panel { border: 1px solid #999 !important; box-shadow: none !important; background: #fff !important; }
+            .fixed { position: static !important; background: transparent !important; padding: 0 !important; }
+            .max-h-print { max-height: none !important; overflow: visible !important; }
+            table { width: 100% !important; }
+        }
+    </style>
+
+    <div class="no-print">
     @if(!$header)
         <div class="glass-panel p-5 rounded-3xl space-y-4">
             <div>
@@ -18,7 +32,7 @@
 
         <div class="glass-panel p-5 rounded-3xl">
             <h3 class="text-sm font-bold text-white mb-4">Riwayat Catatan</h3>
-            <div class="overflow-x-auto">
+            <div>
                 <table class="w-full text-xs">
                     <thead class="text-ink-400 uppercase tracking-wider text-[10px]">
                         <tr>
@@ -94,6 +108,42 @@
                             class="w-full px-4 py-3.5 rounded-xl glass-input text-base font-mono text-white placeholder:text-ink-500" />
                         <p class="text-[11px] mt-1 {{ ($hasil['found'] ?? false) ? 'text-up-mint' : 'text-ink-500' }}">{{ $statusPesan ?: 'Barcode dikenali otomatis saat terdaftar di master produk.' }}</p>
                         @if($namaTerdeteksi)<p class="text-sm font-bold text-white mt-1">{{ $namaTerdeteksi }}</p>@endif
+                        @if($kandidatBarcode)
+                            <div class="mt-2 p-2.5 rounded-xl bg-up-amber/10 border border-up-amber/30 flex flex-wrap items-center gap-2">
+                                <span class="text-[11px] text-up-amber">Mungkin maksudnya <strong class="font-mono">{{ $kandidatBarcode }}</strong>?</span>
+                                <button type="button" wire:click="setujuiKoreksi" class="px-3 py-1.5 rounded-lg bg-up-amber text-white text-[11px] font-bold cursor-pointer">Setujui</button>
+                                <button type="button" wire:click="tolakKoreksi" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-ink-300 text-[11px] cursor-pointer">Batal</button>
+                            </div>
+                        @endif
+                        <div x-data="{
+                            scanning: false, unsupported: false, stream: null,
+                            async mulai() {
+                                if (!('BarcodeDetector' in window) || !navigator.mediaDevices) { this.unsupported = true; return; }
+                                try {
+                                    this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+                                    this.scanning = true;
+                                    const video = this.$refs.scanVideo;
+                                    video.srcObject = this.stream;
+                                    await video.play();
+                                    const detector = new BarcodeDetector({ formats: ['code_128','code_39','ean_13','ean_8','upc_a','itf','qr_code'] });
+                                    const tick = async () => {
+                                        if (!this.scanning) return;
+                                        try {
+                                            const hasil = await detector.detect(video);
+                                            if (hasil.length) { await $wire.call('terimaScan', hasil[0].rawValue); this.stop(); return; }
+                                        } catch (e) {}
+                                        requestAnimationFrame(tick);
+                                    };
+                                    requestAnimationFrame(tick);
+                                } catch (e) { this.unsupported = true; this.stop(); }
+                            },
+                            stop() { this.scanning = false; if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; } }
+                        }" class="mt-2">
+                            <button type="button" @click="mulai()" class="px-3 py-2.5 rounded-xl bg-up-accent/15 border border-up-accent/30 text-up-accent text-xs font-semibold cursor-pointer min-h-[44px]">📷 Scan pakai Kamera</button>
+                            <button type="button" x-show="scanning" @click="stop()" class="ml-2 px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-ink-300 text-xs cursor-pointer min-h-[44px]">Stop</button>
+                            <video x-ref="scanVideo" x-show="scanning" autoplay playsinline muted class="w-full h-52 mt-2 rounded-xl object-cover bg-black"></video>
+                            <p x-show="unsupported" class="text-[11px] text-up-amber mt-1">Browser tidak mendukung scan kamera otomatis. Silakan ketik barcode manual.</p>
+                        </div>
                         <label class="flex items-center gap-2 mt-2 text-[11px] text-ink-300 cursor-pointer select-none">
                             <input type="checkbox" wire:model="autoEnter" class="accent-up-primary w-3.5 h-3.5 rounded cursor-pointer" />
                             <span>Auto Enter — langsung simpan saat barang terdeteksi</span>
@@ -146,7 +196,7 @@
                 <h3 class="text-sm font-bold text-white">Barang dalam Catatan</h3>
                 <span class="text-[11px] text-ink-400">{{ $totalItem }} barang</span>
             </div>
-            <div class="overflow-x-auto">
+            <div class="hidden sm:block">
                 <table class="w-full text-xs">
                     <thead class="text-ink-400 uppercase tracking-wider text-[10px]">
                         <tr>
@@ -194,21 +244,57 @@
                     </tbody>
                 </table>
             </div>
+
+            <div class="sm:hidden space-y-2 mt-3">
+                @forelse($details as $d)
+                    <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-1.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-sm font-bold text-white break-words">{{ $d->nama_barang }}</div>
+                                <div class="text-[11px] font-mono text-up-primary break-all">{{ $d->barcode }}</div>
+                            </div>
+                            @if($header->status === 'draft')
+                                <button type="button" wire:click="hapusDetail({{ $d->id }})" wire:confirm="Hapus barang ini?" class="text-up-red text-[11px] cursor-pointer">Hapus</button>
+                            @endif
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-[11px]">
+                            <div><span class="text-ink-500">Jumlah</span><div class="font-mono text-white">{{ $d->jumlah_label }}</div></div>
+                            <div><span class="text-ink-500">Harga Beli</span><div class="font-mono text-white">{{ $d->harga_beli_label }}</div></div>
+                            <div><span class="text-ink-500">Supplier</span><div class="text-white break-words">{{ $d->supplier?->nama ?: '-' }}</div></div>
+                            <div><span class="text-ink-500">No Rak</span><div class="font-mono text-white">{{ $d->rak?->nama ?: '-' }}</div></div>
+                            <div><span class="text-ink-500">Tujuan</span><div class="text-white break-words">{{ $d->tujuan ?: '-' }}</div></div>
+                            <div><span class="text-ink-500">Operator</span><div class="text-white break-words">{{ $d->user?->name ?: '-' }}</div></div>
+                        </div>
+                        <div>
+                            <span class="text-ink-500 text-[10px]">Catatan</span>
+                            @if($header->status === 'draft')
+                                <input type="text" value="{{ $d->catatan }}" wire:change="updateCatatan({{ $d->id }}, $event.target.value)" placeholder="Isi catatan..." class="w-full mt-1 px-2 py-2 rounded-lg bg-white/5 border border-white/10 text-xs outline-none" />
+                            @else
+                                <div class="text-white text-xs break-words">{{ $d->catatan ?: '-' }}</div>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-8 text-center text-ink-500">Belum ada barang. Mulai scan di atas.</div>
+                @endforelse
+            </div>
         </div>
     @endif
 
+    </div>
+
     @if($showExportModal && $exportHeader)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
-            <div class="w-full max-w-5xl glass-panel p-5 sm:p-6 rounded-3xl max-h-[92vh] overflow-y-auto space-y-4">
+        <div id="pdf-area" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+            <div class="w-full max-w-5xl glass-panel p-5 sm:p-6 rounded-3xl max-h-[92vh] overflow-y-auto max-h-print space-y-4">
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-base font-bold text-white">Preview Export — Catatan #{{ $exportHeader->id }}</h3>
                         <p class="text-[11px] text-ink-400 mt-1">{{ $exportHeader->keterangan }}</p>
                     </div>
-                    <button type="button" wire:click="tutupExport" class="text-ink-400 hover:text-white cursor-pointer">✕</button>
+                    <button type="button" wire:click="tutupExport" class="text-ink-400 hover:text-white cursor-pointer no-print">✕</button>
                 </div>
 
-                <div class="p-3 rounded-xl bg-white/[0.02] border border-white/10">
+                <div class="p-3 rounded-xl bg-white/[0.02] border border-white/10 no-print">
                     <div class="text-[11px] font-bold text-up-primary mb-2">Pilih &amp; urutkan kolom (geser handle ⋮⋮)</div>
                     <div wire:sortable="reorderKolomExport" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                         @foreach($exportColumns as $index => $col)
@@ -216,14 +302,18 @@
                                 <button type="button" wire:sortable.handle class="cursor-grab text-ink-400 text-sm select-none" title="Geser">⋮⋮</button>
                                 <input type="checkbox" wire:model="exportColumns.{{ $index }}.aktif" class="accent-up-primary w-3.5 h-3.5 cursor-pointer" />
                                 <span class="text-[11px] text-ink-200">{{ $col['label'] }}</span>
+                                <div class="ml-auto flex gap-1">
+                                    <button type="button" wire:click="pindahKolom('{{ $col['key'] }}', 'atas')" class="px-1.5 py-0.5 rounded bg-white/5 text-ink-300 text-[10px] cursor-pointer" title="Naik">▲</button>
+                                    <button type="button" wire:click="pindahKolom('{{ $col['key'] }}', 'bawah')" class="px-1.5 py-0.5 rounded bg-white/5 text-ink-300 text-[10px] cursor-pointer" title="Turun">▼</button>
+                                </div>
                             </div>
                         @endforeach
                     </div>
                 </div>
 
                 <div>
-                    <div class="text-[11px] font-bold text-white mb-2">Preview (maks 5 barang)</div>
-                    <div class="overflow-x-auto">
+                    <div class="text-[11px] font-bold text-white mb-2">Preview seluruh barang</div>
+                    <div>
                         <table class="w-full text-[11px]">
                             <thead class="text-ink-400 uppercase text-[9px]">
                                 <tr>
@@ -243,8 +333,9 @@
                     </div>
                 </div>
 
-                <div class="flex justify-end gap-3">
+                <div class="flex justify-end gap-3 no-print">
                     <button type="button" wire:click="tutupExport" class="px-4 py-2.5 rounded-xl bg-white/5 text-ink-300 text-xs font-semibold cursor-pointer">Batal</button>
+                    <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-up-accent/15 border border-up-accent/30 text-up-accent text-xs font-bold cursor-pointer">Export PDF</button>
                     <button type="button" wire:click="exportExcel" class="px-4 py-2.5 rounded-xl bg-up-mint text-white text-xs font-bold cursor-pointer">Export Excel</button>
                 </div>
             </div>
