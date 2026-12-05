@@ -1,6 +1,7 @@
 @props([
     'placeholder' => 'Scan Barcode / QR atau ketik nama/SKU (F2)...',
     'model' => null,
+    'binding' => 'live.debounce.350ms',
     'continuous' => false,
     'title' => 'Scan Barcode / QR Produk',
 ])
@@ -76,7 +77,7 @@
         type="text"
         data-barcode-input="true"
         placeholder="{{ $placeholder }}"
-        {{ $model ? "wire:model.live.debounce.350ms={$model}" : '' }}
+        {{ $model ? "wire:model.{$binding}={$model}" : '' }}
         {{ $attributes->merge(['class' => 'w-full pl-10 pr-14 sm:pr-20 py-2 sm:py-2.5 rounded-xl glass-input text-base sm:text-sm font-medium placeholder-ink-400 focus:ring-2 focus:ring-up-primary/30 transition-[border-color,box-shadow,background-color] duration-140']) }}
         x-ref="barcodeInput"
         @keydown.window.f2.prevent="$refs.barcodeInput.focus(); $refs.barcodeInput.select()"
