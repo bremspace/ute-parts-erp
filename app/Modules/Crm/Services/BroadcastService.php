@@ -2,6 +2,7 @@
 
 namespace App\Modules\Crm\Services;
 
+use App\Models\Kontak;
 use App\Modules\Crm\Models\KampanyeBroadcast;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Models\VoucherCode;
@@ -31,6 +32,7 @@ class BroadcastService
         'cabang_id',
         'tipe_konsumen',
         'belum_pernah_belanja',
+        'kontak_ids',
     ];
 
     public function __construct(
@@ -114,6 +116,59 @@ class BroadcastService
         return $target;
     }
 
+    /**
+     * Target dari tabel `kontak` (Buku Kontak) untuk segmen `kontak_ids`.
+     *
+     * @return Builder<Kontak>
+     */
+    public function resolveKontakTarget(KampanyeBroadcast $kampanye): Builder
+    {
+        $ids = [];
+        $cabangId = null;
+
+        foreach ($kampanye->segment ?? [] as $seg) {
+            if (! is_array($seg)) {
+                continue;
+            }
+            if (($seg['tipe'] ?? '') === 'kontak_ids') {
+                $ids = array_values(array_filter(
+                    (array) ($seg['nilai'] ?? []),
+                    static fn ($id) => is_numeric($id)
+                ));
+            } elseif (($seg['tipe'] ?? '') === 'cabang_id' && ! empty($seg['nilai'])) {
+                $cabangId = (int) $seg['nilai'];
+            }
+        }
+
+        // whereIn dengan array kosong sengaja dipertahankan: tidak boleh
+        // mengirim ke seluruh kontak saat tidak ada kontak yang dicentang.
+        return Kontak::query()
+            ->whereIn('id', $ids)
+            ->when($cabangId, fn ($q) => $q->where('cabang_id', $cabangId))
+            ->when($kampanye->channel === 'wa', fn ($q) => $q->whereNotNull('telepon')->where('telepon', '!=', ''))
+            ->orderBy('id');
+    }
+
+    public function hitungTarget(KampanyeBroadcast $kampanye): int
+    {
+        if ($this->punyaSegmentKontak($kampanye)) {
+            return $this->resolveKontakTarget($kampanye)->count();
+        }
+
+        return $this->resolveTarget($kampanye)->count();
+    }
+
+    protected function punyaSegmentKontak(KampanyeBroadcast $kampanye): bool
+    {
+        foreach ($kampanye->segment ?? [] as $seg) {
+            if (is_array($seg) && ($seg['tipe'] ?? '') === 'kontak_ids') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function kirimSekarang(KampanyeBroadcast $kampanye): KampanyeBroadcast
     {
         // Anti-dobel: kalau sudah terkirim sukses, jangan kirim ulang
@@ -126,6 +181,10 @@ class BroadcastService
             $kampanye->update(['status' => 'terkirim', 'dikirim_at' => now()]);
 
             return $kampanye;
+        }
+
+        if ($this->punyaSegmentKontak($kampanye)) {
+            return $this->kirimKeKontak($kampanye);
         }
 
         $kampanye->loadMissing('voucherCampaign');
@@ -233,6 +292,96 @@ class BroadcastService
                     $this->notifService->kirim(
                         $kampanye->channel,
                         $tujuan,
+                        $kampanye->judul,
+                        $konten,
+                        $payload,
+                        $kampanye->id
+                    );
+                    $terkirim++;
+                } catch (\Throwable) {
+                    $gagal++;
+                }
+            }
+        });
+
+        $kampanye->update([
+            'status' => $gagal === 0 ? 'terkirim' : 'terkirim_sebagian',
+            'dikirim_at' => now(),
+            'total_target' => $totalTarget,
+            'total_terkirim' => $terkirim,
+            'total_gagal' => $gagal,
+        ]);
+
+        return $kampanye;
+    }
+
+    /**
+     * Kirim ke kontak terpilih: WA ke `telepon`, in-app hanya jika kontak
+     * punya `user_id`. Tabel kontak tidak punya email, jadi channel email
+     * ditolak di UI sebelum kampanye dibuat.
+     */
+    protected function kirimKeKontak(KampanyeBroadcast $kampanye): KampanyeBroadcast
+    {
+        if (! in_array($kampanye->channel, ['wa', 'inapp'], true)) {
+            $kampanye->update([
+                'status' => 'terkirim_sebagian',
+                'dikirim_at' => now(),
+                'total_target' => 0,
+                'total_terkirim' => 0,
+                'total_gagal' => 0,
+            ]);
+
+            return $kampanye;
+        }
+
+        $totalTarget = 0;
+        $terkirim = 0;
+        $gagal = 0;
+
+        $this->resolveKontakTarget($kampanye)->chunkById(100, function (Collection $kontakList) use (
+            $kampanye,
+            &$totalTarget,
+            &$terkirim,
+            &$gagal
+        ): void {
+            foreach ($kontakList as $kontak) {
+                $totalTarget++;
+
+                if ($kampanye->channel === 'inapp' && ! $kontak->user_id) {
+                    continue; // tanpa akun tidak ada penerima in-app
+                }
+
+                $konten = str_replace(
+                    ['{nama}', '{tier}', '{kode_voucher}', '{nilai_voucher}', '{expired_voucher}', '{link_voucher}'],
+                    [$kontak->nama, 'Member', '', '', '-', ''],
+                    $kampanye->pesan
+                );
+
+                $payload = [
+                    'audience' => $kampanye->channel === 'wa' ? 'pelanggan' : 'staf',
+                    'kontak_id' => $kontak->id,
+                ];
+
+                if ($kampanye->channel === 'wa') {
+                    $payload['wa_template'] = 'broadcast';
+                    $payload['wa_judul'] = $kampanye->judul;
+                    $payload['wa_vars'] = [
+                        'nama' => $kontak->nama,
+                        'tier' => 'Member',
+                        'pesan' => $konten,
+                        'kode_voucher' => '',
+                        'nilai_voucher' => '',
+                        'expired_voucher' => '-',
+                        'link_voucher' => '',
+                    ];
+                } else {
+                    $payload['user_id'] = $kontak->user_id;
+                }
+
+                try {
+                    $this->notifService->kirim(
+                        $kampanye->channel,
+                        $kampanye->channel === 'wa' ? $kontak->telepon : null,
                         $kampanye->judul,
                         $konten,
                         $payload,

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Crm\Livewire;
 
+use App\Models\Kontak;
 use App\Modules\Crm\Jobs\DispatchBroadcastKampanyeJob;
 use App\Modules\Crm\Models\KampanyeBroadcast;
 use App\Modules\Crm\Models\Pelanggan;
@@ -205,7 +206,12 @@ class CrmDashboard extends Component
 
     public string $broadcastChannel = 'inapp';
 
-    public string $broadcastSegmentType = 'semua'; // 'semua', 'tier', 'reseller', 'belum_belanja', 'birthday'
+    public string $broadcastSegmentType = 'semua'; // 'semua', 'tier', 'reseller', 'belum_belanja', 'birthday', 'kontak'
+
+    /** @var array<int, int> */
+    public array $broadcastKontakIds = [];
+
+    public string $broadcastKontakSearch = '';
 
     public ?int $broadcastTierId = null;
 
@@ -1321,10 +1327,25 @@ class CrmDashboard extends Component
         $this->showBroadcastLogModal = true;
     }
 
+    public function updatedBroadcastSegmentType(string $value): void
+    {
+        // Tabel `kontak` tidak menyimpan email.
+        if ($value === 'kontak' && $this->broadcastChannel === 'email') {
+            $this->broadcastChannel = 'wa';
+        }
+    }
+
     private function buildBroadcastSegment(): array
     {
         $segment = [];
-        if ($this->broadcastSegmentType === 'tier' && $this->broadcastTierId) {
+        if ($this->broadcastSegmentType === 'kontak') {
+            if ($this->broadcastKontakIds !== []) {
+                $segment[] = [
+                    'tipe' => 'kontak_ids',
+                    'nilai' => array_values(array_map('intval', $this->broadcastKontakIds)),
+                ];
+            }
+        } elseif ($this->broadcastSegmentType === 'tier' && $this->broadcastTierId) {
             $segment[] = ['tipe' => 'tier', 'nilai' => $this->broadcastTierId];
         } elseif ($this->broadcastSegmentType === 'reseller') {
             $segment[] = ['tipe' => 'reseller', 'nilai' => true];
@@ -1362,6 +1383,19 @@ class CrmDashboard extends Component
             'broadcastJadwalAt' => 'nullable|date|after:now',
         ]);
 
+        if ($this->broadcastSegmentType === 'kontak') {
+            if ($this->broadcastKontakIds === []) {
+                $this->addError('broadcastKontakIds', 'Pilih minimal satu kontak.');
+
+                return;
+            }
+            if ($this->broadcastChannel === 'email') {
+                $this->addError('broadcastChannel', 'Kontak hanya bisa menerima WA atau In-App Notifikasi.');
+
+                return;
+            }
+        }
+
         $segment = $this->buildBroadcastSegment();
         $dijadwalkan = $this->broadcastJadwalAt !== '' ? Carbon::parse($this->broadcastJadwalAt) : null;
 
@@ -1377,7 +1411,7 @@ class CrmDashboard extends Component
         ]);
 
         $broadcastService = app(BroadcastService::class);
-        $targetCount = $broadcastService->resolveTarget($kampanye)->count();
+        $targetCount = $broadcastService->hitungTarget($kampanye);
 
         if ($dijadwalkan) {
             $kampanye->update(['total_target' => $targetCount]);
@@ -1396,6 +1430,7 @@ class CrmDashboard extends Component
         $this->broadcastPesan = '';
         $this->broadcastVoucherCampaignId = null;
         $this->broadcastJadwalAt = '';
+        $this->broadcastKontakIds = [];
         $this->dispatch('alert', [
             'type' => 'success',
             'message' => $pesanAlert,
@@ -1470,7 +1505,7 @@ class CrmDashboard extends Component
                 'channel' => $this->broadcastChannel ?: 'inapp',
                 'segment' => $this->buildBroadcastSegment(),
             ]);
-            $broadcastTargetCount = app(BroadcastService::class)->resolveTarget($previewKampanye)->count();
+            $broadcastTargetCount = app(BroadcastService::class)->hitungTarget($previewKampanye);
         }
 
         $selectedBroadcastLogs = ($this->showBroadcastLogModal && $this->selectedBroadcastLogId)
@@ -1504,6 +1539,17 @@ class CrmDashboard extends Component
                 ? Cabang::where('is_active', true)->orderBy('nama')->get()
                 : collect(),
             'broadcastTargetCount' => $broadcastTargetCount,
+            'broadcastKontakList' => ($this->showBroadcastModal && $this->broadcastSegmentType === 'kontak')
+                ? Kontak::query()
+                    ->when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))
+                    ->when($this->broadcastKontakSearch !== '', function ($q) {
+                        $cari = '%'.$this->broadcastKontakSearch.'%';
+                        $q->where(fn ($qq) => $qq->where('nama', 'like', $cari)->orWhere('telepon', 'like', $cari));
+                    })
+                    ->orderBy('nama')
+                    ->limit(200)
+                    ->get()
+                : collect(),
             'selectedBroadcastLogs' => $selectedBroadcastLogs,
             'activeTab' => $this->activeTab,
             'ringkasanPotongan' => app(KonfigurasiService::class)->getRingkasanPotonganSistem(),
