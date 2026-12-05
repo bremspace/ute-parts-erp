@@ -54,6 +54,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 class PosKasir extends Component
@@ -1445,9 +1446,10 @@ class PosKasir extends Component
 
     /**
      * Enter di kolom scan: barcode/SKU dikenali → langsung masuk keranjang.
-     * Bukan barcode → dipakai sebagai pencarian teks katalog (tanpa auto-suggest
-     * tiap ketikan, supaya render POS tidak berat).
+     * Renderless = scanner tidak mem-blok UI saat burst scan berturut; browser
+     * yang menjadwalkan refresh setelah scanner selesai (lihat blade).
      */
+    #[Renderless]
     public function scanAtauCari(string $code): void
     {
         $code = trim($code);
@@ -1459,6 +1461,7 @@ class PosKasir extends Component
         if ($result['found']) {
             $this->scanEnter();
         }
+        $this->dispatch('pos-scan-selesai');
     }
 
     /**
