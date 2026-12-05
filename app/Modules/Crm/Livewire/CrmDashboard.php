@@ -158,7 +158,7 @@ class CrmDashboard extends Component
         }
 
         $config = app(KonfigurasiService::class);
-        $this->memberAutoApprove = (bool) $config->get('member_auto_approve', false);
+        $this->memberAutoApprove = (bool) $config->get('member_auto_approve', true);
         $this->poinEarnPersenGlobal = (float) ($config->get('poin_earn_persen') ?? $config->defaults()['poin_earn_persen'] ?? 10.0);
         $this->poinRedeemRupiahGlobal = $config->poinRedeemRupiah();
         $this->hargaPartaiAktif = $config->hargaPartaiAktif();

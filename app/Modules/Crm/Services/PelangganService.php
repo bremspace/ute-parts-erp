@@ -438,7 +438,7 @@ class PelangganService
         }
 
         $autoApproveMandiri = $isMandiri
-            && (bool) app(KonfigurasiService::class)->get('member_auto_approve', false);
+            && (bool) app(KonfigurasiService::class)->get('member_auto_approve', true);
         if ($autoApproveMandiri) {
             $pelanggan->update([
                 'status' => 'aktif',
