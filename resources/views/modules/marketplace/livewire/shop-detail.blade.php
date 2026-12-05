@@ -775,6 +775,39 @@
             </div>
         </div>
 
+        @if($relatedProducts->isNotEmpty())
+            <section class="mt-8 pt-6 border-t border-ink-100/80 dark:border-white/[0.08]" aria-label="Produk terkait">
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <h2 class="text-base sm:text-lg font-bold tracking-tight text-ink-900 dark:text-white">{{ $relatedTitle }}</h2>
+                    <span class="text-[11px] text-ink-500 tabular-nums">{{ $relatedProducts->count() }} produk</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                    @foreach($relatedProducts as $rp)
+                        @php
+                            $rpGambar = $rp->thumbnail_url ?: $rp->gambar ?: '/images/default-product.svg';
+                            $rpStok = (int) ($rp->stok_items_sum_jumlah ?? 0);
+                        @endphp
+                        <a href="{{ route('shop.detail', ['slug' => $rp->slug]) }}" wire:navigate
+                           class="group bg-white dark:bg-ink-900 rounded-xl border border-ink-200/80 dark:border-white/10 overflow-hidden flex flex-col transition-colors hover:border-up-primary/50 active:scale-[0.99]">
+                            <div class="relative aspect-square bg-ink-100 dark:bg-ink-800 overflow-hidden">
+                                <img src="{{ $rpGambar }}" alt="{{ $rp->nama }}" loading="lazy"
+                                     class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
+                                @if($rpStok <= 0)
+                                    <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">Habis</span>
+                                @endif
+                            </div>
+                            <div class="p-2 space-y-1 min-w-0">
+                                <div class="text-[11px] sm:text-xs font-semibold text-ink-900 dark:text-white line-clamp-2 leading-snug">{{ $rp->nama }}</div>
+                                <div class="text-xs font-bold text-up-primary tabular-nums">
+                                    Rp {{ number_format((float) ($rp->harga_jual_retail ?? 0), 0, ',', '.') }}
+                                </div>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         <!-- Mobile Floating Sticky Bar for Quick Purchase -->
         <div class="md:hidden fixed bottom-20 inset-x-3 max-w-sm mx-auto bg-white/95 dark:bg-ink-950/95 backdrop-blur-2xl border border-ink-200/90 dark:border-white/15 rounded-2xl p-2.5 z-30 flex items-center justify-between gap-2 shadow-[0_12px_36px_rgba(0,0,0,0.18)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.7)]"
              style="bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));">

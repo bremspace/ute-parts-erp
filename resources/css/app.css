@@ -116,7 +116,8 @@ html, body {
 html {
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
-    overscroll-behavior: none;
+    /* Izinkan pull-to-refresh (sumbu Y); tetap cegah rubber-band horizontal. */
+    overscroll-behavior-x: contain;
 }
 
 /* iOS zoom saat fokus input — jangan matikan zoom, besarkan fontnya. */

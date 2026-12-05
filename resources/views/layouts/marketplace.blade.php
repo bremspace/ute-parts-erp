@@ -88,6 +88,9 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
+    <style nonce="{{ request()->attributes->get('csp_nonce') }}">
+        html { overscroll-behavior-x: contain !important; overscroll-behavior-y: auto !important; }
+    </style>
 </head>
 <body class="bg-[#F1F5F9] dark:bg-[#090D16] text-ink-900 dark:text-ink-100 font-sans antialiased min-h-screen flex flex-col overflow-x-clip selection:bg-up-primary selection:text-white"
       style="padding-bottom: env(safe-area-inset-bottom, 0);">
