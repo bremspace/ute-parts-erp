@@ -49,6 +49,8 @@ class CatatBarangPage extends Component
 
     public string $statusPesan = '';
 
+    public ?string $kandidatBarcode = null;
+
     public bool $showExportModal = false;
 
     public ?int $exportHeaderId = null;
@@ -62,11 +64,28 @@ class CatatBarangPage extends Component
 
     public function updatedBarcode(): void
     {
+        $this->kandidatBarcode = null;
         if (strlen(trim($this->barcode)) < 3) {
             return;
         }
 
-        $this->hasil = app(ScanResolverService::class)->resolveProduct($this->barcode);
+        $resolver = app(ScanResolverService::class);
+        $this->hasil = $resolver->resolveProduct($this->barcode);
+        if (! ($this->hasil['found'] ?? false)) {
+            $tanpaNol = ltrim(trim($this->barcode), '0');
+            if ($tanpaNol !== '' && $tanpaNol !== trim($this->barcode)) {
+                $kandidat = $resolver->resolveProduct($tanpaNol);
+                if ($kandidat['found'] ?? false) {
+                    $this->hasil = $kandidat;
+                    $this->kandidatBarcode = $tanpaNol;
+                    $this->namaTerdeteksi = $kandidat['produk']?->nama ?: '';
+                    $this->statusPesan = 'Barcode '.$this->barcode.' tidak ditemukan. Mungkin maksudnya '.$tanpaNol.' ('.$this->namaTerdeteksi.')? Setujui bila benar.';
+
+                    return;
+                }
+            }
+        }
+
         $this->namaTerdeteksi = ($this->hasil['found'] ?? false) ? ($this->hasil['produk']?->nama ?: '') : '';
         $this->statusPesan = ($this->hasil['found'] ?? false)
             ? 'Barang dikenali: '.$this->namaTerdeteksi
@@ -75,6 +94,31 @@ class CatatBarangPage extends Component
         if ($this->autoEnter && ($this->hasil['found'] ?? false) && $this->header() && $this->header()->status !== 'selesai') {
             $this->tambahBarang();
         }
+    }
+
+    public function terimaScan(string $code): void
+    {
+        $this->barcode = trim($code);
+        $this->updatedBarcode();
+    }
+
+    public function setujuiKoreksi(): void
+    {
+        if (! $this->kandidatBarcode) {
+            return;
+        }
+        $this->barcode = $this->kandidatBarcode;
+        $this->kandidatBarcode = null;
+        $this->statusPesan = 'Barcode diperbaiki menjadi '.$this->barcode.'.';
+        $this->tambahBarang();
+    }
+
+    public function tolakKoreksi(): void
+    {
+        $this->kandidatBarcode = null;
+        $this->hasil = ['found' => false];
+        $this->namaTerdeteksi = '';
+        $this->statusPesan = 'Koreksi dibatalkan.';
     }
 
     public function updatedGabungkan(): void
@@ -163,8 +207,29 @@ class CatatBarangPage extends Component
             'jumlah.min' => 'Jumlah minimal 0,01.',
         ]);
 
+        if ($this->kandidatBarcode) {
+            $this->dispatch('alert', ['type' => 'warning', 'message' => 'Setujui koreksi barcode terlebih dahulu.']);
+
+            return;
+        }
+
         $barcode = trim($this->barcode);
-        $this->hasil = app(ScanResolverService::class)->resolveProduct($barcode);
+        $resolver = app(ScanResolverService::class);
+        $this->hasil = $resolver->resolveProduct($barcode);
+        if (! ($this->hasil['found'] ?? false)) {
+            $tanpaNol = ltrim($barcode, '0');
+            if ($tanpaNol !== '' && $tanpaNol !== $barcode) {
+                $kandidat = $resolver->resolveProduct($tanpaNol);
+                if ($kandidat['found'] ?? false) {
+                    $this->hasil = $kandidat;
+                    $this->kandidatBarcode = $tanpaNol;
+                    $this->namaTerdeteksi = $kandidat['produk']?->nama ?: '';
+                    $this->statusPesan = 'Mungkin maksudnya '.$tanpaNol.' ('.$this->namaTerdeteksi.')? Setujui bila benar.';
+
+                    return;
+                }
+            }
+        }
         $produk = ($this->hasil['found'] ?? false) ? $this->hasil['produk'] : null;
         $this->namaTerdeteksi = $produk?->nama ?: '';
 
@@ -298,6 +363,21 @@ class CatatBarangPage extends Component
         $this->exportColumns = $sorted;
     }
 
+    public function pindahKolom(string $key, string $arah): void
+    {
+        $index = collect($this->exportColumns)->search(fn ($c) => $c['key'] === $key);
+        if ($index === false) {
+            return;
+        }
+        $target = $arah === 'atas' ? (int) $index - 1 : (int) $index + 1;
+        if ($target < 0 || $target >= count($this->exportColumns)) {
+            return;
+        }
+        $cols = $this->exportColumns;
+        [$cols[$index], $cols[$target]] = [$cols[$target], $cols[$index]];
+        $this->exportColumns = array_values($cols);
+    }
+
     public function exportExcel()
     {
         $header = $this->exportHeader();
@@ -412,7 +492,7 @@ class CatatBarangPage extends Component
 
     private function resetScan(): void
     {
-        $this->reset(['barcode', 'jumlah', 'hasil', 'namaTerdeteksi', 'statusPesan', 'catatanBarang']);
+        $this->reset(['barcode', 'jumlah', 'hasil', 'namaTerdeteksi', 'statusPesan', 'catatanBarang', 'kandidatBarcode']);
         $this->jumlah = 1;
     }
 
@@ -423,10 +503,10 @@ class CatatBarangPage extends Component
             ->when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))
             ->latest()->limit(100)->get();
         $header = $this->header();
-        $details = $header ? $header->details()->with(['supplier', 'rak', 'user'])->latest()->get() : collect();
+        $details = $header ? $header->details()->with(['supplier', 'rak', 'user'])->latest()->orderByDesc('id')->get() : collect();
         $exportHeader = $this->exportHeader();
         $preview = $exportHeader
-            ? $exportHeader->details()->with(['supplier', 'rak', 'user'])->latest()->limit(5)->get()
+            ? $exportHeader->details()->with(['supplier', 'rak', 'user'])->latest()->orderByDesc('id')->get()
                 ->map(fn ($d) => $this->exportRow($d))
             : collect();
 
