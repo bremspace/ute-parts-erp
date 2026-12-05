@@ -1361,7 +1361,7 @@ Route::prefix('app')->middleware(['auth', 'setup.completed', 'cabang.selected'])
         ->whereIn('tab', [
             'users', 'role', 'cabang', 'master-produk', 'master_produk', 'export-import', 'export_import',
             'master', 'loyalitas', 'pajak', 'printer', 'integrasi', 'database', 'qris', 'audit', 'keamanan', 'jaringan',
-            'akses', 'katalog', 'kebijakan', 'operasional', 'sistem',
+            'akses', 'katalog', 'kebijakan', 'operasional', 'sistem', 'wilayah',
         ])
         ->middleware('permission:pengaturan.manage|user.view');
 

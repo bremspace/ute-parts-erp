@@ -32,6 +32,7 @@
             { id: 'coa', label: 'Chart of Accounts (COA)', subModul: 'sistem', tab: 'master', subTab: null, icon: '📊', group: 'Sistem & Keuangan', desc: 'Bagan akun buku besar akuntansi, debit, kredit, klasifikasi aset/beban', keywords: 'coa akun akuntansi buku besar jurnal debit kredit kas bank' },
             { id: 'database', label: 'Basis Data & Backup Sistem', subModul: 'sistem', tab: 'database', subTab: null, icon: '💾', group: 'Sistem & Keuangan', desc: 'Backup snapshot SQL, optimasi database, riwayat pencadangan data', keywords: 'database basis data backup restore dump sql download arsip cadangan' },
             { id: 'cache', label: 'Clear Cache Server & Optimasi', subModul: 'sistem', tab: 'database', subTab: null, icon: '⚡', group: 'Sistem & Keuangan', desc: 'Bersihkan cache aplikasi, view, route, config, dan OPcache server', keywords: 'cache clear cache server optimasi bersihkan cache flush ram' },
+            { id: 'wilayah', label: 'Data Wilayah Indonesia & Kode Pos', subModul: 'sistem', tab: 'wilayah', subTab: null, icon: '🗺️', group: 'Sistem & Keuangan', desc: 'Perbarui dataset provinsi, kabupaten, kecamatan, dan kode pos tanpa deploy', keywords: 'wilayah provinsi kabupaten kota kecamatan kelurahan kode pos alamat update dataset indonesia' },
             { id: 'jaringan', label: 'Akses Jaringan & Domain Online', subModul: 'sistem', tab: 'jaringan', subTab: null, icon: '🌐', group: 'Sistem & Keuangan', desc: 'Upgrade server lokal ke mode online internet via Cloudflare Tunnel atau domain sendiri', keywords: 'jaringan network domain online internet cloudflare tunnel lokal lan url ip wifi' },
             { id: 'tema', label: 'Tema & Palet Desain Tampilan', subModul: 'sistem', tab: 'tema', subTab: null, icon: '🎨', group: 'Sistem & Keuangan', desc: '10 palet warna estetika (Linear, Apple, Raycast, Stripe, Supabase, Arc, Nordic, dll) & mode tampilan', keywords: 'tema theme palet palette warna desain mode gelap terang dark light visual' },
             { id: 'keamanan_2fa', label: 'Keamanan Akun & 2FA (Two-Factor)', subModul: 'sistem', tab: 'keamanan', subTab: null, icon: '🛡️', group: 'Sistem & Keuangan', desc: 'Verifikasi login dua langkah via Google Authenticator, secret key & kode cadangan', keywords: 'keamanan 2fa two factor totp autentikasi login otp google authenticator password' },
@@ -5319,6 +5320,60 @@
 
     @if($activeTab === 'database' && isSuperAdminOrOwner())
         @livewire(\App\Modules\Rbac\Livewire\DatabaseManagement::class)
+    @endif
+
+    @if($activeTab === 'wilayah' && isSuperAdminOrOwner())
+        <div class="glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl space-y-4">
+            <div class="flex items-start gap-3">
+                <span class="text-2xl p-2.5 rounded-2xl bg-up-primary/10 text-up-primary border border-up-primary/20">🗺️</span>
+                <div>
+                    <h3 class="text-sm sm:text-base font-bold text-white">Data Wilayah Indonesia &amp; Kode Pos</h3>
+                    <p class="text-xs text-ink-400 mt-0.5">Dataset dipakai dropdown alamat pelanggan dan pengisian otomatis dari lokasi / kode pos.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                    <div class="text-[10px] uppercase tracking-wide text-ink-400">Provinsi</div>
+                    <div class="text-lg font-bold text-white tabular-nums">{{ $wilayahStatus['provinces'] ?? 0 }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                    <div class="text-[10px] uppercase tracking-wide text-ink-400">Kecamatan</div>
+                    <div class="text-lg font-bold text-white tabular-nums">{{ $wilayahStatus['districts'] ?? 0 }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                    <div class="text-[10px] uppercase tracking-wide text-ink-400">Kode Pos</div>
+                    <div class="text-lg font-bold text-white tabular-nums">{{ $wilayahStatus['zip_codes'] ?? 0 }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                    <div class="text-[10px] uppercase tracking-wide text-ink-400">Status</div>
+                    <div class="text-xs font-bold {{ ($wilayahStatus['is_runtime'] ?? false) ? 'text-up-mint' : 'text-up-amber' }} mt-1">
+                        {{ ($wilayahStatus['is_runtime'] ?? false) ? 'Sudah diperbarui' : 'Dataset bawaan' }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-[11px] text-ink-400 space-y-1">
+                <p>Sumber: <span class="text-ink-300">{{ $wilayahStatus['source'] ?? '-' }}</span></p>
+                <p>Diperbarui: <span class="text-ink-300">{{ $wilayahStatus['refreshed_at'] ?? 'Dataset bawaan aplikasi' }}</span></p>
+                @if(!empty($wilayahStatus['source_commit']))
+                    <p>Versi sumber: <span class="font-mono text-ink-300">{{ $wilayahStatus['source_commit'] }}</span></p>
+                @endif
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-white/10">
+                <button type="button" wire:click="updateDataWilayah" wire:confirm="Perbarui dataset wilayah dari sumber terbaru?"
+                        class="px-4 py-2.5 rounded-xl bg-up-primary hover:bg-up-primary/90 text-white text-xs font-bold cursor-pointer">
+                    🔄 Perbarui Data Wilayah
+                </button>
+                <span class="text-[11px] text-ink-500">Perlu internet. Data lama dipakai bila update gagal.</span>
+            </div>
+
+            <p class="text-[11px] text-ink-500 leading-relaxed">
+                Update hanya mengganti daftar dropdown dan kode pos. Alamat pelanggan yang sudah tersimpan tidak diubah.
+                Jalankan tombol ini di cloud dan di client lokal masing-masing.
+            </p>
+        </div>
     @endif
 
     @if($activeTab === 'audit')
