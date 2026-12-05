@@ -32,7 +32,7 @@
             { id: 'coa', label: 'Chart of Accounts (COA)', subModul: 'sistem', tab: 'master', subTab: null, icon: '📊', group: 'Sistem & Keuangan', desc: 'Bagan akun buku besar akuntansi, debit, kredit, klasifikasi aset/beban', keywords: 'coa akun akuntansi buku besar jurnal debit kredit kas bank' },
             { id: 'database', label: 'Basis Data & Backup Sistem', subModul: 'sistem', tab: 'database', subTab: null, icon: '💾', group: 'Sistem & Keuangan', desc: 'Backup snapshot SQL, optimasi database, riwayat pencadangan data', keywords: 'database basis data backup restore dump sql download arsip cadangan' },
             { id: 'cache', label: 'Clear Cache Server & Optimasi', subModul: 'sistem', tab: 'database', subTab: null, icon: '⚡', group: 'Sistem & Keuangan', desc: 'Bersihkan cache aplikasi, view, route, config, dan OPcache server', keywords: 'cache clear cache server optimasi bersihkan cache flush ram' },
-            { id: 'wilayah', label: 'Data Wilayah Indonesia & Kode Pos', subModul: 'sistem', tab: 'wilayah', subTab: null, icon: '🗺️', group: 'Sistem & Keuangan', desc: 'Perbarui dataset provinsi, kabupaten, kecamatan, dan kode pos tanpa deploy', keywords: 'wilayah provinsi kabupaten kota kecamatan kelurahan kode pos alamat update dataset indonesia' },
+            { id: 'wilayah', label: 'Data Wilayah Indonesia & Kode Pos', subModul: 'sistem', tab: 'wilayah', subTab: null, url: '/app/pengaturan?tab=wilayah', icon: '🗺️', group: 'Sistem & Keuangan', desc: 'Perbarui dataset provinsi, kabupaten, kecamatan, dan kode pos tanpa deploy', keywords: 'wilayah provinsi kabupaten kota kecamatan kelurahan kode pos alamat update dataset indonesia' },
             { id: 'jaringan', label: 'Akses Jaringan & Domain Online', subModul: 'sistem', tab: 'jaringan', subTab: null, icon: '🌐', group: 'Sistem & Keuangan', desc: 'Upgrade server lokal ke mode online internet via Cloudflare Tunnel atau domain sendiri', keywords: 'jaringan network domain online internet cloudflare tunnel lokal lan url ip wifi' },
             { id: 'tema', label: 'Tema & Palet Desain Tampilan', subModul: 'sistem', tab: 'tema', subTab: null, icon: '🎨', group: 'Sistem & Keuangan', desc: '10 palet warna estetika (Linear, Apple, Raycast, Stripe, Supabase, Arc, Nordic, dll) & mode tampilan', keywords: 'tema theme palet palette warna desain mode gelap terang dark light visual' },
             { id: 'keamanan_2fa', label: 'Keamanan Akun & 2FA (Two-Factor)', subModul: 'sistem', tab: 'keamanan', subTab: null, icon: '🛡️', group: 'Sistem & Keuangan', desc: 'Verifikasi login dua langkah via Google Authenticator, secret key & kode cadangan', keywords: 'keamanan 2fa two factor totp autentikasi login otp google authenticator password' },
@@ -5358,6 +5358,9 @@
                 <p>Diperbarui: <span class="text-ink-300">{{ $wilayahStatus['refreshed_at'] ?? 'Dataset bawaan aplikasi' }}</span></p>
                 @if(!empty($wilayahStatus['source_commit']))
                     <p>Versi sumber: <span class="font-mono text-ink-300">{{ $wilayahStatus['source_commit'] }}</span></p>
+                @endif
+                @if(!empty($wilayahStatus['checksums']))
+                    <p>Checksum: <span class="font-mono text-ink-300">{{ substr(implode(' · ', $wilayahStatus['checksums']), 0, 72) }}</span></p>
                 @endif
             </div>
 
