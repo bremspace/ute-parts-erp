@@ -19,7 +19,24 @@ if errorlevel 1 (
 
 echo [INFO] Memeriksa lisensi dan pembaruan sistem...
 
-:: 1. Jika berjalan dengan Docker
+:: 0. Node client Docker memakai image hasil BUILD lokal, bukan image registry.
+::    Jalankan updater client (git pull -> rebuild -> force-recreate).
+if exist "%ROOT_DIR%\installers\docker-client\one-click-update.ps1" (
+    if exist "%ROOT_DIR%\installers\docker-client\docker-compose.yml" (
+        echo [INFO] Terdeteksi node client Docker. Memperbarui dari source terbaru...
+        powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT_DIR%\installers\docker-client\one-click-update.ps1"
+        if errorlevel 1 (
+            echo [ERROR] Update client gagal. Lihat installers\docker-client\one-click-update.log
+            pause >nul
+            exit /b 1
+        )
+        echo [OK] Client Docker diperbarui. Database lokal tidak dihapus.
+        pause >nul
+        exit /b 0
+    )
+)
+
+:: 1. Jika berjalan dengan Docker (compose.yaml / docker-compose.yml biasa)
 if exist "%ROOT_DIR%\compose.yaml" (
     where docker >nul 2>nul
     if not errorlevel 1 (

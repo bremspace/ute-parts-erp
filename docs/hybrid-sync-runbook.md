@@ -374,6 +374,20 @@ Tanpa `--table`, semua tabel dua arah dipindai. Hanya baris dengan `sync_uuid = 
 
 ---
 
+### 7.7 Update Installer Client Docker
+
+Image client (`ute-parts-client:latest`) dibangun **lokal**, bukan di-push ke registry. `docker compose pull` tidak akan mengambil patch terbaru.
+
+Gunakan salah satu:
+
+- Windows: `installers\docker-client\UPDATE-CLIENT.bat` / `UPDATE-CLIENT-GUI.bat`
+- Otomatis: `auto-update.ps1 -Install` (task tiap 30 menit) atau `auto-update.sh --install` (cron)
+- Manual: `one-click-update.ps1` / `auto-update.sh` — pull `main`, rebuild image, `force-recreate app`
+
+Updater generik (`local/windows/update-system.bat`, `local/linux/update-system.sh`) kini mendelegasikan ke updater client bila compose client terdeteksi. Installer Docker generik (`installers/docker/entrypoint.sh`) juga sudah memakai `sync:scheduler-unlock` dan loop restart worker.
+
+---
+
 ## 8. Panduan Mengatasi Masalah (*Incident Runbook*)
 
 ### Skenario A: HTTP 401 "Tanda tangan tidak valid"

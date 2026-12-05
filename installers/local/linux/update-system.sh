@@ -19,6 +19,19 @@ PHP_BIN="$(command -v php || echo "php")"
 # 1. Jalankan pengecekan lisensi & pembaruan via SystemUpdater engine
 echo "ℹ Memeriksa lisensi perangkat & rilis pembaruan terbaru..."
 
+# 0. Node client Docker memakai image hasil BUILD lokal (ute-parts-client:latest),
+#    bukan image registry. `docker compose pull` tidak akan mengambil patch kita.
+#    Pakai auto-update client: git pull main -> rebuild image -> force-recreate.
+if [ -f "installers/docker-client/docker-compose.yml" ] && [ -f "installers/docker-client/auto-update.sh" ] && command -v docker >/dev/null 2>&1; then
+    echo "ℹ Terdeteksi node client Docker. Memperbarui dari source terbaru..."
+    bash installers/docker-client/auto-update.sh
+    echo "✔ [OK] Client Docker diperbarui. Database lokal tidak dihapus."
+    echo "======================================================================"
+    echo "   Pembaruan Sistem Bremspace Selesai!"
+    echo "======================================================================"
+    exit 0
+fi
+
 # 1. Jalankan pembaruan kontainer Docker jika Docker aktif
 COMPOSE_FILE=""
 for candidate in compose.yaml docker-compose.yml installers/docker-client/docker-compose.yml installers/docker/docker-compose.yml; do
