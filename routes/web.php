@@ -1155,6 +1155,11 @@ Route::prefix('app')->middleware(['auth', 'setup.completed', 'cabang.selected'])
         ->name('pos')
         ->middleware('permission:pos.view|pos.view-own');
 
+    // Debug scanner: halaman ringan untuk merekam event keyboard scanner asli.
+    Route::get('/pos/scan-debug', fn () => view('modules.pos.scan-debug'))
+        ->name('pos.scan-debug')
+        ->middleware('permission:pos.view|pos.view-own');
+
     // Riwayat Transaksi (POS, Mutasi Kas Laci, Servis)
     Route::get('/pos/riwayat', RiwayatTransaksiIndex::class)
         ->name('pos.riwayat')
