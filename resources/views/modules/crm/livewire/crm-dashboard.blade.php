@@ -1071,11 +1071,29 @@
                         @error('broadcastGroups') <p class="text-up-red text-[11px] mt-1">{{ $message }}</p> @enderror
                     </div>
 
+                    @if(count(array_intersect($broadcastGroups, ['member', 'mitra'])) > 0)
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-ink-300">Pilih Tier (bisa banyak) — kosong = semua tier</label>
+                            <button type="button" wire:click="pilihSemuaTierBroadcast" class="text-[10px] text-up-primary cursor-pointer">Pilih Semua</button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            @forelse($tiers as $t)
+                                <label class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-white/5 text-[11px] text-ink-200 cursor-pointer">
+                                    <input type="checkbox" value="{{ $t->id }}" wire:model.live="broadcastTierIds" class="accent-up-primary w-3 h-3 cursor-pointer" />
+                                    {{ $t->nama }}
+                                </label>
+                            @empty
+                                <span class="text-[11px] text-ink-500">Belum ada tier.</span>
+                            @endforelse
+                        </div>
+                    </div>
+                    @endif
+
                     <div>
                         <label class="block text-xs font-semibold text-ink-300 mb-1.5">Filter Tambahan Member/Mitra (opsional)</label>
                         <select wire:model.live="broadcastSegmentType" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium">
                             <option value="semua" class="bg-ink-900">Semua yang dipilih</option>
-                            <option value="tier" class="bg-ink-900">Berdasarkan Tier Membership</option>
                             <option value="reseller" class="bg-ink-900">Khusus Mitra Reseller / Agen</option>
                             <option value="belum_belanja" class="bg-ink-900">Tidak Belanja > X Hari</option>
                             <option value="birthday" class="bg-ink-900">Ulang Tahun Bulan Ini</option>
@@ -1083,6 +1101,24 @@
                     </div>
 
                     @if(in_array('kontak', $broadcastGroups, true))
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-ink-300">Grup Kontak (bisa banyak) — kosong = semua grup</label>
+                            <button type="button" wire:click="pilihSemuaGrupKontakBroadcast" class="text-[10px] text-up-primary cursor-pointer">Pilih Semua</button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            @forelse($broadcastKontakGrupList ?? [] as $g)
+                                <label class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-white/5 text-[11px] text-ink-200 cursor-pointer">
+                                    <input type="checkbox" value="{{ $g }}" wire:model.live="broadcastGrupKontak" class="accent-up-primary w-3 h-3 cursor-pointer" />
+                                    {{ $g }}
+                                </label>
+                            @empty
+                                <span class="text-[11px] text-ink-500">Belum ada grup kontak.</span>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    <div>
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
                             <label class="block text-xs font-semibold text-ink-300">Pilih Kontak ({{ count($broadcastKontakIds) }} terpilih) — kosong = semua kontak</label>

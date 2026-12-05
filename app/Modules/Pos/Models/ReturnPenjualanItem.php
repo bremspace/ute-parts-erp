@@ -4,6 +4,7 @@ namespace App\Modules\Pos\Models;
 
 use App\Modules\Wms\Models\Produk;
 use App\Modules\Wms\Models\ReturnPembelian;
+use App\Modules\Wms\Models\Gudang;
 use App\Modules\Wms\Models\SkuVariant;
 use App\Modules\Wms\Models\Supplier;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -57,6 +58,12 @@ class ReturnPenjualanItem extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    /** @return BelongsTo<Gudang, $this> */
+    public function gudang(): BelongsTo
+    {
+        return $this->belongsTo(Gudang::class);
     }
 
     public function returnPembelian(): BelongsTo

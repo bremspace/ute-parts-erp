@@ -26,6 +26,12 @@ Schedule::call(function (): void {
 // [F3-8b] Otomatis hitung KPI bulanan seluruh karyawan tiap tanggal 1 jam 01:00
 Schedule::job(new HitungKpiBulananJob)->monthlyOn(1, '01:00');
 
+// Ucapan ulang tahun member — hanya di cloud agar tidak dobel dengan client.
+Schedule::command('crm:ucapan-ulang-tahun')
+    ->dailyAt('08:00')
+    ->withoutOverlapping()
+    ->when(fn (): bool => config('sync.node_role') !== 'primary_store');
+
 // Hybrid Sync Scheduler — aktif pada node mana pun yang punya remote_url.
 $shouldRunSync = fn (): bool => (bool) config('sync.enabled')
     && ! empty(config('sync.remote_url'));

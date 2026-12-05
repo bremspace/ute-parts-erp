@@ -2418,6 +2418,12 @@
                                                 <td class="py-2.5 px-3">
                                                     <div class="text-white font-medium">{{ $it['nama'] }}</div>
                                                     <div class="text-[10px] text-ink-500 font-mono">{{ $it['sku'] }}</div>
+                                                    @if(!empty($it['lokasi']))
+                                                        <div class="text-[10px] text-up-accent mt-0.5">📍 {{ $it['lokasi'] }} · {{ str_replace('_', ' ', $it['status_karantina'] ?? '-') }}</div>
+                                                    @endif
+                                                    @if(!empty($it['supplier']) && $it['supplier'] !== '-')
+                                                        <div class="text-[10px] text-ink-500">Calon retur supplier: {{ $it['supplier'] }}</div>
+                                                    @endif
                                                     @if(!empty($it['sn']))
                                                         <div class="text-[10px] text-indigo-400 font-mono mt-0.5">SN: {{ is_array($it['sn']) ? implode(', ', $it['sn']) : $it['sn'] }}</div>
                                                     @endif

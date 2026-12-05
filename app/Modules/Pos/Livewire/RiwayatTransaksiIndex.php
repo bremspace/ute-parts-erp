@@ -609,7 +609,7 @@ class RiwayatTransaksiIndex extends Component
     public function lihatDetailRetur(int $id): void
     {
         $cabangId = $this->getActiveCabangId();
-        $retur = ReturnPenjualan::with(['transaksi.items.produk', 'pelanggan', 'user', 'items.produk', 'tukarTransaksi', 'cabang'])
+        $retur = ReturnPenjualan::with(['transaksi.items.produk', 'pelanggan', 'user', 'items.produk', 'items.gudang', 'items.supplier', 'tukarTransaksi', 'cabang'])
             ->when($cabangId, fn ($q) => $q->where('cabang_id', $cabangId))
             ->findOrFail($id);
 
@@ -635,6 +635,9 @@ class RiwayatTransaksiIndex extends Component
                 'harga' => (float) $it->harga_satuan,
                 'subtotal' => (float) $it->subtotal,
                 'kondisi' => $it->kondisi_barang,
+                'lokasi' => $it->gudang?->nama ?: 'Gudang retur',
+                'status_karantina' => $it->status_karantina,
+                'supplier' => $it->supplier?->nama ?: '-',
                 'sn' => $it->nomor_seri ?? [],
             ])->toArray(),
             'tukar_transaksi' => $retur->tukarTransaksi ? [
