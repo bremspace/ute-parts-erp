@@ -1437,11 +1437,17 @@ class PosKasir extends Component
         $this->dispatch('ute:barcode-not-found', ['code' => $clean]);
     }
 
-    /** Scan barcode langsung dari scanner kamera mobile / hardware keyboard wedge. */
+    /**
+     * Scan dari hardwareScanner (keyboard wedge) lewat event ute:barcode-scanned.
+     * Renderless + refresh di-debounce supaya burst scan tidak menumpuk render.
+     */
+    #[Renderless]
     public function scanBarcodeDirect(string $code): void
     {
         $this->search = trim($code);
         $this->scanEnter();
+        $this->dispatch('pos-scan-selesai');
+        $this->dispatch('pos-scan-berhasil');
     }
 
     /**

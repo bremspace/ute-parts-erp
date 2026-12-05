@@ -72,6 +72,7 @@
 <div style="display: contents;">
 
 <div
+    data-no-scan-beep
     class="flex flex-col gap-2 min-w-0 flex-1 min-h-0 overflow-hidden pb-0 md:overflow-y-auto md:pb-0"
     @pos-scan-selesai.window="clearTimeout(window.__posRefreshTimer); window.__posRefreshTimer = setTimeout(() => $wire.$refresh(), 250)"
     x-data="{

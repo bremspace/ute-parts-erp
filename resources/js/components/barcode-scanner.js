@@ -73,6 +73,8 @@ export function cleanScannedCode(raw) {
 }
 
 export function playBeep(success = true) {
+    // POS memakai beep scanner bawaan perangkat; jangan tambahkan beep Web Audio.
+    if (document.querySelector('[data-no-scan-beep]')) return;
     try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) return;
