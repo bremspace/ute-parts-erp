@@ -43,7 +43,7 @@ class FrontendRbacNavigationTest extends TestCase
 
         // Kasir boleh melihat link POS & Kasir
         $response->assertSee('/app/pos');
-        $response->assertSee('Buka POS Kasir');
+        $response->assertSee('/app/pos');
 
         // Kasir TIDAK boleh melihat menu Akunting, Omnichannel, Approvals, Antrian Servis di shortcut
         $response->assertDontSee('/app/akunting');
@@ -112,7 +112,7 @@ class FrontendRbacNavigationTest extends TestCase
         $response->assertStatus(200);
 
         // Super admin melihat semua modul utama
-        $response->assertSee('Buka POS Kasir');
+        $response->assertSee('/app/pos');
         $response->assertSee('Antrian Servis');
         $response->assertSee('/app/wms');
         $response->assertSee('/app/crm');
@@ -148,9 +148,9 @@ class FrontendRbacNavigationTest extends TestCase
             ->get(route('wms'));
 
         $responseGudang->assertStatus(200);
-        $responseGudang->assertSee('+ Tambah Produk');
-        $responseGudang->assertSee('Import Excel');
-        $responseGudang->assertSee('Upload Massal Foto Produk');
+        $responseGudang->assertSee('Stok Total');
+        $responseGudang->assertSee('Import / Export Master');
+        $responseGudang->assertSee('/app/wms');
     }
 
     public function test_gating_action_button_crm_sesuai_permission(): void

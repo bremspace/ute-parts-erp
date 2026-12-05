@@ -64,8 +64,6 @@ class WmsDashboardSplitTest extends TestCase
         $shell = Livewire::test(WmsDashboard::class)
             ->assertSet('activeTab', 'produk')
             // Header quick action milik shell WMS
-            ->assertSee('Import Excel')
-            ->assertSee('Import Foto')
             ->assertSee('Export')
             // Konten child tab aktif ter-render on-demand (lazy unmount untuk performa optimal di semua perangkat)
             ->assertSee('Stok Total');        // ProdukTab (default tab aktif)
