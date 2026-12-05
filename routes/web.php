@@ -66,6 +66,7 @@ use App\Modules\Sync\Http\Controllers\SyncStatusController;
 use App\Modules\Sync\Livewire\ClientBootstrap;
 use App\Modules\Sync\Livewire\SyncDashboard;
 use App\Modules\Wms\Controllers\BulkFotoUploadController;
+use App\Modules\Wms\Livewire\CatatBarangPage;
 use App\Modules\Wms\Livewire\CycleCountPage;
 use App\Modules\Wms\Livewire\ImportExportPage;
 use App\Modules\Wms\Livewire\LaporanNomorSeri;
@@ -1307,6 +1308,10 @@ Route::prefix('app')->middleware(['auth', 'setup.completed', 'cabang.selected'])
     // RBAC: permission wms.view utk lihat; mutasi (jadwal/count) di-gate wms.opname di komponen
     Route::get('/wms/cycle-count', CycleCountPage::class)
         ->name('wms.cycle-count')
+        ->middleware('permission:wms.view');
+
+    Route::get('/catat-barang', CatatBarangPage::class)
+        ->name('catat-barang')
         ->middleware('permission:wms.view');
 
     // Servis HP Kanban Screen — [T-06] wajib role dgn permission servis.view (staf)
