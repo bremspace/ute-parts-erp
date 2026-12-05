@@ -285,7 +285,16 @@ class PelangganService
             'telepon' => $teleponRule,
             'email' => $emailRule,
             'no_identitas' => 'nullable|string|max:32',
-            'foto_identitas' => 'nullable|string|max:255',
+            'jenis_identitas' => 'nullable|in:ktp,sim,paspor',
+            'nama_toko' => 'nullable|string|max:255',
+            'foto_identitas' => 'nullable|string|max:500',
+            'foto_selfie' => 'nullable|string|max:500',
+            'tempat_lahir' => 'nullable|string|max:100',
+            'jenis_kelamin' => 'nullable|in:laki-laki,perempuan',
+            'provinsi' => 'nullable|string|max:100',
+            'kota' => 'nullable|string|max:100',
+            'kecamatan' => 'nullable|string|max:100',
+            'kode_pos' => 'nullable|string|max:10',
             'latitude' => 'nullable|numeric|min:-90|max:90',
             'longitude' => 'nullable|numeric|min:-180|max:180',
             'telepon_terverifikasi_pada' => 'nullable|date',
@@ -306,6 +315,28 @@ class PelangganService
         do {
             $kode = 'AGN-'.strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
         } while (Pelanggan::where('kode_agen', $kode)->exists());
+
+        return $kode;
+    }
+
+    /**
+     * ID member otomatis. Prefix diatur di Pengaturan Web Konsumen.
+     */
+    public function generateKodeMember(): string
+    {
+        $prefix = strtoupper(trim((string) app(KonfigurasiService::class)->get('member_id_prefix', 'UTE')));
+        $prefix = preg_replace('/[^A-Z0-9]/', '', $prefix) ?: 'UTE';
+
+        $last = Pelanggan::query()
+            ->where('kode_member', 'like', $prefix.'%')
+            ->orderByDesc('kode_member')
+            ->value('kode_member');
+        $next = $last ? ((int) preg_replace('/\D/', '', (string) $last) + 1) : 1;
+
+        do {
+            $kode = $prefix.'-'.str_pad((string) $next, 6, '0', STR_PAD_LEFT);
+            $next++;
+        } while (Pelanggan::query()->where('kode_member', $kode)->exists());
 
         return $kode;
     }
@@ -362,13 +393,25 @@ class PelangganService
         $pelanggan = Pelanggan::create([
             'cabang_id' => $effectiveCabang,
             'nama' => trim($validated['nama']),
+            'nama_toko' => $validated['nama_toko'] ?? null,
+            'kode_member' => $this->generateKodeMember(),
             'telepon' => $validated['telepon'],
             'email' => $validated['email'] ?? null,
             'password' => $validated['password'] ?? null,
             'alamat' => $validated['alamat'] ?? null,
+            'provinsi' => $validated['provinsi'] ?? null,
+            'kota' => $validated['kota'] ?? null,
+            'kecamatan' => $validated['kecamatan'] ?? null,
+            'kode_pos' => $validated['kode_pos'] ?? null,
+            'latitude' => $validated['latitude'] ?? null,
+            'longitude' => $validated['longitude'] ?? null,
             'tanggal_lahir' => $validated['tanggal_lahir'] ?? null,
+            'tempat_lahir' => $validated['tempat_lahir'] ?? null,
+            'jenis_kelamin' => $validated['jenis_kelamin'] ?? null,
             'no_identitas' => $validated['no_identitas'] ?? null,
+            'jenis_identitas' => $validated['jenis_identitas'] ?? null,
             'foto_identitas' => $validated['foto_identitas'] ?? null,
+            'foto_selfie' => $validated['foto_selfie'] ?? null,
             'telepon_terverifikasi_pada' => $validated['telepon_terverifikasi_pada'] ?? null,
             'tier_membership_id' => $tierMembershipId,
             'is_reseller' => $isReseller,
@@ -511,17 +554,42 @@ class PelangganService
         if (array_key_exists('email', $validated)) {
             $updateData['email'] = $validated['email'] ?: null;
         }
+        if (array_key_exists('nama_toko', $validated)) {
+            $updateData['nama_toko'] = $validated['nama_toko'] ?: null;
+        }
         if (array_key_exists('alamat', $validated)) {
             $updateData['alamat'] = $validated['alamat'] ?: null;
+        }
+        foreach (['provinsi', 'kota', 'kecamatan', 'kode_pos'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $updateData[$field] = $validated[$field] ?: null;
+            }
+        }
+        foreach (['latitude', 'longitude'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $updateData[$field] = $validated[$field] !== '' ? $validated[$field] : null;
+            }
         }
         if (array_key_exists('tanggal_lahir', $validated)) {
             $updateData['tanggal_lahir'] = $validated['tanggal_lahir'] ?: null;
         }
+        if (array_key_exists('tempat_lahir', $validated)) {
+            $updateData['tempat_lahir'] = $validated['tempat_lahir'] ?: null;
+        }
+        if (array_key_exists('jenis_kelamin', $validated)) {
+            $updateData['jenis_kelamin'] = $validated['jenis_kelamin'] ?: null;
+        }
         if (array_key_exists('no_identitas', $validated)) {
             $updateData['no_identitas'] = $validated['no_identitas'] ?: null;
         }
+        if (array_key_exists('jenis_identitas', $validated)) {
+            $updateData['jenis_identitas'] = $validated['jenis_identitas'] ?: null;
+        }
         if (array_key_exists('foto_identitas', $validated)) {
             $updateData['foto_identitas'] = $validated['foto_identitas'] ?: null;
+        }
+        if (array_key_exists('foto_selfie', $validated)) {
+            $updateData['foto_selfie'] = $validated['foto_selfie'] ?: null;
         }
         if (array_key_exists('telepon_terverifikasi_pada', $validated)) {
             $updateData['telepon_terverifikasi_pada'] = $validated['telepon_terverifikasi_pada'] ?: null;

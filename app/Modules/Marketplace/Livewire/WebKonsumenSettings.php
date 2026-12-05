@@ -66,6 +66,7 @@ class WebKonsumenSettings extends Component
         'app_favicon_url' => '',
         'store_phone' => '',
         'store_address' => '',
+        'member_id_prefix' => 'UTE',
         'store_identity_position' => 'footer', // header | footer | both | hidden
         'topbar_active' => true,
         'topbar_text' => 'Garansi Resmi Toko & Kirim Cepat se-Indonesia',
@@ -280,6 +281,7 @@ class WebKonsumenSettings extends Component
         $this->supplierLogos = is_array($settings['supplier_logos'] ?? null) ? array_values($settings['supplier_logos']) : [];
         $this->brandingForm['store_phone'] = (string) ($settings['store_phone'] ?? '');
         $this->brandingForm['store_address'] = (string) ($settings['store_address'] ?? '');
+        $this->brandingForm['member_id_prefix'] = strtoupper((string) ($settings['member_id_prefix'] ?? 'UTE'));
         $pos = (string) ($settings['store_identity_position'] ?? 'footer');
         $this->brandingForm['store_identity_position'] = in_array($pos, ['header', 'footer', 'both', 'hidden'], true) ? $pos : 'both';
         $this->brandingForm['topbar_active'] = (bool) ($settings['topbar_active'] ?? true);
@@ -633,6 +635,7 @@ class WebKonsumenSettings extends Component
             'store_logo_url' => $this->brandingForm['store_logo_url'],
             'store_phone' => (string) $this->brandingForm['store_phone'],
             'store_address' => (string) $this->brandingForm['store_address'],
+            'member_id_prefix' => strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($this->brandingForm['member_id_prefix'] ?? 'UTE')) ?: 'UTE'),
             'store_identity_position' => in_array($this->brandingForm['store_identity_position'] ?? 'footer', ['header', 'footer', 'both', 'hidden'], true)
                 ? $this->brandingForm['store_identity_position']
                 : 'footer',

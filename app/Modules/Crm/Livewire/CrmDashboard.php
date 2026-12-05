@@ -9,6 +9,7 @@ use App\Modules\Crm\Models\TierMembership;
 use App\Modules\Crm\Models\VoucherCampaign;
 use App\Modules\Crm\Services\BroadcastService;
 use App\Modules\Crm\Services\KonfigurasiService;
+use App\Modules\Crm\Services\MemberPhotoService;
 use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Crm\Services\TierService;
 use App\Modules\Notifikasi\Services\CloudWaService;
@@ -29,6 +30,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\WithFileUploads;
 use Livewire\WithPagination;
 
 class CrmDashboard extends Component
@@ -36,6 +38,7 @@ class CrmDashboard extends Component
     use ParsesNominal;
     use PunyaRiwayatAktivitas;
     use WithPagination;
+    use WithFileUploads;
 
     public string $search = '';
 
@@ -225,20 +228,34 @@ class CrmDashboard extends Component
     public bool $showPelangganBaruModal = false;
 
     public array $pelangganBaruForm = [
-        'nama' => '', 'telepon' => '', 'email' => '', 'alamat' => '',
-        'tanggal_lahir' => '', 'is_reseller' => false, 'tipe_konsumen' => 'retail',
+        'nama' => '', 'nama_toko' => '', 'kode_member' => '', 'telepon' => '', 'email' => '',
+        'alamat' => '', 'provinsi' => '', 'kota' => '', 'kecamatan' => '', 'kode_pos' => '',
+        'latitude' => '', 'longitude' => '',
+        'tempat_lahir' => '', 'tanggal_lahir' => '', 'jenis_kelamin' => '',
+        'no_identitas' => '', 'jenis_identitas' => 'ktp',
+        'is_reseller' => false, 'tipe_konsumen' => 'retail',
         'kode_agen' => '', 'referral_kode' => '',
     ];
+
+    public $fotoKtpBaru;
+    public $fotoSelfieBaru;
 
     public bool $showEditPelangganModal = false;
 
     public ?int $editPelangganId = null;
 
     public array $editPelangganForm = [
-        'nama' => '', 'telepon' => '', 'email' => '', 'alamat' => '',
-        'tanggal_lahir' => '', 'tier_membership_id' => null, 'status' => 'aktif', 'is_reseller' => false,
+        'nama' => '', 'nama_toko' => '', 'kode_member' => '', 'telepon' => '', 'email' => '',
+        'alamat' => '', 'provinsi' => '', 'kota' => '', 'kecamatan' => '', 'kode_pos' => '',
+        'latitude' => '', 'longitude' => '',
+        'tempat_lahir' => '', 'tanggal_lahir' => '', 'jenis_kelamin' => '',
+        'no_identitas' => '', 'jenis_identitas' => 'ktp',
+        'tier_membership_id' => null, 'status' => 'aktif', 'is_reseller' => false,
         'tipe_konsumen' => 'retail', 'kode_agen' => '', 'referral_kode' => '', 'password' => '',
     ];
+
+    public $fotoKtpEdit;
+    public $fotoSelfieEdit;
 
     // Aktivasi akun member tanpa kata sandi (kode 6 digit untuk disampaikan ke member)
     public bool $showAktivasiModal = false;
@@ -271,6 +288,19 @@ class CrmDashboard extends Component
         }
 
         try {
+            $this->validate([
+                'fotoKtpBaru' => 'nullable|image|max:10240',
+                'fotoSelfieBaru' => 'nullable|image|max:10240',
+            ]);
+
+            $fotoService = app(MemberPhotoService::class);
+            if ($this->fotoKtpBaru) {
+                $this->pelangganBaruForm['foto_identitas'] = $fotoService->upload($this->fotoKtpBaru, 'member-ktp');
+            }
+            if ($this->fotoSelfieBaru) {
+                $this->pelangganBaruForm['foto_selfie'] = $fotoService->upload($this->fotoSelfieBaru, 'member-selfie');
+            }
+
             $pelanggan = app(PelangganService::class)->create(
                 $this->pelangganBaruForm,
                 session('cabang_id'),
@@ -279,10 +309,16 @@ class CrmDashboard extends Component
 
             $this->showPelangganBaruModal = false;
             $this->pelangganBaruForm = [
-                'nama' => '', 'telepon' => '', 'email' => '', 'alamat' => '',
-                'tanggal_lahir' => '', 'is_reseller' => false, 'tipe_konsumen' => 'retail',
+                'nama' => '', 'nama_toko' => '', 'kode_member' => '', 'telepon' => '', 'email' => '',
+                'alamat' => '', 'provinsi' => '', 'kota' => '', 'kecamatan' => '', 'kode_pos' => '',
+                'latitude' => '', 'longitude' => '',
+                'tempat_lahir' => '', 'tanggal_lahir' => '', 'jenis_kelamin' => '',
+                'no_identitas' => '', 'jenis_identitas' => 'ktp',
+                'is_reseller' => false, 'tipe_konsumen' => 'retail',
                 'kode_agen' => '', 'referral_kode' => '',
             ];
+            $this->fotoKtpBaru = null;
+            $this->fotoSelfieBaru = null;
 
             $pesan = $pelanggan->status === 'pending'
                 ? 'Pelanggan baru disimpan dan diajukan ke approval owner (status: pending)'
@@ -317,10 +353,22 @@ class CrmDashboard extends Component
         $this->editPelangganId = $p->id;
         $this->editPelangganForm = [
             'nama' => $p->nama,
+            'nama_toko' => $p->nama_toko ?? '',
+            'kode_member' => $p->kode_member ?? '',
             'telepon' => $p->telepon,
             'email' => $p->email ?? '',
             'alamat' => $p->alamat ?? '',
+            'provinsi' => $p->provinsi ?? '',
+            'kota' => $p->kota ?? '',
+            'kecamatan' => $p->kecamatan ?? '',
+            'kode_pos' => $p->kode_pos ?? '',
+            'latitude' => $p->latitude ?? '',
+            'longitude' => $p->longitude ?? '',
+            'tempat_lahir' => $p->tempat_lahir ?? '',
             'tanggal_lahir' => $p->tanggal_lahir?->format('Y-m-d') ?? '',
+            'jenis_kelamin' => $p->jenis_kelamin ?? '',
+            'no_identitas' => $p->no_identitas ?? '',
+            'jenis_identitas' => $p->jenis_identitas ?? 'ktp',
             'tier_membership_id' => $p->tier_membership_id,
             'status' => $p->status ?? 'aktif',
             'is_reseller' => (bool) $p->is_reseller,
@@ -329,6 +377,8 @@ class CrmDashboard extends Component
             'referral_kode' => $p->referral_kode ?? '',
             'password' => '',
         ];
+        $this->fotoKtpEdit = null;
+        $this->fotoSelfieEdit = null;
         $this->showEditPelangganModal = true;
     }
 
@@ -429,9 +479,19 @@ class CrmDashboard extends Component
             'editPelangganForm.kode_agen' => 'nullable|string|max:40|unique:pelanggan,kode_agen,'.$this->editPelangganId,
             'editPelangganForm.referral_kode' => 'nullable|string|max:40',
             'editPelangganForm.password' => 'nullable|string|min:6',
+            'fotoKtpEdit' => 'nullable|image|max:10240',
+            'fotoSelfieEdit' => 'nullable|image|max:10240',
         ]);
 
         try {
+            $fotoService = app(MemberPhotoService::class);
+            if ($this->fotoKtpEdit) {
+                $this->editPelangganForm['foto_identitas'] = $fotoService->upload($this->fotoKtpEdit, 'member-ktp');
+            }
+            if ($this->fotoSelfieEdit) {
+                $this->editPelangganForm['foto_selfie'] = $fotoService->upload($this->fotoSelfieEdit, 'member-selfie');
+            }
+
             $pelanggan = Pelanggan::findOrFail($this->editPelangganId);
             $wasPending = $pelanggan->status === 'pending';
             app(PelangganService::class)->update($pelanggan, $this->editPelangganForm);
@@ -460,6 +520,8 @@ class CrmDashboard extends Component
 
             $this->showEditPelangganModal = false;
             $this->editPelangganId = null;
+            $this->fotoKtpEdit = null;
+            $this->fotoSelfieEdit = null;
             $this->dispatch('alert', ['type' => 'success', 'message' => 'Data pelanggan berhasil diperbarui']);
         } catch (ValidationException $e) {
             $this->setErrorBag($e->validator->getMessageBag());

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 const IMG_ROOT = '/srv/img';
 const FILE_DIR = IMG_ROOT.'/produk';
+const PRIVATE_DIR = IMG_ROOT.'/private';
 const DB_PATH = IMG_ROOT.'/app/db.sqlite';
 const HOTLINK_CONF = '/etc/nginx/conf.d/ute-hotlink-map.conf';
 
@@ -133,6 +134,70 @@ function tokenAuth(): ?string
     $label = $s->fetchColumn();
 
     return $label === false ? null : (string) $label;
+}
+
+function currentTokenHash(): ?string
+{
+    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    if (! preg_match('/^Bearer\s+(.+)$/i', $header, $m)) {
+        return null;
+    }
+
+    return hash('sha256', trim($m[1]));
+}
+
+function privateSignedUrl(string $path, string $key, int $ttl = 2592000): string
+{
+    $exp = time() + $ttl;
+    $sig = hash_hmac('sha256', $path.'|'.$exp, $key);
+    $host = $_SERVER['HTTP_HOST'] ?? 'img.uteparts.id';
+
+    return 'https://'.$host.'/api/private-file?p='.rawurlencode($path)
+        .'&e='.$exp.'&s='.$sig;
+}
+
+function verifyPrivateSignature(string $path, string $exp, string $sig): bool
+{
+    if ($exp < time()) {
+        return false;
+    }
+    $s = db()->query('SELECT hash FROM tokens');
+    foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $hash) {
+        if (hash_equals(hash_hmac('sha256', $path.'|'.$exp, (string) $hash), $sig)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function storePrivateUpload(string $scope, string $bytes, string $actor): array
+{
+    if (strlen($bytes) < 16 || strlen($bytes) > 10 * 1024 * 1024) {
+        throw new RuntimeException('Ukuran file tidak valid (maks 10MB).');
+    }
+    if (@getimagesizefromstring($bytes) === false) {
+        throw new RuntimeException('Isi file bukan gambar valid.');
+    }
+    $bytes = toWebP($bytes);
+    $scope = strtolower(preg_replace('/[^a-z0-9-]+/', '-', $scope) ?: 'member');
+    $name = $scope.'/'.bin2hex(random_bytes(16)).'.webp';
+    if (! is_dir(PRIVATE_DIR.'/'.$scope)) {
+        @mkdir(PRIVATE_DIR.'/'.$scope, 0770, true);
+    }
+    if (file_put_contents(PRIVATE_DIR.'/'.$name, $bytes) === false) {
+        throw new RuntimeException('Gagal menulis file privat.');
+    }
+    log_act($actor, 'upload-private', $scope, $name);
+
+    $path = 'private/'.$name;
+    $key = currentTokenHash() ?? '';
+
+    return [
+        'path' => $path,
+        'url' => $key !== '' ? privateSignedUrl($path, $key) : '',
+        'name' => $name,
+    ];
 }
 
 function currentUser(): ?array
@@ -285,16 +350,44 @@ function storeUpload(string $sku, int $index, bool $thumb, string $bytes, string
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 
 // ---------------- API ----------------
+if ($uri === '/api/private-file' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    $path = (string) ($_GET['p'] ?? '');
+    $exp = (string) ($_GET['e'] ?? '');
+    $sig = (string) ($_GET['s'] ?? '');
+    if (! preg_match('#^private/[a-z0-9-]+/[a-f0-9]{32}\.webp$#', $path)
+        || ! verifyPrivateSignature($path, $exp, $sig)) {
+        http_response_code(403);
+        echo 'Akses ditolak.';
+        exit;
+    }
+    $file = IMG_ROOT.'/'.$path;
+    if (! is_file($file)) {
+        http_response_code(404);
+        echo 'File tidak ditemukan.';
+        exit;
+    }
+    header('Content-Type: image/webp');
+    header('Cache-Control: private, no-store, max-age=0');
+    header('X-Content-Type-Options: nosniff');
+    readfile($file);
+    exit;
+}
+
 if ($uri === '/api/upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $actor = tokenAuth();
     if ($actor === null) {
         json_out(['success' => false, 'message' => 'Token tidak valid.'], 401);
     }
-    $sku = sanitizeSku((string) ($_SERVER['HTTP_X_SKU'] ?? ''));
-    $index = max(1, (int) ($_SERVER['HTTP_X_INDEX'] ?? 1));
-    $thumb = (string) ($_SERVER['HTTP_X_THUMB'] ?? '0') === '1';
     $bytes = file_get_contents('php://input');
+    $isPrivate = (string) ($_SERVER['HTTP_X_PRIVATE'] ?? '0') === '1';
     try {
+        if ($isPrivate) {
+            $scope = (string) ($_SERVER['HTTP_X_SCOPE'] ?? 'member');
+            json_out(['success' => true, 'data' => storePrivateUpload($scope, $bytes ?: '', 'token:'.$actor)]);
+        }
+        $sku = sanitizeSku((string) ($_SERVER['HTTP_X_SKU'] ?? ''));
+        $index = max(1, (int) ($_SERVER['HTTP_X_INDEX'] ?? 1));
+        $thumb = (string) ($_SERVER['HTTP_X_THUMB'] ?? '0') === '1';
         json_out(['success' => true, 'data' => storeUpload($sku, $index, $thumb, $bytes ?: '', 'token:'.$actor)]);
     } catch (Throwable $e) {
         json_out(['success' => false, 'message' => $e->getMessage()], 400);

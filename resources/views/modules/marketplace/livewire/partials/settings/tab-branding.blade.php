@@ -115,6 +115,18 @@
             </div>
 
             <div>
+                <label class="block text-xs font-semibold text-up-text-secondary uppercase tracking-wider mb-1.5">Prefix ID Member</label>
+                <input
+                    type="text"
+                    wire:model.live.debounce.300ms="brandingForm.member_id_prefix"
+                    placeholder="UTE"
+                    maxlength="10"
+                    class="w-full sm:w-64 px-3.5 py-2.5 min-h-[44px] rounded-xl bg-up-bg-muted border border-up-border text-up-text text-base sm:text-xs placeholder:text-up-text-muted focus:outline-none focus:border-up-primary font-mono uppercase"
+                >
+                <p class="text-[11px] text-up-text-muted mt-1">ID member otomatis: PREFIX-000001, urut berikutnya.</p>
+            </div>
+
+            <div>
                 <label class="block text-xs font-semibold text-up-text-secondary uppercase tracking-wider mb-1.5">Posisi Tampil Identitas Toko</label>
                 <select
                     wire:model.live="brandingForm.store_identity_position"
