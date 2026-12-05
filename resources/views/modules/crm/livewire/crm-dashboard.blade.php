@@ -1038,7 +1038,7 @@
                         <select wire:model="broadcastChannel" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium">
                             <option value="inapp" class="bg-ink-900">In-App Notifikasi</option>
                             <option value="wa" class="bg-ink-900">WhatsApp Gateway</option>
-                            <option value="email" class="bg-ink-900">Email Broadcast</option>
+                            <option value="email" class="bg-ink-900" @disabled($broadcastSegmentType === 'kontak')>Email Broadcast</option>
                         </select>
                     </div>
 
@@ -1050,8 +1050,32 @@
                             <option value="reseller" class="bg-ink-900">Khusus Mitra Reseller / Agen</option>
                             <option value="belum_belanja" class="bg-ink-900">Pelanggan Tidak Belanja > X Hari</option>
                             <option value="birthday" class="bg-ink-900">Pelanggan Ulang Tahun Bulan Ini</option>
+                            <option value="kontak" class="bg-ink-900">Kontak Terpilih (Buku Kontak)</option>
                         </select>
                     </div>
+
+                    @if($broadcastSegmentType === 'kontak')
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-300 mb-1.5">Pilih Kontak ({{ count($broadcastKontakIds) }} terpilih)</label>
+                        <input type="text" wire:model.live.debounce.300ms="broadcastKontakSearch" class="w-full px-3 py-2.5 rounded-xl glass-input text-xs font-medium" placeholder="Cari nama / nomor HP..." />
+                        <div class="max-h-52 overflow-y-auto rounded-xl border border-white/10 bg-white/[0.02] mt-2">
+                            @forelse($broadcastKontakList ?? [] as $kontak)
+                                <label class="flex items-center gap-2.5 px-3 py-2 cursor-pointer hover:bg-white/5 border-b border-white/5 last:border-b-0">
+                                    <input type="checkbox" value="{{ $kontak->id }}" wire:model="broadcastKontakIds" class="accent-up-primary w-4 h-4 rounded cursor-pointer" />
+                                    <span class="flex-1 min-w-0">
+                                        <span class="block text-xs font-semibold text-white truncate">{{ $kontak->nama }}</span>
+                                        <span class="block text-[10px] text-ink-400 font-mono">{{ $kontak->telepon }}@if($kontak->grup) · {{ $kontak->grup }}@endif</span>
+                                    </span>
+                                </label>
+                            @empty
+                                <p class="px-3 py-4 text-center text-[11px] text-ink-400">Belum ada kontak. Tambah dulu di Buku Kontak.</p>
+                            @endforelse
+                        </div>
+                        @error('broadcastKontakIds') <p class="text-up-red text-[11px] mt-1">{{ $message }}</p> @enderror
+                        @error('broadcastChannel') <p class="text-up-red text-[11px] mt-1">{{ $message }}</p> @enderror
+                        <p class="text-[10px] text-ink-400 mt-1">WA dikirim ke nomor HP. In-app hanya untuk kontak yang punya akun.</p>
+                    </div>
+                    @endif
 
                     @if($broadcastSegmentType === 'tier')
                     <div>

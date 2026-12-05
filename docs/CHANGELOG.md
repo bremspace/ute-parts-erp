@@ -3,6 +3,13 @@
 Semua ringkasan task yang selesai dari `implement-plan.md` (pasca-MVP).
 Format: `[Fase X] T-XX — ringkasan`.
 
+## 2026-12-05 — Broadcast Kontak Terpilih & Watermark Image Host
+
+- **CRM Broadcast:** opsi segmentasi baru `Kontak Terpilih` — checkbox multiple dari tabel `kontak` (Buku Kontak) dengan pencarian nama/nomor, scoping `cabang_id`, dan hitung target real-time. `BroadcastService` menambah `resolveKontakTarget()`, `hitungTarget()`, dan `kirimKeKontak()`: WA ke `telepon`, in-app hanya untuk kontak dengan `user_id`, email dinonaktifkan.
+- **Image host `img.uteparts.id`:** panel watermark dengan toggle aktif/nonaktif, teks, posisi, opacity, ukuran, dan warna. Diterapkan saat upload (full + thumbnail), file lama tidak diubah. Deploy ke `/srv/img/app/index.php` dengan backup.
+- **Sync PO:** `purchase_order` + `purchase_order_item` masuk `bidirectional_tables`; PO buatan client kini terkirim ke cloud dan tidak lagi dianggap master cloud-only. Backfill `PO-20261205-001` terverifikasi di cloud.
+- **Verifikasi:** `php -l` untuk 3 file PHP + Blade terkompilasi, uji GD watermark (gambar berubah saat aktif, identik saat nonaktif), `GET /panel` → 200, PO + 1 item ada di cloud.
+
 ## 2026-12-04 — [Voucher & Promo Terintegrasi] Fase 1–4 Implementasi Lengkap (CRM, Broadcast, POS, Servis, Marketplace, Sync)
 
 - **Fase 1 (Core Engine & Skema):** Tabel `voucher_campaigns`, `voucher_codes`, `voucher_redemptions` + ekstensi `transaksi`/`tiket_servis`/`kampanye_broadcast`, permission `voucher.*` (`RbacBootstrapService`), approval handler `voucher_campaign` (`ApprovalService`), Margin Guard plafon (`KonfigurasiService`), & `VoucherService` (atomic `lockForUpdate`, lead capture non-member, stacking rules).

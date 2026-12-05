@@ -102,6 +102,7 @@ Installer melakukan:
 - File bukan WebP otomatis dikonversi ke WebP oleh panel
 - **Daftar file** + hapus
 - **Domain hotlink**: daftar domain yang boleh memuat gambar, dipisah koma
+- **Watermark**: aktif/nonaktif, teks, posisi, opacity, ukuran, warna — berlaku untuk upload baru (full + thumbnail)
 - **Token mesin**: buat token untuk cloud
 - **Akun**: tambah user + role
 - **Log**: siapa mengupload/menghapus, SKU, nama file, IP, waktu

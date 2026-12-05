@@ -48,6 +48,102 @@ function set_setting(string $key, string $value): void
     $s->execute([$key, $value]);
 }
 
+function watermarkSettings(): array
+{
+    $hex = ltrim(trim(setting('wm_color', '#ffffff')), '#');
+    if (! preg_match('/^[0-9a-fA-F]{6}$/', $hex)) {
+        $hex = 'ffffff';
+    }
+
+    return [
+        'enabled' => setting('wm_enabled', '0') === '1',
+        'text' => trim(setting('wm_text', 'UTE PARTS')),
+        'position' => setting('wm_position', 'br'),
+        'opacity' => max(0, min(100, (int) setting('wm_opacity', '20'))),
+        'size' => max(8, min(120, (int) setting('wm_size', '28'))),
+        'color' => $hex,
+    ];
+}
+
+function watermarkFont(): ?string
+{
+    foreach ([
+        '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+        '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+        '/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf',
+    ] as $path) {
+        if (is_file($path)) {
+            return $path;
+        }
+    }
+
+    return null;
+}
+
+function watermarkPosition(string $position, int $w, int $h, int $tw, int $th, int $pad): array
+{
+    $x = match ($position) {
+        'tl', 'bl' => $pad,
+        'tr', 'br' => $w - $tw - $pad,
+        default => intdiv($w - $tw, 2),
+    };
+    $y = match ($position) {
+        'tl', 'tr' => $pad,
+        'bl', 'br' => $h - $th - $pad,
+        default => intdiv($h - $th, 2),
+    };
+
+    return [max(0, $x), max(0, $y)];
+}
+
+function applyWatermark(string $bytes): string
+{
+    $cfg = watermarkSettings();
+    if (! $cfg['enabled'] || $cfg['text'] === '') {
+        return $bytes;
+    }
+
+    $src = @imagecreatefromstring($bytes);
+    if (! $src) {
+        return $bytes;
+    }
+
+    $w = imagesx($src);
+    $h = imagesy($src);
+    $r = hexdec(substr($cfg['color'], 0, 2));
+    $g = hexdec(substr($cfg['color'], 2, 2));
+    $b = hexdec(substr($cfg['color'], 4, 2));
+    $alpha = (int) round(127 * (1 - $cfg['opacity'] / 100));
+    $color = imagecolorallocatealpha($src, $r, $g, $b, $alpha);
+    $font = watermarkFont();
+
+    $box = ($font !== null && function_exists('imagettftext'))
+        ? @imagettfbbox($cfg['size'], 0, $font, $cfg['text'])
+        : false;
+
+    if (is_array($box)) {
+        $tw = max(1, abs((int) $box[2] - (int) $box[0]));
+        $th = max(1, abs((int) $box[5] - (int) $box[3]));
+        $pad = max(4, intdiv($cfg['size'], 3));
+        [$x, $y] = watermarkPosition($cfg['position'], $w, $h, $tw, $th, $pad);
+        imagettftext($src, $cfg['size'], 0, $x, $y + $th, $color, $font, $cfg['text']);
+    } else {
+        // Fallback tanpa TrueType: font bawaan GD, ukuran 1..5.
+        $gdFont = max(1, min(5, intdiv($cfg['size'], 16)));
+        $tw = imagefontwidth($gdFont) * strlen($cfg['text']);
+        $th = imagefontheight($gdFont);
+        [$x, $y] = watermarkPosition($cfg['position'], $w, $h, $tw, $th, 6);
+        imagestring($src, $gdFont, $x, $y, $cfg['text'], $color);
+    }
+
+    ob_start();
+    $ok = @imagewebp($src, null, 82);
+    $out = ob_get_clean();
+    imagedestroy($src);
+
+    return ($ok && is_string($out) && $out !== '') ? $out : $bytes;
+}
+
 function sanitizeSku(string $sku): string
 {
     $sku = strtolower(trim($sku));
@@ -315,6 +411,7 @@ function storeUpload(string $sku, int $index, bool $thumb, string $bytes, string
         throw new RuntimeException('Isi file bukan gambar valid.');
     }
     $bytes = toWebP($bytes);
+    $bytes = applyWatermark($bytes);
 
     $name = fileName($sku, $index, $thumb);
     if (! is_dir(FILE_DIR)) {
@@ -527,6 +624,15 @@ if ($uri === '/' || $uri === '/panel') {
                     cf_purge_urls($purgeUrls);
                 }
                 echo '<card>Dihapus massal: '.$deleted.' file.</card>';
+            } elseif ($action === 'save_watermark' && $role === 'admin') {
+                set_setting('wm_enabled', ! empty($_POST['wm_enabled']) ? '1' : '0');
+                set_setting('wm_text', trim((string) ($_POST['wm_text'] ?? '')));
+                set_setting('wm_position', in_array($_POST['wm_position'] ?? '', ['tl', 'tr', 'bl', 'br', 'center'], true) ? (string) $_POST['wm_position'] : 'br');
+                set_setting('wm_opacity', (string) max(0, min(100, (int) ($_POST['wm_opacity'] ?? 20))));
+                set_setting('wm_size', (string) max(8, min(120, (int) ($_POST['wm_size'] ?? 28))));
+                set_setting('wm_color', (string) ($_POST['wm_color'] ?? '#ffffff'));
+                log_act((string) $user['username'], 'save-watermark');
+                echo '<card class="ok">Pengaturan watermark disimpan.</card>';
             } elseif ($action === 'save_cf' && $role === 'admin') {
                 set_setting('cf_zone_id', trim((string) ($_POST['cf_zone_id'] ?? '')));
                 set_setting('cf_api_token', trim((string) ($_POST['cf_api_token'] ?? '')));
@@ -630,6 +736,23 @@ if ($uri === '/' || $uri === '/panel') {
     if ($user['role'] === 'admin') {
         echo '<card><h3>Domain hotlink yang diizinkan</h3><form method="post"><input type="hidden" name="action" value="save_domains"><input name="domains" style="width:70%" value="'.htmlspecialchars(setting('allowed_domains', 'uteparts.id,www.uteparts.id,localhost,127.0.0.1')).'"><button>Simpan</button></form>';
         echo '<p style="font-size:12px">Pisahkan koma. Referer kosong (buka langsung) tetap diizinkan.</p></card>';
+
+        $wm = watermarkSettings();
+        echo '<card><h3>Watermark gambar</h3><form method="post" class="inline">';
+        echo '<input type="hidden" name="action" value="save_watermark">';
+        echo '<label><input type="checkbox" name="wm_enabled" value="1"'.($wm['enabled'] ? ' checked' : '').'> Aktif</label>';
+        echo 'Teks <input name="wm_text" style="width:180px" value="'.htmlspecialchars($wm['text']).'" placeholder="UTE PARTS">';
+        echo 'Posisi <select name="wm_position">';
+        foreach (['tl' => 'Kiri atas', 'tr' => 'Kanan atas', 'bl' => 'Kiri bawah', 'br' => 'Kanan bawah', 'center' => 'Tengah'] as $k => $label) {
+            echo '<option value="'.$k.'"'.($wm['position'] === $k ? ' selected' : '').'>'.$label.'</option>';
+        }
+        echo '</select>';
+        echo 'Opacity <input type="number" name="wm_opacity" min="0" max="100" style="width:70px" value="'.$wm['opacity'].'">%';
+        echo 'Ukuran <input type="number" name="wm_size" min="8" max="120" style="width:70px" value="'.$wm['size'].'">px';
+        echo 'Warna <input type="color" name="wm_color" value="#'.htmlspecialchars($wm['color']).'">';
+        echo '<button>Simpan Watermark</button></form>';
+        echo '<p class="muted">Berlaku untuk upload baru (full + thumbnail). File lama tidak diubah. Kosongkan teks untuk menonaktifkan efek.</p></card>';
+
         echo '<card><h3>Token mesin</h3><form method="post" class="inline"><input type="hidden" name="action" value="add_token"><input name="label" placeholder="cloud-vps"><button>Buat token</button></form>';
         if (! empty($_SESSION['revealed_token'])) {
             echo '<div class="ok">Token baru: <code class="token">'.htmlspecialchars((string) $_SESSION['revealed_token']).'</code></div>';

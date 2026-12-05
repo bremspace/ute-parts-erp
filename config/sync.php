@@ -34,5 +34,8 @@ return [
         'supplier',
         'akun_coa',
         'jenis_servis',
+        // PO dibuat di toko, harus ikut ke cloud agar bisa diterima via GRN.
+        'purchase_order',
+        'purchase_order_item',
     ],
 ];
