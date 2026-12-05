@@ -5,6 +5,7 @@ use App\Http\Controllers\InternalBackupController;
 use App\Http\Controllers\InternalMemberNotificationController;
 use App\Http\Controllers\InternalOtpController;
 use App\Http\Controllers\InternalWaController;
+use App\Http\Controllers\PublicWilayahController;
 use App\Modules\Akunting\Controllers\AkuntingController;
 use App\Modules\Crm\Controllers\CrmController;
 use App\Modules\Crm\Controllers\VoucherController;
@@ -328,6 +329,15 @@ Route::prefix('internal/sync')->middleware(['throttle:300,1'])->group(function (
         ->middleware('verify.sync');
     Route::get('/health', [SyncController::class, 'health'])
         ->middleware('verify.sync');
+});
+
+// Dropdown wilayah publik untuk registrasi member (dataset lokal, tanpa API eksternal).
+Route::prefix('wilayah')->middleware('throttle:60,1')->group(function () {
+    Route::get('/provinsi', [PublicWilayahController::class, 'provinsi']);
+    Route::get('/kabupaten', [PublicWilayahController::class, 'kabupaten']);
+    Route::get('/kecamatan', [PublicWilayahController::class, 'kecamatan']);
+    Route::get('/kode-pos', [PublicWilayahController::class, 'kodePos']);
+    Route::get('/terdekat', [PublicWilayahController::class, 'terdekat']);
 });
 
 // OTP registrasi konsumen: dikirim & diverifikasi di cloud (gateway WA cloud).

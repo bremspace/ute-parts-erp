@@ -15,6 +15,7 @@ use App\Modules\Crm\Livewire\CrmDashboard;
 use App\Modules\Crm\Livewire\LeadKanban;
 use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Services\KonfigurasiService;
+use App\Modules\Crm\Services\MemberPhotoService;
 use App\Modules\Crm\Services\PelangganService;
 use App\Modules\Dashboard\Livewire\DashboardIndex;
 use App\Modules\Hr\Livewire\AbsensiMobileScanPage;
@@ -543,7 +544,7 @@ Route::post('/daftar-pelanggan', function (Request $request) {
         $pending = session('customer_register_pending');
 
         if (is_array($pending) && ($pending['verified'] ?? false)) {
-            return redirect()->route('customer.register')->with('info', 'Nomor WhatsApp sudah terverifikasi. Silakan lengkapi data pendaftaran.');
+            return redirect()->route('customer.register', ['step' => 'data'])->with('info', 'Nomor WhatsApp sudah terverifikasi. Silakan lengkapi data pendaftaran.');
         }
 
         if (! is_array($pending) || empty($pending['expires_at']) || now()->gt($pending['expires_at'])) {
@@ -597,7 +598,7 @@ Route::post('/daftar-pelanggan', function (Request $request) {
         unset($pending['otp_hash']);
         session(['customer_register_pending' => $pending]);
 
-        return redirect()->route('customer.register')->with('info', 'Nomor WhatsApp terverifikasi. Lengkapi data pendaftaran Anda.');
+        return redirect()->route('customer.register', ['step' => 'data'])->with('info', 'Nomor WhatsApp terverifikasi. Lengkapi data pendaftaran Anda.');
     }
 
     // Kirim ulang OTP untuk sesi registrasi yang masih aktif.
@@ -657,10 +658,33 @@ Route::post('/daftar-pelanggan', function (Request $request) {
         }
 
         $request->validate([
-            'foto_identitas' => 'nullable|image|max:2048',
+            'nama' => 'required|string|max:255',
+            'alamat' => 'required|string',
+            'tempat_lahir' => 'required|string|max:100',
+            'tanggal_lahir' => 'required|date',
+            'email' => 'nullable|email',
+            'jenis_kelamin' => 'nullable|in:laki-laki,perempuan',
+            'jenis_identitas' => 'nullable|in:ktp,sim,paspor',
+            'no_identitas' => 'nullable|string|max:32',
+            'nama_toko' => 'nullable|string|max:255',
+            'provinsi' => 'required|string|max:100',
+            'kota' => 'required|string|max:100',
+            'kecamatan' => 'required|string|max:100',
+            'kode_pos' => 'nullable|string|max:10',
+            'latitude' => 'nullable|numeric|min:-90|max:90',
+            'longitude' => 'nullable|numeric|min:-180|max:180',
+            'foto_identitas' => 'nullable|image|max:10240',
+            'foto_selfie' => 'nullable|image|max:10240',
             'password' => 'required|string|min:8|confirmed',
             'konsent' => 'required|accepted',
         ], [
+            'nama.required' => 'Nama lengkap wajib diisi.',
+            'alamat.required' => 'Alamat lengkap wajib diisi.',
+            'provinsi.required' => 'Provinsi wajib dipilih.',
+            'kota.required' => 'Kota / kabupaten wajib dipilih.',
+            'kecamatan.required' => 'Kecamatan wajib dipilih.',
+            'tempat_lahir.required' => 'Tempat lahir wajib diisi.',
+            'tanggal_lahir.required' => 'Tanggal lahir wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
@@ -669,7 +693,9 @@ Route::post('/daftar-pelanggan', function (Request $request) {
         ]);
 
         $data = $request->only([
-            'nama', 'email', 'password', 'password_confirmation', 'alamat', 'tanggal_lahir', 'referral_kode', 'no_identitas',
+            'nama', 'nama_toko', 'email', 'password', 'password_confirmation', 'alamat', 'provinsi', 'kota', 'kecamatan',
+            'kode_pos', 'latitude', 'longitude', 'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin', 'jenis_identitas',
+            'no_identitas', 'referral_kode',
         ]);
         // Nomor berasal dari sesi terverifikasi — tidak bisa diubah lewat form.
         $data['telepon'] = $pending['telepon'];
@@ -695,25 +721,28 @@ Route::post('/daftar-pelanggan', function (Request $request) {
             ]);
         }
 
-        // Foto KTP disimpan hanya setelah lolos cek duplikat.
-        $fotoPath = $request->hasFile('foto_identitas')
-            ? $request->file('foto_identitas')->store('pelanggan/identitas', 'public')
-            : null;
-        $validated['foto_identitas'] = $fotoPath;
+        // Foto KTP/selfie disimpan privat di img.uteparts.id setelah lolos cek duplikat.
+        try {
+            $fotoService = app(MemberPhotoService::class);
+            if ($request->hasFile('foto_identitas')) {
+                $validated['foto_identitas'] = $fotoService->upload($request->file('foto_identitas'), 'member-ktp');
+            }
+            if ($request->hasFile('foto_selfie')) {
+                $validated['foto_selfie'] = $fotoService->upload($request->file('foto_selfie'), 'member-selfie');
+            }
+        } catch (Throwable $e) {
+            return back()->withInput($request->except(['password', 'password_confirmation']))->withErrors([
+                'foto_identitas' => 'Gagal mengunggah foto: '.$e->getMessage(),
+            ]);
+        }
 
         try {
             $pelanggan = $service->create($validated);
         } catch (ValidationException $e) {
-            if ($fotoPath) {
-                Storage::disk('public')->delete($fotoPath);
-            }
             session()->forget('customer_register_pending');
 
             return back()->withErrors($e->validator);
         } catch (Throwable $e) {
-            if ($fotoPath) {
-                Storage::disk('public')->delete($fotoPath);
-            }
             session()->forget('customer_register_pending');
 
             return back()->withInput($request->except(['password', 'password_confirmation']))->withErrors([
@@ -813,7 +842,7 @@ Route::post('/daftar-pelanggan', function (Request $request) {
         }
     }
 
-    return redirect()->route('customer.register')->with('info', 'Kode OTP telah dikirim ke WhatsApp Anda. Masukkan 6 digit kode untuk verifikasi.');
+    return redirect()->route('customer.register', ['step' => 'otp'])->with('info', 'Kode OTP telah dikirim ke WhatsApp Anda. Masukkan 6 digit kode untuk verifikasi.');
 })->middleware('throttle:10,1')->name('customer.register.post');
 
 Route::post('/logout-pelanggan', function () {
