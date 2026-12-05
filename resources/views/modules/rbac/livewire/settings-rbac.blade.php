@@ -5058,9 +5058,15 @@
                         </div>
 
                         <div class="mb-3 p-3 rounded-xl bg-white/[0.03] border border-white/5 space-y-2">
-                            <div>
-                                <p class="text-xs font-bold text-white">Tabel Master Dua Arah</p>
-                                <p class="text-[11px] text-ink-400 mt-0.5">Centang tabel yang boleh diubah di cabang/client lalu didorong ke cloud. Tidak dicentang = hanya cloud yang mengubah.</p>
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <p class="text-xs font-bold text-white">Tabel Master Dua Arah</p>
+                                    <p class="text-[11px] text-ink-400 mt-0.5">Daftar mencakup tabel master cloud dan backoffice lokal. Arah <span class="text-up-mint">Cloud → Lokal</span> selalu aktif. Centang untuk mengaktifkan <span class="text-up-accent">Lokal → Cloud</span>; tidak dicentang = hanya cloud yang mengubah.</p>
+                                </div>
+                                <div class="flex gap-2 shrink-0">
+                                    <button type="button" wire:click="pilihSemuaTabelSinkron" class="px-2.5 py-1.5 rounded-lg bg-up-primary/15 border border-up-primary/30 text-up-primary text-[10px] font-bold cursor-pointer">Pilih Semua</button>
+                                    <button type="button" wire:click="kosongkanTabelSinkron" class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-ink-300 text-[10px] cursor-pointer">Tidak Pilih Semua</button>
+                                </div>
                             </div>
                             <div class="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-1.5 max-h-52 overflow-y-auto pr-1">
                                 @foreach($syncMasterTables as $table => $label)
@@ -5068,10 +5074,11 @@
                                         <input type="checkbox" value="{{ $table }}" wire:model.live="integrasiForm.sync_bidirectional_tables" class="rounded border-white/20 text-up-primary focus:ring-0">
                                         <span class="truncate font-mono">{{ $label }}</span>
                                         <span class="text-[10px] text-ink-500 truncate">/ {{ $table }}</span>
+                                        <span class="ml-auto text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-ink-400 shrink-0">{{ $syncTableOrigins[$table] ?? '-' }}</span>
                                     </label>
                                 @endforeach
                             </div>
-                            <p class="text-[10px] text-ink-500">Konflik dijaga oleh timestamp LWW ketat dan antrean keluar yang masih tertunda.</p>
+                            <p class="text-[10px] text-ink-500">Konflik dijaga oleh timestamp LWW ketat dan antrean keluar yang masih tertunda. Simpan pengaturan setelah mengubah centangan.</p>
                         </div>
 
                         <div class="space-y-4">
