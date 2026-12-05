@@ -8,6 +8,7 @@ use App\Modules\Crm\Models\Pelanggan;
 use App\Modules\Crm\Models\TierMembership;
 use App\Modules\Crm\Models\VoucherCampaign;
 use App\Modules\Crm\Services\BroadcastService;
+use App\Modules\Crm\Services\IndonesiaRegionService;
 use App\Modules\Crm\Services\KonfigurasiService;
 use App\Modules\Crm\Services\MemberPhotoService;
 use App\Modules\Crm\Services\PelangganService;
@@ -230,6 +231,7 @@ class CrmDashboard extends Component
     public array $pelangganBaruForm = [
         'nama' => '', 'nama_toko' => '', 'kode_member' => '', 'telepon' => '', 'email' => '',
         'alamat' => '', 'provinsi' => '', 'kota' => '', 'kecamatan' => '', 'kode_pos' => '',
+        'provinsi_id' => '', 'kota_id' => '', 'kecamatan_id' => '',
         'latitude' => '', 'longitude' => '',
         'tempat_lahir' => '', 'tanggal_lahir' => '', 'jenis_kelamin' => '',
         'no_identitas' => '', 'jenis_identitas' => 'ktp',
@@ -247,6 +249,7 @@ class CrmDashboard extends Component
     public array $editPelangganForm = [
         'nama' => '', 'nama_toko' => '', 'kode_member' => '', 'telepon' => '', 'email' => '',
         'alamat' => '', 'provinsi' => '', 'kota' => '', 'kecamatan' => '', 'kode_pos' => '',
+        'provinsi_id' => '', 'kota_id' => '', 'kecamatan_id' => '',
         'latitude' => '', 'longitude' => '',
         'tempat_lahir' => '', 'tanggal_lahir' => '', 'jenis_kelamin' => '',
         'no_identitas' => '', 'jenis_identitas' => 'ktp',
@@ -288,6 +291,7 @@ class CrmDashboard extends Component
         }
 
         try {
+            $this->applyRegionNames('pelangganBaruForm');
             $this->validate([
                 'fotoKtpBaru' => 'nullable|image|max:10240',
                 'fotoSelfieBaru' => 'nullable|image|max:10240',
@@ -311,6 +315,7 @@ class CrmDashboard extends Component
             $this->pelangganBaruForm = [
                 'nama' => '', 'nama_toko' => '', 'kode_member' => '', 'telepon' => '', 'email' => '',
                 'alamat' => '', 'provinsi' => '', 'kota' => '', 'kecamatan' => '', 'kode_pos' => '',
+        'provinsi_id' => '', 'kota_id' => '', 'kecamatan_id' => '',
                 'latitude' => '', 'longitude' => '',
                 'tempat_lahir' => '', 'tanggal_lahir' => '', 'jenis_kelamin' => '',
                 'no_identitas' => '', 'jenis_identitas' => 'ktp',
@@ -362,6 +367,9 @@ class CrmDashboard extends Component
             'kota' => $p->kota ?? '',
             'kecamatan' => $p->kecamatan ?? '',
             'kode_pos' => $p->kode_pos ?? '',
+            'provinsi_id' => app(IndonesiaRegionService::class)->idByName($p->provinsi, 1),
+            'kota_id' => app(IndonesiaRegionService::class)->idByName($p->kota, 2),
+            'kecamatan_id' => app(IndonesiaRegionService::class)->idByName($p->kecamatan, 3),
             'latitude' => $p->latitude ?? '',
             'longitude' => $p->longitude ?? '',
             'tempat_lahir' => $p->tempat_lahir ?? '',
@@ -380,6 +388,28 @@ class CrmDashboard extends Component
         $this->fotoKtpEdit = null;
         $this->fotoSelfieEdit = null;
         $this->showEditPelangganModal = true;
+    }
+
+    public function regionChanged(string $form, string $level): void
+    {
+        $key = $form === 'edit' ? 'editPelangganForm' : 'pelangganBaruForm';
+        if ($level === 'provinsi') {
+            $this->{$key}['kota_id'] = '';
+            $this->{$key}['kecamatan_id'] = '';
+            $this->{$key}['kota'] = '';
+            $this->{$key}['kecamatan'] = '';
+        } elseif ($level === 'kota') {
+            $this->{$key}['kecamatan_id'] = '';
+            $this->{$key}['kecamatan'] = '';
+        }
+    }
+
+    private function applyRegionNames(string $key): void
+    {
+        $service = app(IndonesiaRegionService::class);
+        $this->{$key}['provinsi'] = $service->name($this->{$key}['provinsi_id'] ?? null) ?: '';
+        $this->{$key}['kota'] = $service->name($this->{$key}['kota_id'] ?? null) ?: '';
+        $this->{$key}['kecamatan'] = $service->name($this->{$key}['kecamatan_id'] ?? null) ?: '';
     }
 
     public function updatedEditPelangganFormTipeKonsumen($value): void
@@ -470,6 +500,7 @@ class CrmDashboard extends Component
             $this->editPelangganForm['status'] = 'aktif';
         }
 
+        $this->applyRegionNames('editPelangganForm');
         $this->validate([
             'editPelangganForm.nama' => 'required|string|max:255',
             'editPelangganForm.telepon' => 'required|string|max:20|unique:pelanggan,telepon,'.$this->editPelangganId,
@@ -1244,7 +1275,14 @@ class CrmDashboard extends Component
 
         $hasVoucherTable = Schema::hasTable('voucher_campaigns');
 
+        $region = app(IndonesiaRegionService::class);
+
         return view('modules.crm.livewire.crm-dashboard', [
+            'regionProvinces' => $region->provinces(),
+            'regionRegenciesBaru' => $region->regencies($this->pelangganBaruForm['provinsi_id'] ?? null),
+            'regionDistrictsBaru' => $region->districts($this->pelangganBaruForm['kota_id'] ?? null),
+            'regionRegenciesEdit' => $region->regencies($this->editPelangganForm['provinsi_id'] ?? null),
+            'regionDistrictsEdit' => $region->districts($this->editPelangganForm['kota_id'] ?? null),
             'tiers' => $this->tiers,
             'customers' => $this->customers,
             'selectedCustomer' => $this->selectedCustomer,
