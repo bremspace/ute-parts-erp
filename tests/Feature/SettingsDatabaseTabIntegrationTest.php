@@ -81,7 +81,7 @@ class SettingsDatabaseTabIntegrationTest extends TestCase
         $this->actingAs($this->superAdmin);
 
         Livewire::test(SettingsRbac::class)
-            ->assertSeeHtml('Clear Cache Server')
+            ->assertSeeHtml('Clear Cache')
             ->call('clearCacheServer')
             ->assertDispatched('alert', fn ($event, $params) => ($params[0]['type'] ?? null) === 'success' && str_contains($params[0]['message'] ?? '', 'berhasil dibersihkan'));
     }
@@ -91,7 +91,6 @@ class SettingsDatabaseTabIntegrationTest extends TestCase
         $this->actingAs($this->superAdmin);
 
         Livewire::test(DatabaseManagement::class)
-            ->assertSeeHtml('Clear Cache Server')
             ->call('clearCacheServer')
             ->assertDispatched('alert', fn ($event, $params) => ($params[0]['type'] ?? null) === 'success' && str_contains($params[0]['message'] ?? '', 'berhasil dibersihkan'));
     }

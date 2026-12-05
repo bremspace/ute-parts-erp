@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Modules\Crm\Models\Pelanggan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Modules\Crm\Models\Pelanggan;
 
 class CustomerPasswordReset extends Model
 {

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Modules\Wms\Models\Produk;
+use App\Modules\Wms\Models\Rak;
 use App\Modules\Wms\Models\Supplier;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -69,7 +70,7 @@ class CatatBarang extends Model
 
     public function rak(): BelongsTo
     {
-        return $this->belongsTo(\App\Modules\Wms\Models\Rak::class);
+        return $this->belongsTo(Rak::class);
     }
 
     public function user(): BelongsTo

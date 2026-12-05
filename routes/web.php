@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\CustomerPasswordResetController;
 use App\Http\Controllers\GitDeployWebhookController;
+use App\Models\CatatBarangHeader;
 use App\Models\User;
 use App\Modules\Akunting\Controllers\AkuntingController;
 use App\Modules\Akunting\Livewire\AkuntingDashboard;
@@ -1317,7 +1318,7 @@ Route::prefix('app')->middleware(['auth', 'setup.completed', 'cabang.selected'])
 
     // Halaman cetak mandiri untuk Export PDF (hindari area modal dark mode)
     Route::get('/catat-barang/cetak', function (Request $request) {
-        $header = App\Models\CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))
+        $header = CatatBarangHeader::when(session('cabang_id'), fn ($q) => $q->where('cabang_id', session('cabang_id')))
             ->findOrFail($request->query('id'));
         $kolom = array_values(array_filter(
             explode(',', (string) $request->query('kolom', '')),

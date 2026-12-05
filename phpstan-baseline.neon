@@ -193,6 +193,48 @@ parameters:
 			path: app/Console/Commands/WmsClassifyAbcCommand.php
 
 		-
+			message: '#^Method App\\Http\\Controllers\\CustomerPasswordResetController\:\:resendOtp\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/CustomerPasswordResetController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CustomerPasswordResetController\:\:resetPassword\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/CustomerPasswordResetController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CustomerPasswordResetController\:\:sendOtp\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/CustomerPasswordResetController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CustomerPasswordResetController\:\:showRequest\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/CustomerPasswordResetController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CustomerPasswordResetController\:\:showResetForm\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/CustomerPasswordResetController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CustomerPasswordResetController\:\:verifyOtp\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/CustomerPasswordResetController.php
+
+		-
+			message: '#^Offset ''ok'' on array\{ok\: bool, provider\: string, error\: string\|null, chat_id\: string\|null, retryable\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Http/Controllers/CustomerPasswordResetController.php
+
+		-
 			message: '#^Offset 0 on array\{''git'', ''pull'', ''\-\-no\-rebase'', ''origin'', non\-falsy\-string\}\|array\{non\-falsy\-string, ''artisan'', ''migrate'', ''\-\-force''\}\|array\{non\-falsy\-string, ''artisan'', ''optimize\:clear''\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -843,7 +885,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Modules/Akunting/Services/ExportLaporanService.php
 
 		-
@@ -1219,6 +1261,18 @@ parameters:
 			path: app/Modules/Crm/Livewire/CrmDashboard.php
 
 		-
+			message: '#^Access to an undefined property App\\Modules\\Crm\\Models\\Pelanggan\:\:\$kode_member\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/Crm/Livewire/CrmDashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\Crm\\Models\\Pelanggan\:\:\$kota\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/Crm/Livewire/CrmDashboard.php
+
+		-
 			message: '#^Comparison operation "\>" between int\<1, max\> and 0 is always true\.$#'
 			identifier: greater.alwaysTrue
 			count: 1
@@ -1285,10 +1339,52 @@ parameters:
 			path: app/Modules/Crm/Livewire/CrmDashboard.php
 
 		-
+			message: '#^Property App\\Modules\\Crm\\Livewire\\CrmDashboard\:\:\$fotoKtpBaru has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Modules/Crm/Livewire/CrmDashboard.php
+
+		-
+			message: '#^Property App\\Modules\\Crm\\Livewire\\CrmDashboard\:\:\$fotoKtpEdit has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Modules/Crm/Livewire/CrmDashboard.php
+
+		-
+			message: '#^Property App\\Modules\\Crm\\Livewire\\CrmDashboard\:\:\$fotoSelfieBaru has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Modules/Crm/Livewire/CrmDashboard.php
+
+		-
+			message: '#^Property App\\Modules\\Crm\\Livewire\\CrmDashboard\:\:\$fotoSelfieEdit has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Modules/Crm/Livewire/CrmDashboard.php
+
+		-
 			message: '#^Property App\\Modules\\Crm\\Livewire\\CrmDashboard\:\:\$queryString has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
 			path: app/Modules/Crm/Livewire/CrmDashboard.php
+
+		-
+			message: '#^Method App\\Modules\\Crm\\Livewire\\KontakPage\:\:grupQuery\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Modules/Crm/Livewire/KontakPage.php
+
+		-
+			message: '#^Method App\\Modules\\Crm\\Livewire\\KontakPage\:\:query\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Modules/Crm/Livewire/KontakPage.php
+
+		-
+			message: '#^Method App\\Modules\\Crm\\Livewire\\KontakPage\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Modules/Crm/Livewire/KontakPage.php
 
 		-
 			message: '#^Access to an undefined property App\\Modules\\Crm\\Livewire\\LeadKanban\:\:\$kanbanData\.$#'
@@ -1557,7 +1653,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
 			identifier: property.notFound
-			count: 6
+			count: 4
 			path: app/Modules/Dashboard/Livewire/DashboardIndex.php
 
 		-
@@ -1615,12 +1711,6 @@ parameters:
 			path: app/Modules/Dashboard/Livewire/DashboardIndex.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Modules\\Pos\\Models\\Transaksi\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Modules/Dashboard/Livewire/DashboardIndex.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Modules\\Wms\\Models\\Grn\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
 			count: 1
@@ -1640,12 +1730,6 @@ parameters:
 
 		-
 			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Modules\\Pos\\Models\\ReturnPenjualan\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: app/Modules/Dashboard/Livewire/DashboardIndex.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Modules\\Pos\\Models\\Transaksi\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: method.unresolvableReturnType
 			count: 1
 			path: app/Modules/Dashboard/Livewire/DashboardIndex.php
@@ -2065,18 +2149,6 @@ parameters:
 			path: app/Modules/Marketplace/Controllers/PaymentController.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\Wms\\Models\\StokItem\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Marketplace/Controllers/ShippingController.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Wms\\Models\\StokItem\:\:\$total\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Marketplace/Controllers/ShippingController.php
-
-		-
 			message: '#^Method App\\Modules\\Marketplace\\Controllers\\ShippingController\:\:createShipment\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -2461,6 +2533,12 @@ parameters:
 			path: app/Modules/Marketplace/Livewire/WebKonsumenSettings.php
 
 		-
+			message: '#^Offset ''member_id_prefix'' on array\{store_logo_url\: mixed, store_phone\: string, store_address\: string, member_id_prefix\: non\-falsy\-string, store_identity_position\: mixed, topbar_active\: mixed, topbar_text\: mixed, topbar_url\: mixed, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Modules/Marketplace/Livewire/WebKonsumenSettings.php
+
+		-
 			message: '#^Property App\\Modules\\Marketplace\\Livewire\\WebKonsumenSettings\:\:\$uploadAppFavicon has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
@@ -2839,12 +2917,6 @@ parameters:
 			path: app/Modules/Omnichannel/Livewire/OmnichannelCommandCenter.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Omnichannel/Livewire/OmnichannelCommandCenter.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$items\.$#'
 			identifier: property.notFound
 			count: 1
@@ -2979,7 +3051,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Modules/Omnichannel/Services/ChannelSyncService.php
 
 		-
@@ -3211,12 +3283,6 @@ parameters:
 			path: app/Modules/Pos/Jobs/PrintThermalJob.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Pos/Jobs/PrintThermalJob.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$no_tiket\.$#'
 			identifier: property.notFound
 			count: 1
@@ -3277,12 +3343,6 @@ parameters:
 			path: app/Modules/Pos/Livewire/PesananOnlineIndex.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Pos/Livewire/PesananOnlineIndex.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ongkir\.$#'
 			identifier: property.notFound
 			count: 1
@@ -3323,18 +3383,6 @@ parameters:
 			identifier: missingType.property
 			count: 1
 			path: app/Modules/Pos/Livewire/PesananOnlineIndex.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Pos/Livewire/PosKasir.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Pos/Livewire/PosKasir.php
 
 		-
 			message: '#^Access to an undefined property App\\Modules\\Pos\\Livewire\\PosKasir\:\:\$customer\.$#'
@@ -3457,24 +3505,6 @@ parameters:
 			path: app/Modules/Pos/Livewire/PosKasir.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$faktor_konversi\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Modules/Pos/Livewire/PosKasir.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$harga_jual\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Pos/Livewire/PosKasir.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_satuan_jual\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Pos/Livewire/PosKasir.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$jatuh_tempo\.$#'
 			identifier: property.notFound
 			count: 1
@@ -3487,21 +3517,9 @@ parameters:
 			path: app/Modules/Pos/Livewire/PosKasir.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Modules/Pos/Livewire/PosKasir.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ongkir\.$#'
 			identifier: property.notFound
 			count: 2
-			path: app/Modules/Pos/Livewire/PosKasir.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$satuan_kode\.$#'
-			identifier: property.notFound
-			count: 4
 			path: app/Modules/Pos/Livewire/PosKasir.php
 
 		-
@@ -3957,7 +3975,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
 			identifier: property.notFound
-			count: 7
+			count: 6
 			path: app/Modules/Pos/Livewire/RiwayatTransaksiIndex.php
 
 		-
@@ -4169,12 +4187,6 @@ parameters:
 			identifier: property.onlyWritten
 			count: 1
 			path: app/Modules/Pos/Services/KasSesiState.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/Pos/Services/PembayaranPesananOnlineService.php
 
 		-
 			message: '#^Offset ''metode_bayar'' on array\{cabang_id\: int, kasir_id\?\: int\|null, pelanggan_id\?\: int\|null, gudang_id\?\: int\|null, sumber\?\: string, subtotal\: float, diskon_persen\?\: float, diskon_nominal\?\: float, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
@@ -4515,7 +4527,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
 			identifier: property.notFound
-			count: 7
+			count: 6
 			path: app/Modules/Rbac/Livewire/RiwayatAktivitas.php
 
 		-
@@ -4576,12 +4588,6 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\User\:\:\$karyawan\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Modules/Rbac/Livewire/SettingsRbac.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 3
 			path: app/Modules/Rbac/Livewire/SettingsRbac.php
 
 		-
@@ -4955,12 +4961,6 @@ parameters:
 			identifier: argument.templateType
 			count: 2
 			path: app/Modules/Rbac/Livewire/SettingsRbac.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Modules/Rbac/Livewire/SetupWizard.php
 
 		-
 			message: '#^Call to function method_exists\(\) with App\\Models\\User and ''syncRoles'' will always evaluate to true\.$#'
@@ -5385,7 +5385,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 1
 			path: app/Modules/Reseller/Models/Komisi.php
 
 		-
@@ -5433,7 +5433,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: app/Modules/Reseller/Services/KomisiService.php
 
 		-
@@ -5659,12 +5659,6 @@ parameters:
 			path: app/Modules/Servis/Services/ServisService.php
 
 		-
-			message: '#^Caught class App\\Modules\\Sync\\Livewire\\DecryptException not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Modules/Sync/Livewire/ClientBootstrap.php
-
-		-
 			message: '#^Method App\\Modules\\Sync\\Livewire\\ClientBootstrap\:\:render\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -5677,10 +5671,34 @@ parameters:
 			path: app/Modules/Sync/Livewire/SyncDashboard.php
 
 		-
+			message: '#^Access to an undefined property App\\Modules\\Crm\\Models\\Pelanggan\:\:\$kode_member\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/Sync/Observers/PelangganSyncObserver.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\Crm\\Models\\Pelanggan\:\:\$kota\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/Sync/Observers/PelangganSyncObserver.php
+
+		-
 			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: app/Modules/Sync/Observers/UserSyncObserver.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\Crm\\Models\\Pelanggan\:\:\$kode_member\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/Sync/Services/HybridSyncProcessorService.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\Crm\\Models\\Pelanggan\:\:\$kota\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/Sync/Services/HybridSyncProcessorService.php
 
 		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
@@ -6243,18 +6261,12 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: app/Modules/Wms/Exports/AtributProdukExport.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Exports/AtributProdukExport.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Modules\\Wms\\Models\\KualitasProduk\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
 			count: 1
 			path: app/Modules/Wms/Exports/AtributProdukExport.php
 
@@ -6273,12 +6285,6 @@ parameters:
 		-
 			message: '#^Return type of call to function collect contains unresolvable type\.$#'
 			identifier: function.unresolvableReturnType
-			count: 1
-			path: app/Modules/Wms/Exports/AtributProdukExport.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Modules\\Wms\\Models\\KualitasProduk\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
 			count: 1
 			path: app/Modules/Wms/Exports/AtributProdukExport.php
 
@@ -6305,30 +6311,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Modules/Wms/Exports/BulkFotoSkippedExport.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Exports/ImportProdukTemplateExport.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Exports/ImportProdukTemplateExport.php
-
-		-
-			message: '#^Parameter \#1 \$value of function collect contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Modules/Wms/Exports/ImportProdukTemplateExport.php
-
-		-
-			message: '#^Return type of call to function collect contains unresolvable type\.$#'
-			identifier: function.unresolvableReturnType
-			count: 1
-			path: app/Modules/Wms/Exports/ImportProdukTemplateExport.php
 
 		-
 			message: '#^Offset ''filename'' on array\{temp_path\: string, filename\: string, sku\: string, produk_id\: int, produk_nama\: string, is_primary\?\: bool\} on left side of \?\? always exists and is not nullable\.$#'
@@ -6389,6 +6371,72 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Modules/Wms/Jobs/ImportFotoMasalJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/Wms/Livewire/CatatBarangPage.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/Wms/Livewire/CatatBarangPage.php
+
+		-
+			message: '#^Method App\\Modules\\Wms\\Livewire\\CatatBarangPage\:\:bukaPdf\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Modules/Wms/Livewire/CatatBarangPage.php
+
+		-
+			message: '#^Method App\\Modules\\Wms\\Livewire\\CatatBarangPage\:\:exportExcel\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Modules/Wms/Livewire/CatatBarangPage.php
+
+		-
+			message: '#^Method App\\Modules\\Wms\\Livewire\\CatatBarangPage\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Modules/Wms/Livewire/CatatBarangPage.php
+
+		-
+			message: '#^Offset ''found'' on array\{found\: bool, type\: string\|null, produk\: App\\Modules\\Wms\\Models\\Produk\|null, variant\: App\\Modules\\Wms\\Models\\SkuVariant\|null, satuan_konversi\: App\\Modules\\Wms\\Models\\ProdukSatuanKonversi\|null, satuan_kode\: string\|null, search_term\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Modules/Wms/Livewire/CatatBarangPage.php
+
+		-
+			message: '#^Parameter \#1 \$d of static method App\\Modules\\Wms\\Livewire\\CatatBarangPage\:\:exportRow\(\) expects App\\Models\\CatatBarang, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Modules/Wms/Livewire/CatatBarangPage.php
+
+		-
+			message: '#^Parameter \#1 \$detail of method App\\Modules\\Wms\\Livewire\\CatatBarangPage\:\:pecahBaris\(\) expects App\\Models\\CatatBarang, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Modules/Wms/Livewire/CatatBarangPage.php
+
+		-
+			message: '#^Property App\\Modules\\Wms\\Livewire\\CatatBarangPage\:\:\$hasil on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 6
+			path: app/Modules/Wms/Livewire/CatatBarangPage.php
+
+		-
+			message: '#^Unable to resolve the template type TGroupKey in call to method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:groupBy\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Modules/Wms/Livewire/CatatBarangPage.php
+
+		-
+			message: '#^Unable to resolve the template type TGroupKey in call to method Illuminate\\Support\\Collection\<int,array\>\:\:groupBy\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Modules/Wms/Livewire/CatatBarangPage.php
 
 		-
 			message: '#^Access to an undefined property App\\Modules\\Wms\\Livewire\\CycleCountPage\:\:\$brands\.$#'
@@ -6478,12 +6526,6 @@ parameters:
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$harga_beli\.$#'
 			identifier: property.notFound
 			count: 2
-			path: app/Modules/Wms/Livewire/GrnTab.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
 			path: app/Modules/Wms/Livewire/GrnTab.php
 
 		-
@@ -6581,12 +6623,6 @@ parameters:
 			identifier: missingType.property
 			count: 1
 			path: app/Modules/Wms/Livewire/HistoriPengadaanTab.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 9
-			path: app/Modules/Wms/Livewire/ImportExportPage.php
 
 		-
 			message: '#^Method App\\Modules\\Wms\\Livewire\\ImportExportPage\:\:downloadTemplateAtribut\(\) has no return type specified\.$#'
@@ -6808,12 +6844,6 @@ parameters:
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$cabang_id\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Modules/Wms/Livewire/PoTab.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$satuan_kode\.$#'
-			identifier: property.notFound
-			count: 3
 			path: app/Modules/Wms/Livewire/PoTab.php
 
 		-
@@ -7129,12 +7159,6 @@ parameters:
 			path: app/Modules/Wms/Livewire/ProductSearchModal.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
 			message: '#^Access to an undefined property App\\Modules\\Wms\\Livewire\\ProdukTab\:\:\$activeFilterCount\.$#'
 			identifier: property.notFound
 			count: 1
@@ -7177,49 +7201,13 @@ parameters:
 			path: app/Modules/Wms/Livewire/ProdukTab.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$faktor_konversi\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$harga\.$#'
 			identifier: property.notFound
 			count: 2
 			path: app/Modules/Wms/Livewire/ProdukTab.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$harga_beli\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$harga_jual\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_reseller\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_satuan_beli\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_satuan_jual\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Modules/Wms/Livewire/ProdukTab.php
@@ -7243,12 +7231,6 @@ parameters:
 			path: app/Modules/Wms/Livewire/ProdukTab.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pengali\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$persen_diskon\.$#'
 			identifier: property.notFound
 			count: 4
@@ -7257,23 +7239,11 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$produk_id\.$#'
 			identifier: property.notFound
-			count: 2
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$rak\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$satuan_asal\.$#'
-			identifier: property.notFound
 			count: 1
 			path: app/Modules/Wms/Livewire/ProdukTab.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$satuan_kode\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$rak\.$#'
 			identifier: property.notFound
 			count: 2
 			path: app/Modules/Wms/Livewire/ProdukTab.php
@@ -7759,12 +7729,6 @@ parameters:
 			path: app/Modules/Wms/Livewire/ProdukTab.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
 			message: '#^Property App\\Modules\\Wms\\Livewire\\ProdukTab\:\:\$editFotoKameraUpload has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
@@ -7791,12 +7755,6 @@ parameters:
 		-
 			message: '#^Property App\\Modules\\Wms\\Livewire\\ProdukTab\:\:\$importFile has no type specified\.$#'
 			identifier: missingType.property
-			count: 1
-			path: app/Modules/Wms/Livewire/ProdukTab.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
 			count: 1
 			path: app/Modules/Wms/Livewire/ProdukTab.php
 
@@ -7901,12 +7859,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Modules/Wms/Livewire/ReturnPembelianTab.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/Wms/Livewire/StokTab.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$cabang_id\.$#'
@@ -8125,12 +8077,6 @@ parameters:
 			path: app/Modules/Wms/Models/CycleCountSchedule.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Models/Gudang.php
-
-		-
 			message: '#^Access to an undefined property App\\Modules\\Wms\\Models\\KategoriProduk\:\:\$is_default\.$#'
 			identifier: property.notFound
 			count: 1
@@ -8158,54 +8104,6 @@ parameters:
 			message: '#^Access to an undefined property App\\Modules\\Wms\\Models\\Produk\:\:\$barcode_alt\.$#'
 			identifier: property.notFound
 			count: 2
-			path: app/Modules/Wms/Models/Produk.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$barcode\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Models/Produk.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$faktor_konversi\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Modules/Wms/Models/Produk.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$harga_beli\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Models/Produk.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$harga_jual\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Models/Produk.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Models/Produk.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pengali\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/Wms/Models/Produk.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$satuan_asal\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Modules/Wms/Models/Produk.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$satuan_kode\.$#'
-			identifier: property.notFound
-			count: 3
 			path: app/Modules/Wms/Models/Produk.php
 
 		-
@@ -8389,18 +8287,6 @@ parameters:
 			path: app/Modules/Wms/Services/CycleCountService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Services/ExportMasterProdukService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$barcode\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/Wms/Services/ExportMasterProdukService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$gudang_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -8413,31 +8299,13 @@ parameters:
 			path: app/Modules/Wms/Services/ExportMasterProdukService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$harga_jual\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Services/ExportMasterProdukService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
 			identifier: property.notFound
 			count: 3
 			path: app/Modules/Wms/Services/ExportMasterProdukService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pengali\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Services/ExportMasterProdukService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$rak_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Services/ExportMasterProdukService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$satuan_kode\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Modules/Wms/Services/ExportMasterProdukService.php
@@ -8515,60 +8383,6 @@ parameters:
 			path: app/Modules/Wms/Services/ImportAtributService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 8
-			path: app/Modules/Wms/Services/ImportProdukService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$brand_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Services/ImportProdukService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$harga_beli\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Services/ImportProdukService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$harga_jual_retail\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Services/ImportProdukService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 8
-			path: app/Modules/Wms/Services/ImportProdukService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nama\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Wms/Services/ImportProdukService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$satuan\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Services/ImportProdukService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:syncBarcodes\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Modules/Wms/Services/ImportProdukService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:tipeHps\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Modules/Wms/Services/ImportProdukService.php
-
-		-
 			message: '#^Call to function is_array\(\) with array\{merk\: string, model\: string\} will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -8595,12 +8409,6 @@ parameters:
 		-
 			message: '#^Offset ''model'' on array\{merk\: string, model\: string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/Wms/Services/ImportProdukService.php
-
-		-
-			message: '#^Parameter \#1 \$produk of method App\\Modules\\Wms\\Services\\ImportProdukService\:\:simpanKonversiSatuan\(\) expects App\\Modules\\Wms\\Models\\Produk, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Modules/Wms/Services/ImportProdukService.php
 
@@ -8633,12 +8441,6 @@ parameters:
 			identifier: nullCoalesce.variable
 			count: 1
 			path: app/Modules/Wms/Services/ImportProdukService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 7
-			path: app/Modules/Wms/Services/ImportSidRetailService.php
 
 		-
 			message: '#^Offset ''nomor_baris'' on array\{nomor_baris\: int\<2, max\>, data\: mixed\} on left side of \?\? always exists and is not nullable\.$#'
@@ -8693,12 +8495,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Modules/Wms/Services/ProductImageService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\|App\\Modules\\Crm\\Models\\Pelanggan\:\:\$cabang_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Wms/Services/ProdukService.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between array and null will always evaluate to true\.$#'
@@ -8823,13 +8619,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: app/Modules/Wms/Services/ScanResolverService.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$satuan\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Modules/Wms/Services/ScanResolverService.php
 
 		-
@@ -8846,12 +8642,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Modules\\Wms\\Services\\ScanResolverService\:\:resolveProduct\(\) should return array\{found\: bool, type\: string\|null, produk\: App\\Modules\\Wms\\Models\\Produk\|null, variant\: App\\Modules\\Wms\\Models\\SkuVariant\|null, satuan_konversi\: App\\Modules\\Wms\\Models\\ProdukSatuanKonversi\|null, satuan_kode\: string\|null, search_term\: string\} but returns array\{found\: true, type\: ''satuan_konversi'', produk\: Illuminate\\Database\\Eloquent\\Model, variant\: null, satuan_konversi\: App\\Modules\\Wms\\Models\\ProdukSatuanKonversi, satuan_kode\: string, search_term\: non\-empty\-string\}\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Wms/Services/ScanResolverService.php
-
-		-
-			message: '#^Method App\\Modules\\Wms\\Services\\ScanResolverService\:\:resolveProduct\(\) should return array\{found\: bool, type\: string\|null, produk\: App\\Modules\\Wms\\Models\\Produk\|null, variant\: App\\Modules\\Wms\\Models\\SkuVariant\|null, satuan_konversi\: App\\Modules\\Wms\\Models\\ProdukSatuanKonversi\|null, satuan_kode\: string\|null, search_term\: string\} but returns array\{found\: true, type\: ''variant'', produk\: Illuminate\\Database\\Eloquent\\Model, variant\: App\\Modules\\Wms\\Models\\SkuVariant, satuan_konversi\: null, satuan_kode\: mixed, search_term\: non\-empty\-string\}\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Modules/Wms/Services/ScanResolverService.php

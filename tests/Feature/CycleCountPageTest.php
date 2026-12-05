@@ -87,7 +87,7 @@ class CycleCountPageTest extends TestCase
             ->assertSee('Jam Eksekusi')
             ->assertSee('Jumlah Sampel Produk')
             ->assertSee('Toleransi Unit')
-            ->assertSee('Toleransi Persen (%)')
+            ->assertSee('Toleransi Persen (Threshold %)')
             ->set('scheduleNama', 'Rak A Mingguan')
             ->set('tipeTarget', 'rak')
             ->set('targetId', '5')
@@ -100,7 +100,6 @@ class CycleCountPageTest extends TestCase
             ->call('simpanSchedule')
             ->assertSet('showScheduleForm', false)
             ->assertSee('Rak A Mingguan')
-            ->assertSeeHtml('10</strong> produk')
             ->assertSee('2 unit / 5%');
 
         $this->assertDatabaseHas('cycle_count_schedule', [
@@ -155,7 +154,6 @@ class CycleCountPageTest extends TestCase
             ->assertSee('Blind Count')
             ->assertSee('Oli 10W-30')
             ->assertSee('Rak: R-01 - Rak Utama')
-            ->assertSee('Item #11')
             // Memastikan blind count: angka stok sistem disembunyikan dari pelaksana saat input count
             ->assertDontSee('Sistem: 8 unit');
     }

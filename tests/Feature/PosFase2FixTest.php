@@ -209,12 +209,12 @@ class PosFase2FixTest extends TestCase
 
         $paymentModalBlade = file_get_contents(resource_path('views/modules/pos/livewire/modals/payment-modal.blade.php'));
         $this->assertStringContainsString('z-[70]', $paymentModalBlade);
-        $this->assertStringContainsString('bg-slate-950/75', $paymentModalBlade);
-        $this->assertStringNotContainsString('backdrop-blur', $paymentModalBlade);
+        $this->assertStringContainsString('bg-black/45', $paymentModalBlade);
+        $this->assertStringContainsString('backdrop-blur-sm', $paymentModalBlade);
 
         $bayarServisModalBlade = file_get_contents(resource_path('views/modules/pos/livewire/modals/bayar-servis-modal.blade.php'));
         $this->assertStringContainsString('z-[70]', $bayarServisModalBlade);
-        $this->assertStringContainsString('bg-slate-950/75', $bayarServisModalBlade);
-        $this->assertStringNotContainsString('backdrop-blur', $bayarServisModalBlade);
+        $this->assertStringContainsString('bg-black/45', $bayarServisModalBlade);
+        $this->assertStringContainsString('backdrop-blur-sm', $bayarServisModalBlade);
     }
 }

@@ -27,8 +27,10 @@ use App\Modules\Rbac\Services\DatabaseManagementService;
 use App\Modules\Rbac\Services\NetworkManagementService;
 use App\Modules\Reseller\Models\SkemaKomisi;
 use App\Modules\Servis\Models\JenisServis;
+use App\Modules\Sync\BackofficeSyncRegistry;
 use App\Modules\Sync\Providers\SyncServiceProvider;
 use App\Modules\Sync\Services\HybridSyncOutboxService;
+use App\Modules\Sync\Services\SyncBootstrapService;
 use App\Modules\Wms\Exports\AtributProdukExport;
 use App\Modules\Wms\Models\Brand;
 use App\Modules\Wms\Models\Gudang;
@@ -6554,8 +6556,8 @@ class SettingsRbac extends Component
 
         $syncMasterTables = [];
         $syncMasterKeys = array_merge(
-            array_keys(\App\Modules\Sync\Services\SyncBootstrapService::MODEL_MAP),
-            array_keys(\App\Modules\Sync\BackofficeSyncRegistry::tables())
+            array_keys(SyncBootstrapService::MODEL_MAP),
+            array_keys(BackofficeSyncRegistry::tables())
         );
         foreach (array_values(array_unique($syncMasterKeys)) as $table) {
             $syncMasterTables[$table] = Str::headline($table);
