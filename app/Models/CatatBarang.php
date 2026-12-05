@@ -16,6 +16,8 @@ class CatatBarang extends Model
         'user_id',
         'produk_id',
         'supplier_id',
+        'rak_id',
+        'tujuan',
         'barcode',
         'nama_barang',
         'jumlah',
@@ -34,6 +36,11 @@ class CatatBarang extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function rak(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Wms\Models\Rak::class);
     }
 
     public function user(): BelongsTo
