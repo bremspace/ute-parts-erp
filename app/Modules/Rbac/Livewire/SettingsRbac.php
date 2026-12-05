@@ -27,8 +27,10 @@ use App\Modules\Rbac\Services\DatabaseManagementService;
 use App\Modules\Rbac\Services\NetworkManagementService;
 use App\Modules\Reseller\Models\SkemaKomisi;
 use App\Modules\Servis\Models\JenisServis;
+use App\Modules\Sync\BackofficeSyncRegistry;
 use App\Modules\Sync\Providers\SyncServiceProvider;
 use App\Modules\Sync\Services\HybridSyncOutboxService;
+use App\Modules\Sync\Services\SyncBootstrapService;
 use App\Modules\Wms\Exports\AtributProdukExport;
 use App\Modules\Wms\Models\Brand;
 use App\Modules\Wms\Models\Gudang;
@@ -6412,6 +6414,22 @@ class SettingsRbac extends Component
         ]);
     }
 
+    /** Centang semua tabel master dua arah (cloud + lokal). */
+    public function pilihSemuaTabelSinkron(): void
+    {
+        $tables = array_values(array_unique(array_merge(
+            array_keys(SyncBootstrapService::MODEL_MAP),
+            array_keys(BackofficeSyncRegistry::tables())
+        )));
+        $this->integrasiForm['sync_bidirectional_tables'] = $tables;
+    }
+
+    /** Hapus semua centangan: tidak ada tabel yang diubah dari lokal. */
+    public function kosongkanTabelSinkron(): void
+    {
+        $this->integrasiForm['sync_bidirectional_tables'] = [];
+    }
+
     public function render()
     {
         $activeTab = $this->activeTab;
@@ -6553,14 +6571,23 @@ class SettingsRbac extends Component
         $qrisLast = ($activeTab === 'qris') ? Cache::get('qris_last_webhook_received') : null;
 
         $syncMasterTables = [];
-        $syncMasterKeys = array_merge(
-            array_keys(\App\Modules\Sync\Services\SyncBootstrapService::MODEL_MAP),
-            array_keys(\App\Modules\Sync\BackofficeSyncRegistry::tables())
-        );
+        $syncTableOrigins = [];
+        $cloudMasterTables = array_keys(SyncBootstrapService::MODEL_MAP);
+        $localMasterTables = array_keys(BackofficeSyncRegistry::tables());
+        $syncMasterKeys = array_merge($cloudMasterTables, $localMasterTables);
         foreach (array_values(array_unique($syncMasterKeys)) as $table) {
             $syncMasterTables[$table] = Str::headline($table);
+            $origin = [];
+            if (in_array($table, $cloudMasterTables, true)) {
+                $origin[] = 'Cloud';
+            }
+            if (in_array($table, $localMasterTables, true)) {
+                $origin[] = 'Lokal';
+            }
+            $syncTableOrigins[$table] = implode(' + ', $origin);
         }
         ksort($syncMasterTables);
+        ksort($syncTableOrigins);
 
         return view('modules.rbac.livewire.settings-rbac', [
             'roles' => $roles,
@@ -6587,6 +6614,7 @@ class SettingsRbac extends Component
             'qrisWebhookLogs' => $qrisLogs,
             'qrisLastWebhook' => $qrisLast,
             'syncMasterTables' => $syncMasterTables,
+            'syncTableOrigins' => $syncTableOrigins,
             'wilayahStatus' => app(IndonesiaRegionService::class)->status(),
         ])->layout('layouts.backoffice', ['header' => 'Pengaturan & RBAC']);
     }
